@@ -18,6 +18,7 @@ import { USER_SKILL_PG_MIGRATIONS } from '@openmaic/storage/skill/pg';
 
 import { OWNER_AGENT_MIGRATIONS } from '@/lib/server/agents/store';
 
+import { COURSE_DESK_MIGRATIONS } from './course-desk';
 import { CURRICULUM_MIGRATIONS } from './curriculum';
 import { GENERATION_RUN_MIGRATIONS } from './generation-runs';
 import { LEGACY_CLASSROOM_IMPORT_MIGRATIONS } from './legacy-classroom-imports';
@@ -48,6 +49,7 @@ export const APP_SCHEMA_STORES: readonly SchemaMigrationSet[] = [
   USER_SKILL_PG_MIGRATIONS,
   GENERATION_RUN_MIGRATIONS,
   CURRICULUM_MIGRATIONS,
+  COURSE_DESK_MIGRATIONS,
   SANDBOX_ENVIRONMENT_MIGRATIONS,
   PBL_PROJECT_MIGRATIONS,
   PBL_MIGRATIONS,

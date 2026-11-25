@@ -134,7 +134,7 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 | `DELETE /api/courses/[id]` | — | `{ ok: true }` |
 | `POST /api/courses/[id]/items` | `{ items: NewItem[] }` | 201 `{ items: ItemView[] }` |
 | `POST /api/courses/[id]/items/reorder` | `{ itemIds: string[] }` | `{ items }` |
-| `PATCH /api/courses/[id]/items/[itemId]` | `{ title?, brief?, groupLabel?, kind?, position? }` | `{ item }` |
+| `PATCH /api/courses/[id]/items/[itemId]` | `{ title?, brief?, groupLabel?, kind? }` | `{ item }` |
 | `DELETE /api/courses/[id]/items/[itemId]` | — | `{ ok: true }` |
 
 `NewItem = { title, kind: 'explain'|'lab', brief?, groupLabel?, stageId?, durationSeconds? }`；
@@ -171,3 +171,10 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 4. 改 `brief` → 条目变 `stale`（若挂了内容）或保持 `planned`；
 5. 打开 `/courses` 与 `/courses/[id]` 返回 200 且数据一致；
 6. `pnpm lint` + 相关单测通过。
+
+## 7. 执行记录
+
+| 日期 | 步骤 | 结果 |
+|---|---|---|
+| 2026-11-25 | 2 | `lib/persistence/course-desk.ts`（4 表 + 迁移）、`lib/course-desk/{types,status,validation}.ts` 与两个单测落地（22 例通过）；`COURSE_DESK_MIGRATIONS` 已注册进 `APP_SCHEMA_STORES`；`tsc --noEmit`、eslint、prettier 均通过。按实现去掉 PATCH 条目的 `position`（排序只走 `/items/reorder`）。 |
+
