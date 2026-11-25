@@ -24,7 +24,6 @@ import type {
   CourseDeskCourseRecord,
   CourseDeskCourseStats,
   CourseDeskCourseSummary,
-  CourseDeskItemKind,
   CourseDeskItemRecord,
   CourseDeskItemView,
   CourseDeskRecJobRecord,
