@@ -14,6 +14,7 @@ import { parseCourseCreate } from '@/lib/course-desk/validation';
 import { fenceOwnerWrite, ownerWriteErrorResponse } from '@/lib/persistence/owner-merges';
 import { ownerJson } from '@/lib/server/agent-runtime/route-response';
 import { courseDeskJsonError, mapCourseDeskError } from '@/lib/server/course-desk/http';
+import { pumpCourseProduction } from '@/lib/server/course-desk/production';
 import {
   createCourse,
   getCourseDeskProvider,
@@ -26,10 +27,15 @@ export const runtime = 'nodejs';
 export async function GET(req: NextRequest) {
   if (!isServerPersistenceConfigured()) return new Response('未找到', { status: 404 });
 
-  return withRequestOwner(req, async ({ ownerId }, responseHeaders) => {
+  return withRequestOwner(req, async (principal, responseHeaders) => {
+    const { ownerId } = principal;
     try {
       const { pool } = await getCourseDeskProvider();
       const courses = await listCourseSummaries(pool as unknown as Queryable, ownerId);
+      // 列表轮询也推一下队列，这样停在列表页时下一批也能自动起跑。
+      await pumpCourseProduction({ ownerId, principal, request: req }).catch((error) => {
+        console.error(`[CourseDesk] Production pump from list failed [owner=${ownerId}]:`, error);
+      });
       return ownerJson({ courses }, 200, responseHeaders);
     } catch (error) {
       const known = mapCourseDeskError(error, responseHeaders);

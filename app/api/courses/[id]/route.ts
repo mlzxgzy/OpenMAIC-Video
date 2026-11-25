@@ -12,6 +12,7 @@ import { parseCoursePatch } from '@/lib/course-desk/validation';
 import { fenceOwnerWrite, ownerWriteErrorResponse } from '@/lib/persistence/owner-merges';
 import { ownerJson } from '@/lib/server/agent-runtime/route-response';
 import { courseDeskJsonError, mapCourseDeskError } from '@/lib/server/course-desk/http';
+import { pumpCourseProduction } from '@/lib/server/course-desk/production';
 import {
   deleteCourse,
   getCourseDeskProvider,
@@ -27,12 +28,21 @@ type Params = { params: Promise<{ id: string }> };
 export async function GET(req: NextRequest, { params }: Params) {
   if (!isServerPersistenceConfigured()) return new Response('未找到', { status: 404 });
 
-  return withRequestOwner(req, async ({ ownerId }, responseHeaders) => {
+  return withRequestOwner(req, async (principal, responseHeaders) => {
+    const { ownerId } = principal;
     const { id } = await params;
     try {
       const { pool } = await getCourseDeskProvider();
       const detail = await getCourseDetail(pool as unknown as Queryable, ownerId, id);
       if (!detail) return courseDeskJsonError(404, 'NOT_FOUND', '课程不存在', responseHeaders);
+      // 页面轮询顺带推一下队列：M1 不做常驻 worker，关掉页面就暂停推进。
+      if (detail.items.some((item) => item.status === 'queued')) {
+        const pump = await pumpCourseProduction({ ownerId, principal, request: req, courseId: id });
+        if (pump.dispatched > 0) {
+          const refreshed = await getCourseDetail(pool as unknown as Queryable, ownerId, id);
+          return ownerJson(refreshed ?? detail, 200, responseHeaders);
+        }
+      }
       return ownerJson(detail, 200, responseHeaders);
     } catch (error) {
       const known = mapCourseDeskError(error, responseHeaders);
