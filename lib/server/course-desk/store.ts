@@ -24,9 +24,11 @@ import type {
   CourseDeskCourseRecord,
   CourseDeskCourseStats,
   CourseDeskCourseSummary,
+  CourseDeskItemKind,
   CourseDeskItemRecord,
   CourseDeskItemView,
   CourseDeskRecJobRecord,
+  CourseDeskRunState,
 } from '@/lib/course-desk/types';
 
 export class CourseDeskNotFoundError extends Error {
@@ -100,6 +102,7 @@ interface CourseRow extends Record<string, unknown> {
   id: string;
   title: string;
   goal: string | null;
+  material_ids: string[] | null;
   outline_confirmed_at: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
@@ -115,6 +118,9 @@ interface ItemRow extends Record<string, unknown> {
   brief_hash: string | null;
   kind: 'explain' | 'lab';
   content_id: string | null;
+  production_run_id: string | null;
+  production_requested_at: Date | string | null;
+  last_error: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -128,6 +134,32 @@ interface ContentRow extends Record<string, unknown> {
   duration_seconds: number | null;
 }
 
+interface RunRow extends Record<string, unknown> {
+  id: string;
+  state: string;
+  stage_id: string | null;
+  error: string | null;
+}
+
+interface PendingProductionRow extends Record<string, unknown> {
+  id: string;
+  title: string;
+  content_id: string | null;
+  content_stage_id: string | null;
+  production_run_id: string;
+}
+
+interface QueuedProductionRow extends Record<string, unknown> {
+  id: string;
+  course_id: string;
+  title: string;
+  brief: string | null;
+  group_label: string | null;
+  course_title: string;
+  course_goal: string | null;
+  material_ids: string[] | null;
+}
+
 interface RecJobRow extends Record<string, unknown> {
   item_id: string;
   id: string;
@@ -135,9 +167,11 @@ interface RecJobRow extends Record<string, unknown> {
   phase: CourseDeskRecJobRecord['phase'];
 }
 
-const COURSE_COLUMNS = `id, title, goal, outline_confirmed_at, created_at, updated_at`;
+const COURSE_COLUMNS = `id, title, goal, material_ids, outline_confirmed_at, created_at,
+       updated_at`;
 const ITEM_COLUMNS = `id, course_id, position, group_label, title, brief, brief_hash, kind,
-       content_id, created_at, updated_at`;
+       content_id, production_run_id, production_requested_at, last_error,
+       created_at, updated_at`;
 const CONTENT_COLUMNS = `id, kind, stage_id, asset_id, title, duration_seconds`;
 
 function mapCourse(row: CourseRow): CourseDeskCourseRecord {
@@ -145,6 +179,9 @@ function mapCourse(row: CourseRow): CourseDeskCourseRecord {
     id: row.id,
     title: row.title,
     goal: row.goal,
+    materialIds: Array.isArray(row.material_ids)
+      ? row.material_ids.filter((id): id is string => typeof id === 'string')
+      : [],
     outlineConfirmedAt: toIsoOrNull(row.outline_confirmed_at),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
@@ -162,6 +199,9 @@ function mapItem(row: ItemRow): CourseDeskItemRecord {
     briefHash: row.brief_hash,
     kind: row.kind,
     contentId: row.content_id,
+    productionRunId: row.production_run_id,
+    productionRequestedAt: toIsoOrNull(row.production_requested_at),
+    lastError: row.last_error,
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };
@@ -178,14 +218,32 @@ function mapContent(row: ContentRow): CourseDeskContentRecord {
   };
 }
 
-/** 把条目、内容指针与最近一次录制拼成界面视图。 */
+/** 排产 run 的状态（只在条目挂了 run 时才需要）。 */
+export interface CourseDeskRunInfo {
+  state: CourseDeskRunState;
+  stageId: string | null;
+  error: string | null;
+}
+
+export type CourseDeskRunInfoMap = Map<string, CourseDeskRunInfo>;
+
+function runOf(
+  item: CourseDeskItemRecord,
+  runs: CourseDeskRunInfoMap,
+): CourseDeskRunInfo | undefined {
+  return item.productionRunId ? runs.get(item.productionRunId) : undefined;
+}
+
+/** 把条目、内容指针、最近一次录制与排产 run 拼成界面视图。 */
 function toItemView(
   item: CourseDeskItemRecord,
   contents: Map<string, CourseDeskContentRecord>,
   latestRecJobs: Map<string, RecJobRow>,
+  runs: CourseDeskRunInfoMap = new Map(),
 ): CourseDeskItemView {
   const content = item.contentId ? contents.get(item.contentId) : undefined;
   const recJob = latestRecJobs.get(item.id);
+  const run = runOf(item, runs);
   return {
     ...item,
     status: deriveItemStatus({
@@ -193,23 +251,33 @@ function toItemView(
       brief: item.brief,
       briefHash: item.briefHash,
       latestRecJob: recJob ? { take: recJob.take, phase: recJob.phase } : null,
+      productionRequestedAt: item.productionRequestedAt,
+      runState: run?.state ?? null,
     }),
     durationSeconds: content?.durationSeconds ?? null,
     stageId: content?.stageId ?? null,
     recJob: recJob ? { id: recJob.id, take: recJob.take, phase: recJob.phase } : null,
+    production:
+      item.productionRunId && run
+        ? { runId: item.productionRunId, state: run.state, requestedAt: item.productionRequestedAt }
+        : null,
   };
 }
 
 function itemStatus(
   item: CourseDeskItemRecord,
   latestRecJobs: Map<string, RecJobRow>,
+  runs: CourseDeskRunInfoMap = new Map(),
 ): CourseDeskItemView['status'] {
   const job = latestRecJobs.get(item.id);
+  const run = runOf(item, runs);
   return deriveItemStatus({
     contentId: item.contentId,
     brief: item.brief,
     briefHash: item.briefHash,
     latestRecJob: job ? { take: job.take, phase: job.phase } : null,
+    productionRequestedAt: item.productionRequestedAt,
+    runState: run?.state ?? null,
   });
 }
 
@@ -217,10 +285,11 @@ function statsOf(
   items: CourseDeskItemRecord[],
   contents: Map<string, CourseDeskContentRecord>,
   latestRecJobs: Map<string, RecJobRow>,
+  runs: CourseDeskRunInfoMap = new Map(),
 ): CourseDeskCourseStats {
   return computeCourseStats(
     items.map((item) => ({
-      status: itemStatus(item, latestRecJobs),
+      status: itemStatus(item, latestRecJobs, runs),
       durationSeconds: item.contentId
         ? (contents.get(item.contentId)?.durationSeconds ?? null)
         : null,
@@ -303,6 +372,8 @@ export async function listCourseSummaries(
   );
   if (courses.rows.length === 0) return [];
 
+  // 先把已完成的 run 回填成内容指针（读路径顺手对账），再算状态。
+  const runs = await reconcileOwnerProduction(queryable, ownerId);
   const [items, contents] = await Promise.all([
     queryable.query<ItemRow>(
       `SELECT ${ITEM_COLUMNS} FROM course_desk_item WHERE owner_id = $1 ORDER BY position, created_at`,
@@ -329,7 +400,7 @@ export async function listCourseSummaries(
     const courseItems = itemsByCourse.get(course.id) ?? [];
     return {
       ...course,
-      stats: statsOf(courseItems, contents, latestRecJobs),
+      stats: statsOf(courseItems, contents, latestRecJobs, runs),
       lastItemTitle: courseItems.at(-1)?.title ?? null,
     };
   });
@@ -347,6 +418,7 @@ export async function getCourseDetail(
   } catch {
     return null;
   }
+  const runs = await reconcileCourseProduction(queryable, ownerId, courseId);
   const items = await loadItems(queryable, ownerId, courseId);
   const [contents, latestRecJobs] = await Promise.all([
     loadContents(queryable, ownerId),
@@ -358,14 +430,15 @@ export async function getCourseDetail(
   ]);
   return {
     course: mapCourse(courseRow),
-    items: items.map((item) => toItemView(item, contents, latestRecJobs)),
-    stats: statsOf(items, contents, latestRecJobs),
+    items: items.map((item) => toItemView(item, contents, latestRecJobs, runs)),
+    stats: statsOf(items, contents, latestRecJobs, runs),
   };
 }
 
 export interface CourseDeskCourseInput {
   title: string;
   goal: string | null;
+  materialIds?: string[];
 }
 
 export async function createCourse(
@@ -374,10 +447,10 @@ export async function createCourse(
   input: CourseDeskCourseInput,
 ): Promise<CourseDeskCourseRecord> {
   const result = await tx.query<CourseRow>(
-    `INSERT INTO course_desk_course (id, owner_id, title, goal)
-     VALUES ($1, $2, $3, $4)
+    `INSERT INTO course_desk_course (id, owner_id, title, goal, material_ids)
+     VALUES ($1, $2, $3, $4, $5::jsonb)
      RETURNING ${COURSE_COLUMNS}`,
-    [createId('course'), ownerId, input.title, input.goal],
+    [createId('course'), ownerId, input.title, input.goal, JSON.stringify(input.materialIds ?? [])],
   );
   return mapCourse(result.rows[0]!);
 }
@@ -385,6 +458,7 @@ export async function createCourse(
 export interface CourseDeskCoursePatch {
   title?: string;
   goal?: string | null;
+  materialIds?: string[];
 }
 
 export async function updateCourse(
@@ -398,10 +472,18 @@ export async function updateCourse(
     `UPDATE course_desk_course
         SET title = COALESCE($3, title),
             goal = CASE WHEN $4 THEN $5 ELSE goal END,
+            material_ids = COALESCE($6::jsonb, material_ids),
             updated_at = now()
       WHERE id = $1 AND owner_id = $2
       RETURNING ${COURSE_COLUMNS}`,
-    [courseId, ownerId, patch.title ?? null, hasGoal, patch.goal ?? null],
+    [
+      courseId,
+      ownerId,
+      patch.title ?? null,
+      hasGoal,
+      patch.goal ?? null,
+      patch.materialIds === undefined ? null : JSON.stringify(patch.materialIds),
+    ],
   );
   const row = result.rows[0];
   if (!row) throw new CourseDeskNotFoundError();
@@ -507,6 +589,7 @@ export async function getCourseItemsView(
   ownerId: string,
   courseId: string,
 ): Promise<CourseDeskItemView[]> {
+  const runs = await reconcileCourseProduction(queryable, ownerId, courseId);
   const items = await loadItems(queryable, ownerId, courseId);
   const [contents, latestRecJobs] = await Promise.all([
     loadContents(queryable, ownerId),
@@ -516,7 +599,7 @@ export async function getCourseItemsView(
       items.map((item) => item.id),
     ),
   ]);
-  return items.map((item) => toItemView(item, contents, latestRecJobs));
+  return items.map((item) => toItemView(item, contents, latestRecJobs, runs));
 }
 
 /** 单条条目的视图；PATCH 之后返回给界面。 */
@@ -604,4 +687,285 @@ export async function deleteCourseItem(
   if (result.rows.length === 0) return false;
   await touchCourse(tx, ownerId, courseId);
   return true;
+}
+
+// ---------------------------------------------------------------------------
+// 排产：run 对账、队列与开始/失败标记。
+//
+// 状态仍然不落表：`production_run_id` 指向 `generation_runs`，每次读课程时顺手
+// 对账一次 —— run 完成就把 `stage_id` 变成内容指针，run 停掉就写 `last_error`。
+// 队列只有 `production_requested_at` 一个记号，派发时按先来后到取。
+// ---------------------------------------------------------------------------
+
+/** 一次取出多条 run 的状态；generation_runs 在启动时建表，可以直接查。 */
+async function loadRunInfos(
+  queryable: Queryable,
+  ownerId: string,
+  runIds: string[],
+): Promise<CourseDeskRunInfoMap> {
+  const runs: CourseDeskRunInfoMap = new Map();
+  if (runIds.length === 0) return runs;
+  const result = await queryable.query<RunRow>(
+    `SELECT id, state, stage_id, error FROM generation_runs
+      WHERE owner_id = $1 AND id = ANY($2::text[])`,
+    [ownerId, runIds],
+  );
+  for (const row of result.rows) {
+    runs.set(row.id, {
+      state: row.state as CourseDeskRunState,
+      stageId: row.stage_id,
+      error: row.error,
+    });
+  }
+  return runs;
+}
+
+/** 生成已经停下但没有内容：把原因留在条目上，重做按钮才有的放矢。 */
+async function markItemProductionFailed(
+  tx: Queryable,
+  ownerId: string,
+  itemId: string,
+  message: string,
+  keepRequested: boolean,
+): Promise<void> {
+  await tx.query(
+    `UPDATE course_desk_item
+        SET last_error = $3,
+            production_requested_at = CASE WHEN $4 THEN production_requested_at ELSE NULL END,
+            updated_at = now()
+      WHERE id = $1 AND owner_id = $2`,
+    [itemId, ownerId, message, keepRequested],
+  );
+}
+
+/** run 成功回填后把排队记号与旧错误清干净（重复读不会反复写）。 */
+async function clearItemProductionNotice(
+  queryable: Queryable,
+  ownerId: string,
+  itemId: string,
+): Promise<void> {
+  await queryable.query(
+    `UPDATE course_desk_item
+        SET production_requested_at = NULL, last_error = NULL, updated_at = now()
+      WHERE id = $1 AND owner_id = $2
+        AND (production_requested_at IS NOT NULL OR last_error IS NOT NULL)`,
+    [itemId, ownerId],
+  );
+}
+
+/** 把已完成的 run 变成内容指针；停掉的 run 写失败原因。返回本次读到的 run 状态。 */
+async function reconcileProduction(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string | null,
+): Promise<CourseDeskRunInfoMap> {
+  const pending = await queryable.query<PendingProductionRow>(
+    `SELECT i.id, i.title, i.content_id, i.production_run_id, c.stage_id AS content_stage_id
+       FROM course_desk_item i
+       LEFT JOIN course_desk_content c ON c.id = i.content_id
+      WHERE i.owner_id = $1 AND i.production_run_id IS NOT NULL
+        AND ($2::text IS NULL OR i.course_id = $2)`,
+    [ownerId, courseId],
+  );
+  if (pending.rows.length === 0) return new Map();
+
+  const runs = await loadRunInfos(queryable, ownerId, [
+    ...new Set(pending.rows.map((row) => row.production_run_id)),
+  ]);
+  for (const row of pending.rows) {
+    const run = runs.get(row.production_run_id);
+    if (!run) continue;
+    if (run.state === 'completed') {
+      if (!run.stageId) {
+        await markItemProductionFailed(
+          queryable,
+          ownerId,
+          row.id,
+          '生成已结束，但没有产出课件',
+          false,
+        );
+        continue;
+      }
+      // 重做会产出新的 stage；只有内容指针真的指向它时才写回（幂等）。
+      if (row.content_id === null || row.content_stage_id !== run.stageId) {
+        const contentId = await upsertStageContent(
+          queryable,
+          ownerId,
+          run.stageId,
+          row.title,
+          null,
+        );
+        await queryable.query(
+          `UPDATE course_desk_item
+              SET content_id = $3, production_requested_at = NULL, last_error = NULL,
+                  updated_at = now()
+            WHERE id = $1 AND owner_id = $2`,
+          [row.id, ownerId, contentId],
+        );
+      } else {
+        await clearItemProductionNotice(queryable, ownerId, row.id);
+      }
+    } else if (run.state === 'paused' || run.state === 'ended') {
+      await markItemProductionFailed(
+        queryable,
+        ownerId,
+        row.id,
+        run.error?.trim() || (run.state === 'paused' ? '生成已暂停' : '生成已停止'),
+        false,
+      );
+    }
+  }
+  return runs;
+}
+
+export function reconcileOwnerProduction(
+  queryable: Queryable,
+  ownerId: string,
+): Promise<CourseDeskRunInfoMap> {
+  return reconcileProduction(queryable, ownerId, null);
+}
+
+export function reconcileCourseProduction(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<CourseDeskRunInfoMap> {
+  return reconcileProduction(queryable, ownerId, courseId);
+}
+
+/** 确认大纲后，把还没有产出的讲解条目排进队列（可重复调用，只补新条目）。 */
+export async function enqueueCourseProduction(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<number> {
+  await requireCourse(tx, ownerId, courseId);
+  const result = await tx.query<{ id: string }>(
+    `UPDATE course_desk_item
+        SET production_requested_at = now(), updated_at = now()
+      WHERE owner_id = $1 AND course_id = $2
+        AND kind = 'explain'
+        AND content_id IS NULL
+        AND production_run_id IS NULL
+        AND production_requested_at IS NULL
+      RETURNING id`,
+    [ownerId, courseId],
+  );
+  await touchCourse(tx, ownerId, courseId);
+  return result.rows.length;
+}
+
+export interface QueuedProductionItem {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  courseGoal: string | null;
+  materialIds: string[];
+  title: string;
+  brief: string | null;
+  groupLabel: string | null;
+}
+
+/** 队列里最早的讲解条目；派发器一次取一条。 */
+export async function getQueuedProductionItems(
+  queryable: Queryable,
+  ownerId: string,
+  limit: number,
+  courseId?: string,
+): Promise<QueuedProductionItem[]> {
+  const result = await queryable.query<QueuedProductionRow>(
+    `SELECT i.id, i.course_id, i.title, i.brief, i.group_label,
+            c.title AS course_title, c.goal AS course_goal, c.material_ids
+       FROM course_desk_item i
+       JOIN course_desk_course c ON c.id = i.course_id
+      WHERE i.owner_id = $1
+        AND i.kind = 'explain'
+        AND i.content_id IS NULL
+        AND i.production_run_id IS NULL
+        AND i.production_requested_at IS NOT NULL
+        AND ($2::text IS NULL OR i.course_id = $2)
+      ORDER BY i.production_requested_at, i.position
+      LIMIT $3`,
+    [ownerId, courseId ?? null, limit],
+  );
+  return result.rows.map((row) => ({
+    id: row.id,
+    courseId: row.course_id,
+    courseTitle: row.course_title,
+    courseGoal: row.course_goal,
+    materialIds: Array.isArray(row.material_ids)
+      ? row.material_ids.filter((id): id is string => typeof id === 'string')
+      : [],
+    title: row.title,
+    brief: row.brief,
+    groupLabel: row.group_label,
+  }));
+}
+
+/** 认领一条排队条目：只有还没被派出、也还没有内容时才成功（防并发重复派发）。 */
+export async function markProductionStarted(
+  tx: Queryable,
+  ownerId: string,
+  itemId: string,
+  runId: string,
+): Promise<boolean> {
+  const result = await tx.query<{ id: string }>(
+    `UPDATE course_desk_item
+        SET production_run_id = $3, production_requested_at = NULL,
+            last_error = NULL, updated_at = now()
+      WHERE id = $1 AND owner_id = $2
+        AND production_run_id IS NULL AND content_id IS NULL
+      RETURNING id`,
+    [itemId, ownerId, runId],
+  );
+  return result.rows.length > 0;
+}
+
+/** 派发失败（run 没建起来）：留在队列里并记原因，下一轮重试。 */
+export async function markProductionDispatchFailed(
+  tx: Queryable,
+  ownerId: string,
+  itemId: string,
+  message: string,
+): Promise<void> {
+  await markItemProductionFailed(tx, ownerId, itemId, message, true);
+}
+
+/** 重做：清掉旧 run 并在同一条目上重新排队（旧内容保留到新产出写回为止）。 */
+export async function resetItemForRedo(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+  itemId: string,
+): Promise<CourseDeskItemRecord> {
+  const result = await tx.query<ItemRow>(
+    `UPDATE course_desk_item
+        SET production_run_id = NULL,
+            production_requested_at = now(),
+            last_error = NULL,
+            updated_at = now()
+      WHERE id = $1 AND owner_id = $2 AND course_id = $3
+      RETURNING ${ITEM_COLUMNS}`,
+    [itemId, ownerId, courseId],
+  );
+  const row = result.rows[0];
+  if (!row) throw new CourseDeskNotFoundError();
+  await touchCourse(tx, ownerId, courseId);
+  return mapItem(row);
+}
+
+/** 大纲确认时间：产品上"确认并排产"只允许点一次，之后只能重做单条。 */
+export async function setCourseOutlineConfirmed(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<void> {
+  const result = await tx.query<{ id: string }>(
+    `UPDATE course_desk_course
+        SET outline_confirmed_at = COALESCE(outline_confirmed_at, now()), updated_at = now()
+      WHERE id = $1 AND owner_id = $2
+      RETURNING id`,
+    [courseId, ownerId],
+  );
+  if (result.rows.length === 0) throw new CourseDeskNotFoundError();
 }

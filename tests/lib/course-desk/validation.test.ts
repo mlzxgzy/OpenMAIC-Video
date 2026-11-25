@@ -5,6 +5,8 @@ import {
   parseCoursePatch,
   parseItemPatch,
   parseNewItems,
+  parseOutlineRequest,
+  parsePlanRequest,
   parseReorder,
 } from '@/lib/course-desk/validation';
 
@@ -12,14 +14,14 @@ describe('parseCourseCreate', () => {
   it('trims the title and defaults goal to null', () => {
     expect(parseCourseCreate({ title: '  网络排错  ' })).toEqual({
       ok: true,
-      value: { title: '网络排错', goal: null },
+      value: { title: '网络排错', goal: null, materialIds: [] },
     });
   });
 
   it('keeps a goal', () => {
     expect(parseCourseCreate({ title: '网络排错', goal: ' 能自己排 DNS ' })).toEqual({
       ok: true,
-      value: { title: '网络排错', goal: '能自己排 DNS' },
+      value: { title: '网络排错', goal: '能自己排 DNS', materialIds: [] },
     });
   });
 
@@ -111,5 +113,84 @@ describe('parseReorder', () => {
     expect(parseReorder({ itemIds: ['a', 'a'] }).ok).toBe(false);
     expect(parseReorder({ itemIds: [''] }).ok).toBe(false);
     expect(parseReorder({ itemIds: [] }).ok).toBe(false);
+  });
+});
+
+describe('materialIds', () => {
+  it('dedupes ids and keeps their order', () => {
+    expect(parseCoursePatch({ materialIds: ['m-2', 'm-1', 'm-2'] })).toEqual({
+      ok: true,
+      value: { materialIds: ['m-2', 'm-1'] },
+    });
+  });
+
+  it('rejects a non-array or a blank id', () => {
+    expect(parseCoursePatch({ materialIds: 'm-1' }).ok).toBe(false);
+    expect(parseCoursePatch({ materialIds: [''] }).ok).toBe(false);
+  });
+
+  it('accepts clearing every material', () => {
+    expect(parseCoursePatch({ materialIds: [] })).toEqual({
+      ok: true,
+      value: { materialIds: [] },
+    });
+  });
+});
+
+describe('parseOutlineRequest', () => {
+  it('defaults to ten items with no instruction', () => {
+    expect(parseOutlineRequest(undefined)).toEqual({
+      ok: true,
+      value: { count: 10, instruction: null },
+    });
+  });
+
+  it('accepts a count and trims the instruction', () => {
+    expect(parseOutlineRequest({ count: 6, instruction: ' 偏重排错 ' })).toEqual({
+      ok: true,
+      value: { count: 6, instruction: '偏重排错' },
+    });
+  });
+
+  it('rejects an out-of-range count', () => {
+    expect(parseOutlineRequest({ count: 0 }).ok).toBe(false);
+    expect(parseOutlineRequest({ count: 31 }).ok).toBe(false);
+    expect(parseOutlineRequest({ count: 2.5 }).ok).toBe(false);
+    expect(parseOutlineRequest({ count: '6' }).ok).toBe(false);
+  });
+});
+
+describe('parsePlanRequest', () => {
+  it('defaults to starting and accepts a confirm-only call', () => {
+    expect(parsePlanRequest({})).toEqual({ ok: true, value: { items: null, start: true } });
+    expect(parsePlanRequest({ start: false })).toEqual({
+      ok: true,
+      value: { items: null, start: false },
+    });
+  });
+
+  it('parses outline items like new items', () => {
+    const parsed = parsePlanRequest({
+      items: [{ title: '安装 IIS', brief: '用 PowerShell 安装', kind: 'explain' }],
+      start: true,
+    });
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.value.items).toHaveLength(1);
+      expect(parsed.value.items?.[0]).toMatchObject({
+        title: '安装 IIS',
+        brief: '用 PowerShell 安装',
+        kind: 'explain',
+      });
+    }
+  });
+
+  it('rejects a non-boolean start and non-array items', () => {
+    expect(parsePlanRequest({ start: 'yes' }).ok).toBe(false);
+    expect(parsePlanRequest({ items: 'nope' }).ok).toBe(false);
+    expect(parsePlanRequest({ items: [] })).toEqual({
+      ok: true,
+      value: { items: null, start: true },
+    });
   });
 });

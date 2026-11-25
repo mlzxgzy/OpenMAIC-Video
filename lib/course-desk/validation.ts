@@ -12,6 +12,8 @@ const TITLE_MAX = 200;
 const TEXT_MAX = 2000;
 const GROUP_MAX = 80;
 const MAX_ITEMS_PER_REQUEST = 100;
+const MATERIALS_MAX = 20;
+const OUTLINE_COUNT_MAX = 30;
 
 function fail(message: string): ParseResult<never> {
   return { ok: false, message };
@@ -53,9 +55,30 @@ function readDuration(value: unknown): number | null | undefined | ParseResult<n
   return value;
 }
 
+/** 素材 id 列表：去重、非空字符串、最多 `MATERIALS_MAX` 个。 */
+function readMaterialIds(value: unknown): string[] | ParseResult<never> {
+  if (value === null || value === undefined) return [];
+  if (!Array.isArray(value)) return fail('materialIds 必须是数组');
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (typeof entry !== 'string' || entry.trim().length === 0) {
+      return fail('materialIds 必须是非空字符串');
+    }
+    const id = entry.trim();
+    if (!seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
+    }
+  }
+  if (ids.length > MATERIALS_MAX) return fail(`materialIds 最多 ${MATERIALS_MAX} 个`);
+  return ids;
+}
+
 export interface ParsedCourseCreate {
   title: string;
   goal: string | null;
+  materialIds: string[];
 }
 
 export function parseCourseCreate(body: unknown): ParseResult<ParsedCourseCreate> {
@@ -67,12 +90,18 @@ export function parseCourseCreate(body: unknown): ParseResult<ParsedCourseCreate
   }
   const goal = readText(record, 'goal', TEXT_MAX);
   if (goal && typeof goal === 'object') return goal;
-  return { ok: true, value: { title, goal: typeof goal === 'string' ? goal : null } };
+  const materialIds = readMaterialIds(record.materialIds);
+  if (!Array.isArray(materialIds)) return materialIds;
+  return {
+    ok: true,
+    value: { title, goal: typeof goal === 'string' ? goal : null, materialIds },
+  };
 }
 
 export interface ParsedCoursePatch {
   title?: string;
   goal?: string | null;
+  materialIds?: string[];
 }
 
 export function parseCoursePatch(body: unknown): ParseResult<ParsedCoursePatch> {
@@ -88,6 +117,11 @@ export function parseCoursePatch(body: unknown): ParseResult<ParsedCoursePatch> 
     const goal = readText(record, 'goal', TEXT_MAX);
     if (goal && typeof goal === 'object') return goal;
     value.goal = typeof goal === 'string' ? goal : null;
+  }
+  if ('materialIds' in record) {
+    const materialIds = readMaterialIds(record.materialIds);
+    if (!Array.isArray(materialIds)) return materialIds;
+    value.materialIds = materialIds;
   }
   if (Object.keys(value).length === 0) return fail('没有可更新的字段');
   return { ok: true, value };
@@ -194,4 +228,61 @@ export function parseReorder(body: unknown): ParseResult<string[]> {
     seen.add(entry);
   }
   return { ok: true, value: raw as string[] };
+}
+
+export interface ParsedOutlineRequest {
+  count: number;
+  instruction: string | null;
+}
+
+/** `POST /api/courses/[id]/outline`：没有 body 时用默认条数。 */
+export function parseOutlineRequest(body: unknown): ParseResult<ParsedOutlineRequest> {
+  const record = body === undefined || body === null ? {} : asRecord(body);
+  if (!record) return fail('请求体必须是 JSON 对象');
+  let count = 10;
+  if ('count' in record) {
+    const value = record.count;
+    if (
+      typeof value !== 'number' ||
+      !Number.isInteger(value) ||
+      value < 1 ||
+      value > OUTLINE_COUNT_MAX
+    ) {
+      return fail(`count 必须是 1 到 ${OUTLINE_COUNT_MAX} 的整数`);
+    }
+    count = value;
+  }
+  const instruction = readText(record, 'instruction', TEXT_MAX);
+  if (instruction && typeof instruction === 'object') return instruction;
+  return {
+    ok: true,
+    value: { count, instruction: typeof instruction === 'string' ? instruction : null },
+  };
+}
+
+export interface ParsedPlanRequest {
+  items: ParsedNewItem[] | null;
+  start: boolean;
+}
+
+/** `POST /api/courses/[id]/plan`：确认大纲（可带新条目）并排产。 */
+export function parsePlanRequest(body: unknown): ParseResult<ParsedPlanRequest> {
+  const record = asRecord(body);
+  if (!record) return fail('请求体必须是 JSON 对象');
+  let items: ParsedNewItem[] | null = null;
+  if ('items' in record) {
+    const raw = record.items;
+    if (!Array.isArray(raw)) return fail('items 必须是数组');
+    if (raw.length > 0) {
+      const parsed = parseNewItems({ items: raw });
+      if (!parsed.ok) return parsed;
+      items = parsed.value;
+    }
+  }
+  let start = true;
+  if ('start' in record) {
+    if (typeof record.start !== 'boolean') return fail('start 必须是布尔值');
+    start = record.start;
+  }
+  return { ok: true, value: { items, start } };
 }

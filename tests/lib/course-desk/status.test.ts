@@ -56,6 +56,47 @@ describe('deriveItemStatus', () => {
       'failed',
     );
   });
+
+  it('is queued once production is requested but nothing runs yet', () => {
+    expect(
+      deriveItemStatus({
+        ...ready,
+        contentId: null,
+        productionRequestedAt: '2026-11-25T00:00:00.000Z',
+      }),
+    ).toBe('queued');
+  });
+
+  it('is producing while the generation run is active', () => {
+    expect(deriveItemStatus({ ...ready, contentId: null, runState: 'generating' })).toBe(
+      'producing',
+    );
+    expect(deriveItemStatus({ ...ready, contentId: null, runState: 'outlining' })).toBe(
+      'producing',
+    );
+  });
+
+  it('is failed when the run stopped without producing content', () => {
+    expect(deriveItemStatus({ ...ready, contentId: null, runState: 'paused' })).toBe('failed');
+    expect(deriveItemStatus({ ...ready, contentId: null, runState: 'ended' })).toBe('failed');
+    expect(deriveItemStatus({ ...ready, contentId: null, runState: 'completed' })).toBe('failed');
+  });
+
+  it('lets a queued redo outrank stale content', () => {
+    expect(
+      deriveItemStatus({
+        ...ready,
+        brief: '安装 IIS 并验证 200',
+        productionRequestedAt: '2026-11-25T00:00:00.000Z',
+      }),
+    ).toBe('queued');
+  });
+
+  it('is ready again after the run completed and content was backfilled', () => {
+    expect(deriveItemStatus({ ...ready, runState: 'completed', productionRequestedAt: null })).toBe(
+      'ready',
+    );
+  });
 });
 
 describe('computeCourseStats', () => {

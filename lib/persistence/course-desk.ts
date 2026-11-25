@@ -93,9 +93,39 @@ CREATE UNIQUE INDEX IF NOT EXISTS course_desk_rec_job_item_take_idx
   ON course_desk_rec_job (item_id, take);
 `;
 
+/**
+ * M1：生成排产。
+ *
+ * `material_ids` 挂在该课上的素材（只存 id，起跑时由生成器校验）；
+ * `production_run_id` 指向本条的 generation run（状态仍在 `generation_runs`，
+ * 读取时对账）；`production_requested_at` 非空表示"已确认、等并发位"；
+ * `last_error` 只在起跑/运行失败时写，成功后清空。
+ */
+const COURSE_DESK_PRODUCTION_SCHEMA = `
+ALTER TABLE course_desk_course
+  ADD COLUMN IF NOT EXISTS material_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
+
+ALTER TABLE course_desk_item
+  ADD COLUMN IF NOT EXISTS production_run_id TEXT,
+  ADD COLUMN IF NOT EXISTS production_requested_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS last_error TEXT;
+
+CREATE INDEX IF NOT EXISTS course_desk_item_queue_idx
+  ON course_desk_item (owner_id, production_requested_at)
+  WHERE production_requested_at IS NOT NULL;
+`;
+
 export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
   store: 'course_desk',
-  migrations: [{ version: 1, name: 'baseline', up: COURSE_DESK_SCHEMA, transaction: true }],
+  migrations: [
+    { version: 1, name: 'baseline', up: COURSE_DESK_SCHEMA, transaction: true },
+    {
+      version: 2,
+      name: 'production queue',
+      up: COURSE_DESK_PRODUCTION_SCHEMA,
+      transaction: true,
+    },
+  ],
 };
 
 export async function ensureCourseDeskSchema(queryable: Queryable): Promise<void> {

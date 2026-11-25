@@ -34,8 +34,30 @@ export const COURSE_DESK_ACTIVE_REC_PHASES: readonly CourseDeskRecPhase[] = [
   'build',
 ];
 
+/** generation run 与本层相关的状态（与 lib/server/generation/run/types.ts 一致）。 */
+export type CourseDeskRunState =
+  | 'preparing'
+  | 'outlining'
+  | 'awaiting_outline_confirmation'
+  | 'generating'
+  | 'paused'
+  | 'completed'
+  | 'ended';
+
+/** 这几种 run 状态表示"正在跑"，界面显示 producing。 */
+export const COURSE_DESK_ACTIVE_RUN_STATES: readonly CourseDeskRunState[] = [
+  'preparing',
+  'outlining',
+  'awaiting_outline_confirmation',
+  'generating',
+];
+
+/** run 停在这两个状态而没有产出：算失败，要人重试。 */
+export const COURSE_DESK_FAILED_RUN_STATES: readonly CourseDeskRunState[] = ['paused', 'ended'];
+
 export type CourseDeskItemStatus =
   | 'planned'
+  | 'queued'
   | 'producing'
   | 'ready'
   | 'stale'
@@ -46,6 +68,7 @@ export interface CourseDeskCourseRecord {
   id: string;
   title: string;
   goal: string | null;
+  materialIds: string[];
   outlineConfirmedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -70,6 +93,11 @@ export interface CourseDeskItemRecord {
   briefHash: string | null;
   kind: CourseDeskItemKind;
   contentId: string | null;
+  /** 本条的 generation run；产出后保留，重做时换新。 */
+  productionRunId: string | null;
+  /** 非空 = 已确认、正在等并发位。 */
+  productionRequestedAt: string | null;
+  lastError: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -94,6 +122,12 @@ export interface CourseDeskItemView extends CourseDeskItemRecord {
   durationSeconds: number | null;
   stageId: string | null;
   recJob: Pick<CourseDeskRecJobRecord, 'id' | 'take' | 'phase'> | null;
+  /** 本条排产的当前情况；从未排产为 null。 */
+  production: {
+    runId: string | null;
+    state: CourseDeskRunState | null;
+    requestedAt: string | null;
+  } | null;
 }
 
 export interface CourseDeskCourseStats {

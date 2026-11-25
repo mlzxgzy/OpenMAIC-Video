@@ -155,11 +155,15 @@ outlineReview    = 'auto'
 | # | 内容 | 提交 |
 |---|---|---|
 | 1 | 本计划 | `docs(course-desk): add M1 production plan` |
-| 2 | 迁移 v2、类型、状态推导、校验、大纲解析 + 单测 | `feat(course-desk): add M1 schema, statuses and outline parsing` |
-| 3 | store：素材列、对账、排队、内容回填 + 单测 | `feat(course-desk): reconcile runs and queue production` |
+| 2+3 | 迁移 v2、类型、状态推导、校验、大纲/需求解析、store（素材列、对账、排队、回填）+ 单测 | `feat(course-desk): add M1 schema, statuses and production store` |
 | 4 | 排产服务、大纲 AI、三个路由、origin | `feat(course-desk): draft outlines and start explain runs` |
 | 5 | 详情页：AI 大纲对话框、排队/失败/重试、素材、轮询 | `feat(course-desk): wire outline and production into the course page` |
 | 6 | 真实课程验收记录（§6 追加） | `test(course-desk): verify M1 production on a real course` |
+
+### 执行记录
+
+- 步骤 1：`d900bf51b docs(course-desk): add M1 production plan`。
+- 步骤 2+3 合并提交：store 的列映射与类型改动必须同时落地，否则中间提交 tsc 不过；合并为一个可编译的提交。`./node_modules/.bin/vitest run tests/lib/course-desk` 45 例通过，`tsc --noEmit` 干净，prettier 已格式化。store 的 SQL 行为（对账、排队、回填）由步骤 6 的真实课程验收覆盖，未加依赖 PG 的契约测试。
 
 ## 10. 风险与未决
 

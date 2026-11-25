@@ -159,6 +159,11 @@ export const ITEM_STATUS_META: Record<CourseDeskItemStatus, ItemStatusMeta> = {
     className: 'border-border bg-muted text-muted-foreground',
     dotClassName: 'bg-muted-foreground/60',
   },
+  queued: {
+    label: '排队中',
+    className: 'border-indigo-600/30 bg-indigo-600/10 text-indigo-700 dark:text-indigo-300',
+    dotClassName: 'bg-indigo-500',
+  },
   producing: {
     label: '产出中',
     className: 'border-sky-600/30 bg-sky-600/10 text-sky-700 dark:text-sky-300',
