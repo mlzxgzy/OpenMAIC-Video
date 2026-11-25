@@ -1089,7 +1089,13 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
               <Paperclip className="size-4" />
               素材{course.materialIds.length > 0 ? `（${course.materialIds.length}）` : ''}
             </Button>
-            <Button size="sm" variant="outline" onClick={() => setOutlineOpen(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setOutlineOpen(true)}
+              disabled={!course.goal?.trim()}
+              title={course.goal?.trim() ? undefined : '先写课程目标，再让 AI 起草大纲'}
+            >
               <Sparkles className="size-4" />
               AI 大纲
             </Button>

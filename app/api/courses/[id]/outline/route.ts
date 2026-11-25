@@ -43,6 +43,15 @@ export async function POST(req: NextRequest, { params }: Params) {
       const { pool } = await getCourseDeskProvider();
       const detail = await getCourseDetail(pool, ownerId, id);
       if (!detail) return courseDeskJsonError(404, 'NOT_FOUND', '课程不存在', responseHeaders);
+      if (!detail.course.goal?.trim()) {
+        // 没有目标时模型会照着标题编一套泛泛的课，先让用户把目标写清楚。
+        return courseDeskJsonError(
+          400,
+          'MISSING_GOAL',
+          '先写课程目标，再让 AI 起草大纲',
+          responseHeaders,
+        );
+      }
 
       const materials = await listOwnerMaterials(pool, ownerId);
       const attached = new Set(detail.course.materialIds);
