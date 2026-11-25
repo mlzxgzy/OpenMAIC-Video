@@ -1,0 +1,173 @@
+# M0 影子层 · 实施计划
+
+> 2026-11-25 · 依据 [`00-product-concept.md`](./00-product-concept.md) §9 的 M0 行：
+> **4 张表 + 课程 CRUD + 两个页面 + 手工挂现有 `stage`**；验收 = 用现有内容建出 1 门真实课，
+> 进度条与库里一致，不写任何 AI。
+
+---
+
+## 0. 范围
+
+**做**
+
+- 1 个迁移（4 张表）、1 个持久层、1 个 store、1 组 API（6 个 route 文件）、2 个页面；
+- 条目可以挂**已存在的 `stage`**（内容库 = 上游 `document_stages`，不复制内容）；
+- 状态全部**推导**，不建 `state` 列、不建状态机表；
+- 纯函数（状态推导 / 校验）有单测。
+
+**不做**（M1/M2 才有，页面留位但不实现）
+
+- AI 大纲、`generation-runs` 排产、`stageId` 回填（M1）；
+- `rec_job` 的 worker 与录制（M2，本层只建表）；
+- 导出拼接（M3）；
+- 拖拽排序（M0 用上移/下移；M1 换 dnd）；
+- 导航入口改造（首页 `classic-home.tsx` 当前有未提交改动，不动；M0 直接访问 `/courses`）。
+
+---
+
+## 1. 表设计（迁移 v1）
+
+表名加 `course_desk_` 前缀（与 `curriculum_*` 同一约定，避免与上游/旧层撞名）；文档里的逻辑名
+（`course` / `content` / `course_item` / `rec_job`）不变。
+
+```sql
+CREATE TABLE course_desk_course (
+  id                  TEXT PRIMARY KEY,
+  owner_id            TEXT NOT NULL,
+  title               TEXT NOT NULL,
+  goal                TEXT,
+  outline_confirmed_at TIMESTAMPTZ,   -- 唯一人工闸；NULL = 草稿
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE course_desk_content (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,
+  kind        TEXT NOT NULL,          -- classroom | video
+  stage_id    TEXT,                   -- kind=classroom
+  asset_id    TEXT,                   -- kind=video
+  title       TEXT NOT NULL,
+  duration_seconds INTEGER,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_desk_content_kind_known CHECK (kind IN ('classroom','video')),
+  CONSTRAINT course_desk_content_pointer CHECK (
+    (kind='classroom' AND stage_id IS NOT NULL AND asset_id IS NULL) OR
+    (kind='video'     AND asset_id  IS NOT NULL AND stage_id IS NULL)
+  )
+);
+CREATE UNIQUE INDEX course_desk_content_owner_stage_idx
+  ON course_desk_content (owner_id, stage_id) WHERE stage_id IS NOT NULL;
+
+CREATE TABLE course_desk_item (
+  id          TEXT PRIMARY KEY,
+  owner_id    TEXT NOT NULL,
+  course_id   TEXT NOT NULL REFERENCES course_desk_course(id) ON DELETE CASCADE,
+  position    INTEGER NOT NULL,
+  group_label TEXT,
+  title       TEXT NOT NULL,
+  brief       TEXT,
+  brief_hash  TEXT,
+  kind        TEXT NOT NULL,          -- explain | lab
+  content_id  TEXT REFERENCES course_desk_content(id) ON DELETE SET NULL,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_desk_item_kind_known CHECK (kind IN ('explain','lab'))
+);
+CREATE INDEX course_desk_item_course_idx ON course_desk_item (course_id, position);
+
+CREATE TABLE course_desk_rec_job (
+  id              TEXT PRIMARY KEY,
+  owner_id        TEXT NOT NULL,
+  item_id         TEXT NOT NULL REFERENCES course_desk_item(id) ON DELETE CASCADE,
+  take            INTEGER NOT NULL DEFAULT 1,
+  vm_ref          TEXT,
+  snapshot        TEXT,
+  script_ref      TEXT,
+  phase           TEXT NOT NULL,      -- prepare|reset|capture|drive|verify|build|done|failed|needs_takeover
+  video_asset_id  TEXT,
+  log_asset_id    TEXT,
+  marks_asset_id  TEXT,
+  sheet_asset_id  TEXT,
+  verify          JSONB,
+  error           TEXT,
+  started_at      TIMESTAMPTZ,
+  ended_at        TIMESTAMPTZ,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  CONSTRAINT course_desk_rec_job_phase_known CHECK (phase IN
+    ('prepare','reset','capture','drive','verify','build','done','failed','needs_takeover'))
+);
+CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (item_id, take);
+```
+
+所有表按 `owner_id` 作用域；跨 owner 的引用不存在（`content_id` 与 `item` 同 owner 由 store 保证）。
+
+---
+
+## 2. 状态推导（纯函数，可单测）
+
+优先级从高到低（`lib/course-desk/status.ts`）：
+
+| 序 | 状态 | 判据 |
+|---|---|---|
+| 1 | `needs_takeover` | 该条目 take 最大的 `rec_job.phase = 'needs_takeover'` |
+| 2 | `failed` | 最大 take 的 `rec_job.phase = 'failed'`（M0 无 run，run 失败在 M1 并入） |
+| 3 | `producing` | 最大 take 的 phase ∈ {prepare,reset,capture,drive,verify,build} |
+| 4 | `stale` | `content_id` 非空且 `brief_hash ≠ sha256(brief)` |
+| 5 | `ready` | `content_id` 非空 |
+| 6 | `planned` | 其余 |
+
+课程进度 = `ready / total`（`total = 条目数`）；异常数 = `needs_takeover + failed + stale`。
+
+## 3. API 契约
+
+所有 handler：`runtime='nodejs'`、`isServerPersistenceConfigured()` 闸门（无 DATABASE_URL 一律 404）、
+`withRequestOwner`、写操作先 `fenceOwnerWrite`。响应 `ownerJson` / `ownerApiError`。
+
+| 方法 · 路径 | 请求 | 响应 |
+|---|---|---|
+| `GET /api/courses` | — | `{ courses: CourseSummary[] }` |
+| `POST /api/courses` | `{ title, goal? }` | 201 `{ course }` |
+| `GET /api/courses/[id]` | — | `{ course, items: ItemView[] }` |
+| `PATCH /api/courses/[id]` | `{ title?, goal? }` | `{ course }` |
+| `DELETE /api/courses/[id]` | — | `{ ok: true }` |
+| `POST /api/courses/[id]/items` | `{ items: NewItem[] }` | 201 `{ items: ItemView[] }` |
+| `POST /api/courses/[id]/items/reorder` | `{ itemIds: string[] }` | `{ items }` |
+| `PATCH /api/courses/[id]/items/[itemId]` | `{ title?, brief?, groupLabel?, kind?, position? }` | `{ item }` |
+| `DELETE /api/courses/[id]/items/[itemId]` | — | `{ ok: true }` |
+
+`NewItem = { title, kind: 'explain'|'lab', brief?, groupLabel?, stageId?, durationSeconds? }`；
+带 `stageId` 时 store 先按 `(owner_id, stage_id)` upsert `course_desk_content`（kind=classroom），
+并把 `content_id` 写进条目；`brief_hash` 在写入时计算（`brief` 为空则 NULL，表示"还没要求"）。
+
+错误码沿用上游风格：`INVALID_REQUEST` / `MISSING_REQUIRED_FIELD` / `NOT_FOUND` / `OWNER_BUSY`。
+
+## 4. 页面
+
+- `/courses`：继续上次（最近 `updated_at` 的课）+ 课程卡片网格（标题、目标摘要、`ready/total` 进度条、
+  异常数、最近编辑）+ 新建课程。
+- `/courses/[id]`：标题/目标（可编辑）、进度与异常计数、条目表（序号、标题、kind、状态徽章、时长、
+  上移/下移、打开 classroom、移除）、添加条目（从内容库挑 `stage` 或空白条目）、
+  「确认并排产」按钮置灰并标注"排产在 M1 接入"。
+- 状态徽章文案与颜色：`planned` 灰、`producing` 蓝、`ready` 绿、`stale` 琥珀、`failed` 红、
+  `needs_takeover` 橙。
+
+## 5. 步骤与提交
+
+| 步 | 内容 | 提交信息 |
+|---|---|---|
+| 1 | 本文档 | `docs(course-desk): add M0 implementation plan` |
+| 2 | 迁移 + 持久层 + `lib/course-desk/{types,status,validation}.ts` + 单测 | `feat(course-desk): add course/content/item/rec_job schema and derived status` |
+| 3 | `lib/server/course-desk/store.ts` + 6 个 route | `feat(course-desk): add owner-scoped course API` |
+| 4 | 两个页面 + 组件 | `feat(course-desk): add /courses list and detail UI` |
+| 5 | 验收记录（本文档追加 §6）+ 修缺 | `test(course-desk): verify M0 acceptance on real course` |
+
+## 6. 验收（待执行时追加实测记录）
+
+1. `POST /api/courses` 建课；
+2. 从 `GET /api/stages` 取真实 `stage`，`POST .../items` 挂 3 条（2 条 classroom，1 条空白）；
+3. `GET /api/courses/[id]`：`ready=2`、`planned=1`、进度 2/3；
+4. 改 `brief` → 条目变 `stale`（若挂了内容）或保持 `planned`；
+5. 打开 `/courses` 与 `/courses/[id]` 返回 200 且数据一致；
+6. `pnpm lint` + 相关单测通过。
