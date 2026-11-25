@@ -58,8 +58,6 @@ export interface CourseDeskContentRecord {
   assetId: string | null;
   title: string;
   durationSeconds: number | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
 export interface CourseDeskItemRecord {

@@ -139,7 +139,9 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 
 `NewItem = { title, kind: 'explain'|'lab', brief?, groupLabel?, stageId?, durationSeconds? }`；
 带 `stageId` 时 store 先按 `(owner_id, stage_id)` upsert `course_desk_content`（kind=classroom），
-并把 `content_id` 写进条目；`brief_hash` 在写入时计算（`brief` 为空则 NULL，表示"还没要求"）。
+并把 `content_id` 写进条目；`brief_hash` = 挂内容那一刻 `brief` 的指纹（`brief` 为空则 NULL，表示"还没要求"）。
+**改 `brief` 不重算 `brief_hash`**：旧指纹留在行上，状态推导才能把"需求变了、内容没跟上"判成 `stale`；
+重算会把这个信号抹掉（步骤 3 首轮实测踩到过）。未来产出完成时由产出链路写回新指纹。
 
 错误码沿用上游风格：`INVALID_REQUEST` / `MISSING_REQUIRED_FIELD` / `NOT_FOUND` / `OWNER_BUSY`。
 
@@ -159,7 +161,7 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 |---|---|---|
 | 1 | 本文档 | `docs(course-desk): add M0 implementation plan` |
 | 2 | 迁移 + 持久层 + `lib/course-desk/{types,status,validation}.ts` + 单测 | `feat(course-desk): add course/content/item/rec_job schema and derived status` |
-| 3 | `lib/server/course-desk/store.ts` + 6 个 route | `feat(course-desk): add owner-scoped course API` |
+| 3 | `lib/server/course-desk/store.ts` + 5 个 route 文件（9 个 handler） | `feat(course-desk): add owner-scoped course API` |
 | 4 | 两个页面 + 组件 | `feat(course-desk): add /courses list and detail UI` |
 | 5 | 验收记录（本文档追加 §6）+ 修缺 | `test(course-desk): verify M0 acceptance on real course` |
 
@@ -177,4 +179,4 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 | 日期 | 步骤 | 结果 |
 |---|---|---|
 | 2026-11-25 | 2 | `lib/persistence/course-desk.ts`（4 表 + 迁移）、`lib/course-desk/{types,status,validation}.ts` 与两个单测落地（22 例通过）；`COURSE_DESK_MIGRATIONS` 已注册进 `APP_SCHEMA_STORES`；`tsc --noEmit`、eslint、prettier 均通过。按实现去掉 PATCH 条目的 `position`（排序只走 `/items/reorder`）。 |
-
+| 2026-11-25 | 3 | `lib/server/course-desk/{store,http}.ts` 与 5 个 route 文件落地（9 个 handler），`tsc --noEmit` 零错误；真实 dev server 跑通建课→挂 3 条（2 条带 stage）→列表/详情 `stats` 与状态推导一致。首轮实测发现并修正 `updateCourseItem` 重算 `brief_hash` 导致 PATCH `brief` 后仍是 `ready` 的问题；改后 stale 断言通过。 |
