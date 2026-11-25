@@ -120,6 +120,7 @@ interface ItemRow extends Record<string, unknown> {
   content_id: string | null;
   production_run_id: string | null;
   production_requested_at: Date | string | null;
+  production_brief_hash?: string | null;
   last_error: string | null;
   created_at: Date | string;
   updated_at: Date | string;
@@ -733,6 +734,7 @@ async function markItemProductionFailed(
   await tx.query(
     `UPDATE course_desk_item
         SET last_error = $3,
+            production_brief_hash = NULL,
             production_requested_at = CASE WHEN $4 THEN production_requested_at ELSE NULL END,
             updated_at = now()
       WHERE id = $1 AND owner_id = $2`,
@@ -748,7 +750,8 @@ async function clearItemProductionNotice(
 ): Promise<void> {
   await queryable.query(
     `UPDATE course_desk_item
-        SET production_requested_at = NULL, last_error = NULL, updated_at = now()
+        SET production_requested_at = NULL, last_error = NULL,
+            production_brief_hash = NULL, updated_at = now()
       WHERE id = $1 AND owner_id = $2
         AND (production_requested_at IS NOT NULL OR last_error IS NOT NULL)`,
     [itemId, ownerId],
@@ -762,7 +765,8 @@ async function reconcileProduction(
   courseId: string | null,
 ): Promise<CourseDeskRunInfoMap> {
   const pending = await queryable.query<PendingProductionRow>(
-    `SELECT i.id, i.title, i.content_id, i.production_run_id, c.stage_id AS content_stage_id
+    `SELECT i.id, i.title, i.brief, i.content_id, i.production_run_id,
+            i.production_brief_hash, c.stage_id AS content_stage_id
        FROM course_desk_item i
        LEFT JOIN course_desk_content c ON c.id = i.content_id
       WHERE i.owner_id = $1 AND i.production_run_id IS NOT NULL
@@ -799,10 +803,13 @@ async function reconcileProduction(
         );
         await queryable.query(
           `UPDATE course_desk_item
-              SET content_id = $3, production_requested_at = NULL, last_error = NULL,
+              SET content_id = $3,
+                  brief_hash = COALESCE($4, brief_hash),
+                  production_brief_hash = NULL,
+                  production_requested_at = NULL, last_error = NULL,
                   updated_at = now()
             WHERE id = $1 AND owner_id = $2`,
-          [row.id, ownerId, contentId],
+          [row.id, ownerId, contentId, row.production_brief_hash ?? null],
         );
       } else {
         await clearItemProductionNotice(queryable, ownerId, row.id);
@@ -882,7 +889,6 @@ export async function getQueuedProductionItems(
        JOIN course_desk_course c ON c.id = i.course_id
       WHERE i.owner_id = $1
         AND i.kind = 'explain'
-        AND i.content_id IS NULL
         AND i.production_run_id IS NULL
         AND i.production_requested_at IS NOT NULL
         AND ($2::text IS NULL OR i.course_id = $2)
@@ -910,15 +916,18 @@ export async function markProductionStarted(
   ownerId: string,
   itemId: string,
   runId: string,
+  briefHash: string | null,
 ): Promise<boolean> {
+  // 重做的条目已经有旧内容：这里只看 production_run_id，一次只挂一个 run。
+  // brief_hash 描述"当前内容来自哪版需求"，不能在这里改写；本次 run 用的指纹
+  // 暂存在 production_brief_hash，等内容回填时再搬进 brief_hash。
   const result = await tx.query<{ id: string }>(
     `UPDATE course_desk_item
-        SET production_run_id = $3, production_requested_at = NULL,
-            last_error = NULL, updated_at = now()
-      WHERE id = $1 AND owner_id = $2
-        AND production_run_id IS NULL AND content_id IS NULL
+        SET production_run_id = $3, production_brief_hash = $4,
+            production_requested_at = NULL, last_error = NULL, updated_at = now()
+      WHERE id = $1 AND owner_id = $2 AND production_run_id IS NULL
       RETURNING id`,
-    [itemId, ownerId, runId],
+    [itemId, ownerId, runId, briefHash],
   );
   return result.rows.length > 0;
 }
@@ -945,6 +954,7 @@ export async function resetItemForRedo(
     `UPDATE course_desk_item
         SET production_run_id = NULL,
             production_requested_at = now(),
+            production_brief_hash = NULL,
             last_error = NULL,
             updated_at = now()
       WHERE id = $1 AND owner_id = $2 AND course_id = $3

@@ -25,7 +25,7 @@
 - 给 `/courses` 挂导航入口 —— 待产品决定；
 - 内容库/用量页 —— M3。
 
-## 3. 数据变更（迁移 v2）
+## 3. 数据变更（迁移 v2 + v3）
 
 ```sql
 ALTER TABLE course_desk_course
@@ -39,7 +39,13 @@ ALTER TABLE course_desk_item
 CREATE INDEX course_desk_item_queue_idx
   ON course_desk_item (owner_id, production_requested_at)
   WHERE production_requested_at IS NOT NULL;
+
+-- v3：重做时旧内容还在，派发那刻不能改写 brief_hash
+ALTER TABLE course_desk_item
+  ADD COLUMN production_brief_hash TEXT;
 ```
+
+`brief_hash` 描述「当前挂的内容来自哪版需求」：首次挂内容/产出完成时写入。重做时旧内容仍指着旧需求，所以派发只把本次 run 的指纹暂存到 `production_brief_hash`；内容回填时再搬进 `brief_hash`。run 失败、取消、派发失败都只清暂存——旧内容于是保持 `stale`，不会假装已经跟上新需求。
 
 `generation_runs` 仍是唯一事实来源：本层只存 `production_run_id` 指针，状态在读取时对账（与 M0「状态推导不落表」一致）。
 
@@ -166,6 +172,11 @@ outlineReview    = 'auto'
 - 步骤 2+3 合并提交：store 的列映射与类型改动必须同时落地，否则中间提交 tsc 不过；合并为一个可编译的提交。`./node_modules/.bin/vitest run tests/lib/course-desk` 45 例通过，`tsc --noEmit` 干净，prettier 已格式化。store 的 SQL 行为（对账、排队、回填）由步骤 6 的真实课程验收覆盖，未加依赖 PG 的契约测试。
 
 - 步骤 4：`feat(course-desk): draft outlines and start explain runs` —— `lib/server/course-desk/{outline,production}.ts`、三个路由、origin 加 `'course-desk'`；`tsc` 干净。
+- 步骤 5：`feat(course-desk): wire outline and production into the course page` —— 详情页的 AI 大纲/素材对话框、4 秒轮询、行内重做与失败原因、`client.ts` 的 `outline/plan/redoItem/listMaterials`。
+- 步骤 5 验收中发现并修复（`fix(course-desk): keep production intent off the frozen content hash`）：
+  1. `getQueuedProductionItems` 带着 `content_id IS NULL`，重做条目（旧内容还在）永远排不出来；
+  2. `markProductionStarted` 同样要求 `content_id IS NULL`，且把 `brief_hash` 当场改写成新需求——取消重做后旧内容被误判为 `ready`；
+  3. 迁移 v3 引入 `production_brief_hash` 暂存本次 run 的意图指纹，回填时才落到 `brief_hash`。
 
 ## 10. 风险与未决
 

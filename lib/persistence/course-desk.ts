@@ -115,6 +115,18 @@ CREATE INDEX IF NOT EXISTS course_desk_item_queue_idx
   WHERE production_requested_at IS NOT NULL;
 `;
 
+/**
+ * M1 补丁：重做要记住"这次 run 用的 brief 指纹"。
+ *
+ * `brief_hash` 描述的是当前挂的内容来自哪版 brief；重做时旧内容还在，所以
+ * 不能立刻改写它。派发时把指纹暂存在 `production_brief_hash`，新内容回填的
+ * 同时再搬进 `brief_hash`。run 失败/取消只清暂存，旧内容的指纹保持不变。
+ */
+const COURSE_DESK_PRODUCTION_INTENT_SCHEMA = `
+ALTER TABLE course_desk_item
+  ADD COLUMN IF NOT EXISTS production_brief_hash TEXT;
+`;
+
 export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
   store: 'course_desk',
   migrations: [
@@ -123,6 +135,12 @@ export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
       version: 2,
       name: 'production queue',
       up: COURSE_DESK_PRODUCTION_SCHEMA,
+      transaction: true,
+    },
+    {
+      version: 3,
+      name: 'production intent',
+      up: COURSE_DESK_PRODUCTION_INTENT_SCHEMA,
       transaction: true,
     },
   ],

@@ -13,6 +13,7 @@ import { generationRunConfig } from '@/lib/server/generation/run/config';
 import { ActiveRunLimitError } from '@/lib/server/generation/run/store';
 import { startGenerationRun } from '@/lib/server/generation/run/start';
 import { buildExplainRequirement } from '@/lib/course-desk/requirement';
+import { hashBrief } from '@/lib/course-desk/status';
 import { COURSE_DESK_ACTIVE_RUN_STATES, type CourseDeskRunState } from '@/lib/course-desk/types';
 import {
   getCourseDeskProvider,
@@ -87,7 +88,7 @@ async function dispatchOne(
   );
 
   const claimed = await withTransaction((tx) =>
-    markProductionStarted(tx, input.ownerId, item.id, run.id),
+    markProductionStarted(tx, input.ownerId, item.id, run.id, hashBrief(item.brief)),
   );
   if (!claimed) {
     console.warn(
