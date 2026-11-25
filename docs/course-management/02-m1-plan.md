@@ -164,7 +164,7 @@ outlineReview    = 'auto'
 | 2+3 | 迁移 v2、类型、状态推导、校验、大纲/需求解析、store（素材列、对账、排队、回填）+ 单测 | `feat(course-desk): add M1 schema, statuses and production store` |
 | 4 | 排产服务、大纲 AI、三个路由、origin | `feat(course-desk): draft outlines and start explain runs` |
 | 5 | 详情页：AI 大纲对话框、排队/失败/重试、素材、轮询 | `feat(course-desk): wire outline and production into the course page` |
-| 6 | 真实课程验收记录（§6 追加） | `test(course-desk): verify M1 production on a real course` |
+| 6 | 真实课程验收记录（§11） | `test(course-desk): verify M1 production on a real course` |
 
 ### 执行记录
 
@@ -172,7 +172,8 @@ outlineReview    = 'auto'
 - 步骤 2+3 合并提交：store 的列映射与类型改动必须同时落地，否则中间提交 tsc 不过；合并为一个可编译的提交。`./node_modules/.bin/vitest run tests/lib/course-desk` 45 例通过，`tsc --noEmit` 干净，prettier 已格式化。store 的 SQL 行为（对账、排队、回填）由步骤 6 的真实课程验收覆盖，未加依赖 PG 的契约测试。
 
 - 步骤 4：`feat(course-desk): draft outlines and start explain runs` —— `lib/server/course-desk/{outline,production}.ts`、三个路由、origin 加 `'course-desk'`；`tsc` 干净。
-- 步骤 5：`feat(course-desk): wire outline and production into the course page` —— 详情页的 AI 大纲/素材对话框、4 秒轮询、行内重做与失败原因、`client.ts` 的 `outline/plan/redoItem/listMaterials`。
+- 步骤 5：`142860645 feat(course-desk): wire outline and production into the course page` —— 详情页的 AI 大纲/素材对话框、4 秒轮询、行内重做与失败原因、`client.ts` 的 `outline/plan/redoItem/listMaterials`。
+- 步骤 6：§11 的验收记录（真实 LLM 跑 10 条课件）随本节文档提交。
 - 步骤 5 验收中发现并修复（`fix(course-desk): keep production intent off the frozen content hash`）：
   1. `getQueuedProductionItems` 带着 `content_id IS NULL`，重做条目（旧内容还在）永远排不出来；
   2. `markProductionStarted` 同样要求 `content_id IS NULL`，且把 `brief_hash` 当场改写成新需求——取消重做后旧内容被误判为 `ready`；
@@ -185,3 +186,32 @@ outlineReview    = 'auto'
 - **并发 2**：两条 run 同时跑更省墙钟，但模型额度与磁盘压力上升；先用默认值。
 - **素材**：只传文件名与 id，不做 RAG 检索；生成器自己分析素材。
 - **未决**：`/courses` 导航入口；大纲条数与 scene 数上限的产品默认值。
+
+## 11. 验收记录（2026-11-25）
+
+**环境**：隔离 dev server `127.0.0.1:3100`（`NEXT_DIST_DIR=.next-verify`）。用户 3000 端口那份进程的模块视图是旧的（新建文件不可见），本会话无法重启，验收全程没有用它。数据库为 docker 里的 dev 库；课程落在一个一次性匿名 owner，不写用户分区。
+
+**链路**（真实 LLM，非 mock）：
+
+1. 建课 `course-0KGovexPR4qL`「验收：Windows 网管十讲」，目标「学完能独立安装 IIS、发布站点并排查 403/404/500」。
+2. `POST /outline {count:10}` → 200，**8.3 s**，10 条（7 explain + 3 lab，带「环境准备 / 站点发布 / 权限与安全 / 故障排查」分组）。确认前把 3 条 lab 改成 explain（验收门要的是 10 条讲解；改类型是对话框允许的操作）。`POST /plan` → 200，**0.7 s**，`{added:10, queued:10, dispatched:1}`。
+3. 队列按并发 2 推进；条目依次 `排队中 → 产出中 → 已就绪`，`stageId` 自动回填。期间的失败/取消都能用行内「重做」恢复到同一状态机。
+4. 14:47:22 全部结束：`GET /api/courses/<id>` → `stats={total:10, ready:10, attention:0, totalDurationSeconds:0, percent:100}`；10 个 `stageId` 全非空且互不相同（`stage-DFIpd-3YhMpT`、`stage-KTMvwXJnkczf`、`stage-x7IiFNJv4K19`、`stage-cV1QJEFNwhLC`、`stage-V0auUpzZ4DdN`、`stage-wtnUd86cb9ww`、`stage-rajF1tj1q8UN`、`stage-W__v6-xuhNIS`、`stage-r74K4KO54c9v`、`stage-8JxjiEgyJBOV`）；`GET /classroom/stage-DFIpd-3YhMpT` → 200。
+5. 墙钟：13:30 → 14:47，**77 分钟 / 10 课**（并发 2）。单课约 10 分钟（无 TTS）；带 TTS 时约 17 分钟。
+6. UI（系统 Chrome，注入同一 owner cookie）：列表 `10/10 就绪 · 100%`；详情进度条 100%、10 个「已就绪」徽章、0 控制台错误。
+
+**素材链路**：上传 `IIS排错笔记.md`（320 B，`mat_2zmemvrf12t0zsny0bf8cy3bsc`）→ `PATCH /api/courses/<id> {materialIds:[...]}` → 之后派发的 run `input.materialIds` 含该 id（第 1 条早于挂载，输入为 `[]`，属预期）。
+
+**验收中暴露并修掉的 bug**（都已提交）：
+
+| 现象 | 根因 | 修复 |
+|---|---|---|
+| 重做永远卡在排队 | `getQueuedProductionItems` 要求 `content_id IS NULL` | 去掉该条件 |
+| 重做派发后旧内容被误判 ready | `markProductionStarted` 当场改写 `brief_hash` | 指纹暂存到 v3 的 `production_brief_hash`，回填时才落 |
+| 课程详情 500 | `generation_runs.error` 是 jsonb 对象，代码按字符串 `trim()` | `runErrorMessage()` 归一化 |
+| 排队不会自动补位 | 详情/列表 GET 不推进队列 | GET 末尾调用 `pumpCourseProduction` |
+| 无目标的课被模型编出泛化大纲 | 缺前置校验 | `MISSING_GOAL` 400 + 前端禁用按钮 |
+
+**与计划的偏差**：本轮 10 条课件是在 **TTS 关闭**下产出的——验收中途阿里云百炼 TTS 返回 `Arrearage`（账户欠费），带旁白的第 1 条已成功、其余在 narration 步暂停；为把功能链路与队列跑完，临时把 `openmaic.yml` 的 `tts` 设为 `null`，验收后已还原。**旁白本身的上游链路（TTS）没有改动，充值后补一次带旁白的 10 条课时即可复验**；`预计时长` 因此仍显示 `-`（M1 不从音频推导时长）。
+
+**结论**：M1 的三条验收门全部成立——AI 起草 10 条大纲、只点一次「确认并排产」、产出自动回填 `stageId` 并驱动进度；失败可重做，过期检测在 M0 已验。剩余问题记在 §10。
