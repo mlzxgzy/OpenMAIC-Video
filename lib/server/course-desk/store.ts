@@ -139,7 +139,24 @@ interface RunRow extends Record<string, unknown> {
   id: string;
   state: string;
   stage_id: string | null;
-  error: string | null;
+  /** jsonb：可能是字符串，也可能是 { message, errorCode, step } 对象。 */
+  error: unknown;
+}
+
+/** 把 generation_runs.error（jsonb）压成一句给人看的原因。 */
+function runErrorMessage(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === 'string') return value.trim() || null;
+  if (typeof value === 'object') {
+    const message = (value as { message?: unknown }).message;
+    if (typeof message === 'string' && message.trim()) return message.trim();
+    try {
+      return JSON.stringify(value).slice(0, 500);
+    } catch {
+      return null;
+    }
+  }
+  return String(value);
 }
 
 interface PendingProductionRow extends Record<string, unknown> {
@@ -717,7 +734,7 @@ async function loadRunInfos(
     runs.set(row.id, {
       state: row.state as CourseDeskRunState,
       stageId: row.stage_id,
-      error: row.error,
+      error: runErrorMessage(row.error),
     });
   }
   return runs;
