@@ -166,14 +166,35 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 | 4 | 两个页面 + 组件 | `feat(course-desk): add /courses list and detail UI` |
 | 5 | 验收记录（本文档追加 §6）+ 修缺 | `test(course-desk): verify M0 acceptance on real course` |
 
-## 6. 验收（待执行时追加实测记录）
+## 6. 验收记录（2026-11-25，真实 dev server + 浏览器）
 
-1. `POST /api/courses` 建课；
-2. 从 `GET /api/stages` 取真实 `stage`，`POST .../items` 挂 3 条（2 条 classroom，1 条空白）；
-3. `GET /api/courses/[id]`：`ready=2`、`planned=1`、进度 2/3；
-4. 改 `brief` → 条目变 `stale`（若挂了内容）或保持 `planned`；
-5. 打开 `/courses` 与 `/courses/[id]` 返回 200 且数据一致；
-6. `pnpm lint` + 相关单测通过。
+前置：dev 库没有用户真实课件（`stage_meta` 里只有 e2e 夹具和小号测试），所以验收用的两条
+内容经 `POST /api/stages` 当场新建，课程建在一次性匿名 owner 的分区里，不写任何已有分区。
+
+API（curl + Python 断言，走真实 HTTP）：
+
+1. `POST /api/courses` → 201，`course-ZOk4CDk9GgMk`；
+2. 挂 3 条：2 条带 `stageId`（content 指针）、1 条空白 → 状态 `[ready, ready, planned]`；
+3. `GET /api/courses/[id]` → `stats = {total:3, ready:2, attention:0, totalDurationSeconds:180, percent:67}`；
+4. `PATCH .../items/[id]` 改 `brief` → 该条目 `ready → stale`（`brief_hash` 不重算的语义）；
+5. `POST .../items/reorder` 反转 → 返回顺序与请求一致；列表 `attention=1`；
+6. 挂别人 `stage` → `400 INVALID_REQUEST`「stage 不存在或不属于当前用户」；建课缺 `title` → `INVALID_REQUEST`。
+
+浏览器（Playwright + 系统 Chrome，1280×900，真实数据）：
+
+1. `/courses` 200：继续上次卡 + 课程卡显示 `2/3 就绪 · 67%`；
+2. `/courses/[id]` 200：条目 3 条、2 个「已就绪」徽章、进度 67%；
+3. 「添加条目」对话框列出内容库里的两条 stage；
+4. 页头改课程目标并失焦 → PATCH 落库，刷新后仍在；
+5. 第 1 条「下移」→ 顺序变为 `验证站点, 安装 IIS, 排错练习`；
+6. 编辑第 1 条 brief 保存 → 徽章变「待更新」，进度 1/3；
+7. 控制台 0 错误。
+
+静态检查：`tsc --noEmit` 0 错误；`eslint components/course-desk app/courses lib/course-desk lib/server/course-desk app/api/courses` 0 问题；
+`vitest run tests/lib/course-desk` 22 例通过。仓库级 `eslint` 仍有 35 个既有错误（来自其他目录，与本次无关；
+`pnpm lint` 另因只读锁文件在本环境无法启动，直接用 `node_modules/.bin/eslint` 跑）。
+
+截图（未入库）：`.tmp/shots/{courses,course-detail-edited,add-items}.png`。
 
 ## 7. 执行记录
 
@@ -182,3 +203,4 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 | 2026-11-25 | 2 | `lib/persistence/course-desk.ts`（4 表 + 迁移）、`lib/course-desk/{types,status,validation}.ts` 与两个单测落地（22 例通过）；`COURSE_DESK_MIGRATIONS` 已注册进 `APP_SCHEMA_STORES`；`tsc --noEmit`、eslint、prettier 均通过。按实现去掉 PATCH 条目的 `position`（排序只走 `/items/reorder`）。 |
 | 2026-11-25 | 3 | `lib/server/course-desk/{store,http}.ts` 与 5 个 route 文件落地（9 个 handler），`tsc --noEmit` 零错误；真实 dev server 跑通建课→挂 3 条（2 条带 stage）→列表/详情 `stats` 与状态推导一致。首轮实测发现并修正 `updateCourseItem` 重算 `brief_hash` 导致 PATCH `brief` 后仍是 `ready` 的问题；改后 stale 断言通过。 |
 | 2026-11-25 | 4 | `app/courses/page.tsx`、`app/courses/[id]/page.tsx` 与 `components/course-desk/{client,courses-index,course-workspace}.tsx` 落地；`/courses` 与 `/courses/[id]` 在真实 dev server 返回 200，Playwright 走完列表→详情→添加条目对话框，0 控制台错误。演示的 `stage` 条目由验收脚本经 `POST /api/stages` 新建（dev 库里没有用户真实课件）。 |
+| 2026-11-25 | 5 | 验收按 §6 全部通过：API 6 项断言、浏览器 7 项检查、`tsc` 0 错误、22 例单测通过。验收用的 stage 由脚本新建（dev 库无用户真实课件），课程落在一次性匿名 owner 分区。 |
