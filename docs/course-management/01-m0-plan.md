@@ -149,9 +149,10 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 
 - `/courses`：继续上次（最近 `updated_at` 的课）+ 课程卡片网格（标题、目标摘要、`ready/total` 进度条、
   异常数、最近编辑）+ 新建课程。
-- `/courses/[id]`：标题/目标（可编辑）、进度与异常计数、条目表（序号、标题、kind、状态徽章、时长、
-  上移/下移、打开 classroom、移除）、添加条目（从内容库挑 `stage` 或空白条目）、
-  「确认并排产」按钮置灰并标注"排产在 M1 接入"。
+- `/courses/[id]`：标题与目标可直接在页头编辑（失焦或回车保存，有改动才出现保存按钮）、
+  进度卡（就绪/进度/待处理/预计时长）、条目表（序号、标题、kind、状态徽章、时长、上移/下移、
+  编辑、打开 classroom、移除）、添加条目对话框（内容库多选或空白条目）、
+  「确认并排产」按钮置灰并标注"排产在 M1 接入"；页头另有「删除课程」。
 - 状态徽章文案与颜色：`planned` 灰、`producing` 蓝、`ready` 绿、`stale` 琥珀、`failed` 红、
   `needs_takeover` 橙。
 
@@ -180,3 +181,4 @@ CREATE UNIQUE INDEX course_desk_rec_job_item_take_idx ON course_desk_rec_job (it
 |---|---|---|
 | 2026-11-25 | 2 | `lib/persistence/course-desk.ts`（4 表 + 迁移）、`lib/course-desk/{types,status,validation}.ts` 与两个单测落地（22 例通过）；`COURSE_DESK_MIGRATIONS` 已注册进 `APP_SCHEMA_STORES`；`tsc --noEmit`、eslint、prettier 均通过。按实现去掉 PATCH 条目的 `position`（排序只走 `/items/reorder`）。 |
 | 2026-11-25 | 3 | `lib/server/course-desk/{store,http}.ts` 与 5 个 route 文件落地（9 个 handler），`tsc --noEmit` 零错误；真实 dev server 跑通建课→挂 3 条（2 条带 stage）→列表/详情 `stats` 与状态推导一致。首轮实测发现并修正 `updateCourseItem` 重算 `brief_hash` 导致 PATCH `brief` 后仍是 `ready` 的问题；改后 stale 断言通过。 |
+| 2026-11-25 | 4 | `app/courses/page.tsx`、`app/courses/[id]/page.tsx` 与 `components/course-desk/{client,courses-index,course-workspace}.tsx` 落地；`/courses` 与 `/courses/[id]` 在真实 dev server 返回 200，Playwright 走完列表→详情→添加条目对话框，0 控制台错误。演示的 `stage` 条目由验收脚本经 `POST /api/stages` 新建（dev 库里没有用户真实课件）。 |
