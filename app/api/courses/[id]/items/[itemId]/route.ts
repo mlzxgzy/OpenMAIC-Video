@@ -2,8 +2,8 @@
  * PATCH /api/courses/[id]/items/[itemId] — 改条目标题 / 意图 / 分组 / 类型。
  * DELETE /api/courses/[id]/items/[itemId] — 移除条目（内容库里的 stage 保留）。
  *
- * 改 `brief` 会重算 `brief_hash`：已挂内容的条目随即显示 `stale`，提示"产出
- * 没跟上需求"，但不会自动重做任何内容。
+ * 改 `brief` 故意不重算 `brief_hash`：指纹是产出时冻结的意图，改完需求后已挂
+ * 内容的条目随即显示 `stale`，提示"产出没跟上需求"，但不会自动重做任何内容。
  */
 import type { NextRequest } from 'next/server';
 

@@ -253,6 +253,7 @@ function toItemView(
       latestRecJob: recJob ? { take: recJob.take, phase: recJob.phase } : null,
       productionRequestedAt: item.productionRequestedAt,
       runState: run?.state ?? null,
+      lastError: item.lastError,
     }),
     durationSeconds: content?.durationSeconds ?? null,
     stageId: content?.stageId ?? null,
@@ -278,6 +279,7 @@ function itemStatus(
     latestRecJob: job ? { take: job.take, phase: job.phase } : null,
     productionRequestedAt: item.productionRequestedAt,
     runState: run?.state ?? null,
+    lastError: item.lastError,
   });
 }
 
@@ -927,8 +929,9 @@ export async function markProductionDispatchFailed(
   ownerId: string,
   itemId: string,
   message: string,
+  keepQueued: boolean,
 ): Promise<void> {
-  await markItemProductionFailed(tx, ownerId, itemId, message, true);
+  await markItemProductionFailed(tx, ownerId, itemId, message, keepQueued);
 }
 
 /** 重做：清掉旧 run 并在同一条目上重新排队（旧内容保留到新产出写回为止）。 */

@@ -165,6 +165,8 @@ outlineReview    = 'auto'
 - 步骤 1：`d900bf51b docs(course-desk): add M1 production plan`。
 - 步骤 2+3 合并提交：store 的列映射与类型改动必须同时落地，否则中间提交 tsc 不过；合并为一个可编译的提交。`./node_modules/.bin/vitest run tests/lib/course-desk` 45 例通过，`tsc --noEmit` 干净，prettier 已格式化。store 的 SQL 行为（对账、排队、回填）由步骤 6 的真实课程验收覆盖，未加依赖 PG 的契约测试。
 
+- 步骤 4：`feat(course-desk): draft outlines and start explain runs` —— `lib/server/course-desk/{outline,production}.ts`、三个路由、origin 加 `'course-desk'`；`tsc` 干净。
+
 ## 10. 风险与未决
 
 - **生成质量**：M1 只保证「可编辑优先」，不保证一次生成正确；失败可重试，产物在 classroom 里改。

@@ -41,6 +41,8 @@ export interface DeriveItemStatusInput {
   productionRequestedAt?: string | null;
   /** 本条的 generation run 状态（M1）；没有 run 为 null。 */
   runState?: CourseDeskRunState | null;
+  /** 上一次排产失败的原因；派发失败时 run 根本不存在，靠它显形。 */
+  lastError?: string | null;
 }
 
 export function deriveItemStatus(input: DeriveItemStatusInput): CourseDeskItemStatus {
@@ -57,6 +59,7 @@ export function deriveItemStatus(input: DeriveItemStatusInput): CourseDeskItemSt
   if (runState && COURSE_DESK_ACTIVE_RUN_STATES.includes(runState)) return 'producing';
   if (phase && COURSE_DESK_ACTIVE_REC_PHASES.includes(phase)) return 'producing';
   if (input.productionRequestedAt) return 'queued';
+  if (input.lastError && !input.contentId) return 'failed';
 
   if (input.contentId) {
     const expected = hashBrief(input.brief);

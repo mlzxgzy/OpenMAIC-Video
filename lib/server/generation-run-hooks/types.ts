@@ -32,7 +32,7 @@ import type { OwnerPrincipal } from '@/lib/server/identity/types';
 export type GenerationRunAttributes = Readonly<Record<string, string>>;
 
 /** The route a run was started from. */
-export type GenerationStartOrigin = 'generation-runs' | 'generate-classroom';
+export type GenerationStartOrigin = 'generation-runs' | 'generate-classroom' | 'course-desk';
 
 /** What {@link GenerationRunHooks.authorizeStart} is given. */
 export interface GenerationStartContext {

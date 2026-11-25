@@ -128,4 +128,41 @@ describe('computeCourseStats', () => {
       percent: 0,
     });
   });
+
+  it('shows a dispatch failure without a run as failed', () => {
+    expect(
+      deriveItemStatus({
+        contentId: null,
+        brief: null,
+        briefHash: null,
+        latestRecJob: null,
+        lastError: '素材不可用',
+      }),
+    ).toBe('failed');
+  });
+
+  it('keeps a queued item queued even when the last dispatch failed', () => {
+    expect(
+      deriveItemStatus({
+        contentId: null,
+        brief: null,
+        briefHash: null,
+        latestRecJob: null,
+        productionRequestedAt: '2026-11-25T00:00:00.000Z',
+        lastError: '素材不可用',
+      }),
+    ).toBe('queued');
+  });
+
+  it('ignores a stale error once the item has content', () => {
+    expect(
+      deriveItemStatus({
+        contentId: 'content-1',
+        brief: '需求',
+        briefHash: hashBrief('需求'),
+        latestRecJob: null,
+        lastError: '旧错误',
+      }),
+    ).toBe('ready');
+  });
 });
