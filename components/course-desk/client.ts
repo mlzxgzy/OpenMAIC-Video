@@ -7,6 +7,7 @@
 import type {
   CourseDeskCourseDetail,
   CourseDeskCourseRecord,
+  CourseDeskCourseStats,
   CourseDeskCourseSummary,
   CourseDeskItemKind,
   CourseDeskItemStatus,
@@ -64,6 +65,34 @@ export interface CourseDeskItemPatch {
   groupLabel?: string;
 }
 
+/** 大纲起草的返回条目（还没落库，用户可改）。 */
+export interface OutlineDraftItemClient {
+  title: string;
+  brief: string | null;
+  kind: CourseDeskItemKind;
+  groupLabel: string | null;
+}
+
+/** 素材库的一行（`GET /api/materials` 的视图）。 */
+export interface OwnerMaterialView {
+  materialId: string;
+  kind: string;
+  originalName?: string;
+  mime?: string;
+  bytes: number;
+  createdAt: string;
+}
+
+export interface PlanCourseResult {
+  course: CourseDeskCourseRecord | null;
+  items: CourseDeskItemView[];
+  stats: CourseDeskCourseStats | null;
+  added: number;
+  queued: number;
+  dispatched: number;
+  pumpError: string | null;
+}
+
 /** 内容库里可被排进课程的 stage（`GET /api/stages` 的行）。 */
 export interface LibraryStage {
   id: string;
@@ -93,7 +122,7 @@ export const courseDeskApi = {
 
   async updateCourse(
     id: string,
-    patch: { title?: string; goal?: string },
+    patch: { title?: string; goal?: string; materialIds?: string[] },
   ): Promise<CourseDeskCourseRecord> {
     const data = await requestJson<{ course: CourseDeskCourseRecord }>(
       `/api/courses/${encodeURIComponent(id)}`,
@@ -144,6 +173,50 @@ export const courseDeskApi = {
   async listLibraryStages(): Promise<LibraryStage[]> {
     const data = await requestJson<{ stages: LibraryStage[] }>('/api/stages');
     return data.stages;
+  },
+
+  async listMaterials(): Promise<OwnerMaterialView[]> {
+    const data = await requestJson<{ materials: OwnerMaterialView[] }>('/api/materials');
+    return data.materials;
+  },
+
+  async outline(
+    id: string,
+    input: { count?: number; instruction?: string } = {},
+  ): Promise<OutlineDraftItemClient[]> {
+    const data = await requestJson<{ items: OutlineDraftItemClient[] }>(
+      `/api/courses/${encodeURIComponent(id)}/outline`,
+      { method: 'POST', body: JSON.stringify(input) },
+    );
+    return data.items;
+  },
+
+  async plan(
+    id: string,
+    input: { items?: NewCourseDeskItem[]; start?: boolean },
+  ): Promise<PlanCourseResult> {
+    return requestJson<PlanCourseResult>(`/api/courses/${encodeURIComponent(id)}/plan`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  async redoItem(
+    id: string,
+    itemId: string,
+  ): Promise<{
+    item: CourseDeskItemView | null;
+    items: CourseDeskItemView[];
+    stats: CourseDeskCourseStats | null;
+    dispatched: number;
+    pumpError: string | null;
+  }> {
+    return requestJson(
+      `/api/courses/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/redo`,
+      {
+        method: 'POST',
+      },
+    );
   },
 };
 
