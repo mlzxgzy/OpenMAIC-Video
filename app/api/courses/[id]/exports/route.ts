@@ -23,6 +23,18 @@ export const runtime = 'nodejs';
 
 type Params = { params: Promise<{ id: string }> };
 
+/** 允许 `{force:true}` 重出已有成片的条目；空 body 视为普通入队。 */
+async function readForceFlag(req: NextRequest): Promise<boolean> {
+  try {
+    const text = await req.text();
+    if (!text.trim()) return false;
+    const body = JSON.parse(text) as { force?: unknown };
+    return body?.force === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function GET(req: NextRequest, { params }: Params) {
   if (!isServerPersistenceConfigured()) return new Response('未找到', { status: 404 });
 
@@ -45,6 +57,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 export async function POST(req: NextRequest, { params }: Params) {
   if (!isServerPersistenceConfigured()) return new Response('未找到', { status: 404 });
 
+  const force = await readForceFlag(req);
   return withRequestOwner(req, async (principal, responseHeaders) => {
     const { ownerId } = principal;
     const { id } = await params;
@@ -57,14 +70,15 @@ export async function POST(req: NextRequest, { params }: Params) {
         // 只排「有课件、需求没改过、还没有成片」的讲解条目：
         //  - status === 'ready' 表示 brief 与产出时的指纹一致；
         //  - stageId 非空才构建得出 ZIP；
-        //  - videoFileName 已有成片的条目不再重出（重出直接删了再排）。
+        //  - videoFileName 已有成片的条目默认不再重出；`{force:true}` 时允许重出
+        //    （例如调整了导出参数要重刷成片，旧成片在新成片成功前保持可用）。
         const candidates = detail.items
           .filter(
             (item) =>
               item.kind === 'explain' &&
               item.status === 'ready' &&
               item.stageId !== null &&
-              item.videoFileName === null,
+              (force || item.videoFileName === null),
           )
           .map((item) => ({ itemId: item.id, stageId: item.stageId as string, title: item.title }));
         return enqueueCourseExports(tx, ownerId, id, candidates);

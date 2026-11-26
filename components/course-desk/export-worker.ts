@@ -42,6 +42,8 @@ async function buildZipAndSubmit(job: CourseDeskExportJobRecord): Promise<string
     resolution: '1080p',
     burnInSubtitles: false,
     locale: 'zh-CN',
+    // 录播成片不要 spotlight 遮罩：长句旁白下标题会被压暗，学员看不清。
+    stripFocusEffects: true,
     source: {
       stage: accessed.document.stage as never,
       scenes: accessed.document.scenes as never,

@@ -72,12 +72,29 @@ function configuredVideoExportCta() {
  * build and the subtitles-only path go through here so their timing/assets/
  * geometry wiring can never drift.
  */
+function withoutFocusEffects(scenes: Scene[]): Scene[] {
+  return scenes.map((scene) => {
+    const actions = scene.actions;
+    if (!Array.isArray(actions) || actions.length === 0) return scene;
+    const kept = actions.filter((action) => action.type !== 'spotlight' && action.type !== 'laser');
+    return kept.length === actions.length ? scene : { ...scene, actions: kept };
+  });
+}
+
 async function compileStageIr(options: {
   resolution: VideoResolution;
   locale: Locale;
   labels: ReturnType<typeof getVideoExportCoverLabels>;
   skipGeometry?: boolean;
   skipInteractiveHtml?: boolean;
+  /**
+   * 导出时忽略 spotlight/laser 聚焦效果。
+   *
+   * 课件里的聚焦动作是给课堂播放用的；导成视频后，一层长时间不变的遮罩会
+   * 把标题和正文压成灰色，尤其配合 TTS 长句时很难读。批量出片默认关掉，
+   * 播放器不受影响。
+   */
+  stripFocusEffects?: boolean;
   /** Explicit document snapshot, for batch exports that do not touch the live store. */
   source?: { stage: Stage; scenes: Scene[] };
 }): Promise<{
@@ -88,7 +105,8 @@ async function compileStageIr(options: {
 }> {
   const current = useStageStore.getState();
   const stage = options.source?.stage ?? current.stage;
-  const scenes = options.source?.scenes ?? current.scenes;
+  const rawScenes = options.source?.scenes ?? current.scenes;
+  const scenes = options.stripFocusEffects ? withoutFocusEffects(rawScenes) : rawScenes;
   if (!stage?.id || scenes.length === 0) {
     throw new NoScenesError('No scenes to export');
   }
@@ -127,6 +145,8 @@ async function compileStageIr(options: {
 
 /** Options for a full export-ZIP build. */
 export interface BuildExportZipOptions {
+  /** 见 compileStageIr 的说明；批量出片默认 true。 */
+  stripFocusEffects?: boolean;
   resolution: VideoResolution;
   /** Burn the subtitle overlay into the video. Default false (sidecar SRT/VTT only). */
   burnInSubtitles?: boolean;
@@ -162,6 +182,7 @@ export async function buildExportZip(
     resolution,
     locale,
     labels,
+    stripFocusEffects: options.stripFocusEffects,
     source: options.source,
   });
 
