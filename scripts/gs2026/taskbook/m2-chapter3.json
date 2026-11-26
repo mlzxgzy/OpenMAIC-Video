@@ -8,17 +8,17 @@
   "module": "模块二 Linux 系统管理",
   "chapter": "第3章 系统运行管理与日志"
  },
- "background": "作为企业运维工程师，你接手了一台基于 Debian 12 (Bookworm) 的核心业务服务器。该服务器承载关键 Web 应用与数据库服务，近期出现偶发性服务启动失败及日志分散难以追踪的问题。你需要通过 systemd 优化服务依赖与自启策略，规范 apt 软件源配置以确保证件包完整性，统一 rsyslog 与 journalctl 日志收集机制，并部署 cron 与 systemd timer 实现自动化维护任务。所有操作需符合安全基线，确保系统稳定、可审计且易于恢复。",
+ "background": "作为企业运维工程师，你接手了一台基于 Debian 13 (Trixie) 的核心业务服务器。该服务器承载关键 Web 应用与数据库服务，近期出现偶发性服务启动失败及日志分散难以追踪的问题。你需要通过 systemd 优化服务依赖与自启策略，规范 apt 软件源配置以确保证件包完整性，统一 rsyslog 与 journalctl 日志收集机制，并部署 cron 与 systemd timer 实现自动化维护任务。所有操作需符合安全基线，确保系统稳定、可审计且易于恢复。",
  "objectives": [
   "能够编写自定义 systemd .service 单元文件并正确设置依赖关系",
   "掌握 systemctl 命令进行服务状态查询、启动停止及开机自启配置",
-  "熟练配置 Debian 12 deb822 格式软件源并使用 apt pinning 控制版本优先级",
+  "熟练配置 Debian 13 deb822 格式软件源并使用 apt pinning 控制版本优先级",
   "能够配置 rsyslog 远程日志转发规则及 logrotate 轮转策略",
   "熟练使用 journalctl 进行多维度日志过滤、持久化存储及性能分析",
   "能够对比使用 crontab 与 systemd timer 实现定时任务并验证执行结果"
  ],
  "environment": {
-  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "image": "gs2026-linux-lab:V2（Debian 13 实机 192.168.90.45）",
   "host": "root@192.168.90.45 实机操作，实验前后用 init 快照复位",
   "network": "主机网络 192.168.90.0/24，可访问同网段服务",
   "reset": "实验前恢复 init 快照",

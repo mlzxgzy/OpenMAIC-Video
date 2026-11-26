@@ -7,7 +7,7 @@
    "type": "单选题",
    "unit": "5.1",
    "difficulty": "易",
-   "stem": "在 Debian 12 中，安装 BIND9 DNS 服务器软件包的正确命令是？",
+   "stem": "在 Debian 13 中，安装 BIND9 DNS 服务器软件包的正确命令是？",
    "answer": "B",
    "explain": "Debian 系列使用 apt 包管理器，BIND9 的服务包名为 bind9。bind 通常指客户端工具或旧版名称，yum/dnf 属于 RHEL 系。",
    "points": 2.5,
@@ -231,7 +231,7 @@
    "type": "判断题",
    "unit": "5.1",
    "difficulty": "易",
-   "stem": "在 Debian 12 中，BIND9 服务启动后默认监听 UDP 和 TCP 的 53 端口。",
+   "stem": "在 Debian 13 中，BIND9 服务启动后默认监听 UDP 和 TCP 的 53 端口。",
    "answer": "对",
    "explain": "DNS 服务标准行为是同时监听 UDP 53（常规查询）和 TCP 53（大数据量响应或区域传输），这是 BIND9 的默认配置。",
    "points": 2.5

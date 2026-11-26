@@ -44,6 +44,7 @@ const explains = chapterItems.filter((it) => it.kind === 'explain');
 rmSync(pack, { recursive: true, force: true });
 mkdirSync(pack, { recursive: true });
 mkdirSync(join(pack, '00-清单与校验'), { recursive: true });
+mkdirSync(join(pack, '01-教学资源包/视频'), { recursive: true });
 
 const rows = [];
 const copied = [];
@@ -69,6 +70,15 @@ for (const it of explains) {
 if (missingVideos.length && !args['allow-missing-videos']) {
   console.error(`[${tag}] 缺讲解视频，先不要打包：\n- ${missingVideos.join('\n- ')}`);
   process.exit(3);
+}
+
+// 实操视频（lab）
+const labs = chapterItems.filter((it) => it.kind !== 'explain');
+for (const lab of labs) {
+  const src = lab.videoFileName ? join(mediaRoot, lab.videoFileName) : null;
+  if (src && existsSync(src)) {
+    copy(src, join('01-教学资源包/视频', `${tag}-VIDEO-LAB-${slug(lab.title.replace(/^实操：/, ''))}.mp4`), '教学视频');
+  }
 }
 
 // 手册
@@ -111,6 +121,16 @@ const sums = [];
 for (const rel of copied) sums.push(`${sha256(join(pack, rel))}  ${rel}`);
 writeFileSync(join(pack, '00-清单与校验/SHA256SUMS'), sums.join('\n') + '\n');
 
+const missingLines = [];
+if (missingVideos.length) missingLines.push(...missingVideos.map((m) => `- 讲解视频：${m}`));
+else missingLines.push(`- 讲解视频：齐（${explains.length}/${explains.length}）`);
+if (labs.length) {
+  for (const lab of labs) {
+    missingLines.push(`- 操作视频：${lab.title}（${lab.videoFileName ? '已入包' : lab.status === 'ready' ? '平台就绪、未入包' : `未录制（${lab.status}），随 t10 补齐`}）`);
+  }
+}
+missingLines.push('- 文档：齐（手册 DOCX+PDF、任务书 DOCX+PDF、试题册 DOCX+PDF、题库 XLSX、评分细则 XLSX）');
+
 const structure = `# ${tag} 交付包目录结构
 
 \`\`\`
@@ -134,7 +154,7 @@ ${chapterItems.map((it) => `- ${it.title}（${it.kind === 'explain' ? '讲解' :
 
 ## 缺项
 
-${missingVideos.length ? missingVideos.map((m) => `- 视频：${m}`).join('\n') : '- 无'}
+${missingLines.join('\n')}
 `;
 writeFileSync(join(pack, '00-清单与校验/目录结构说明.md'), structure);
 

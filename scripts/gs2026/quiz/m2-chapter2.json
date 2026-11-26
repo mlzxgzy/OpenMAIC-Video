@@ -7,7 +7,7 @@
    "type": "单选题",
    "unit": "2.1",
    "difficulty": "易",
-   "stem": "在 Debian 12 中，创建新用户并自动创建同名主目录的标准命令是？",
+   "stem": "在 Debian 13 中，创建新用户并自动创建同名主目录的标准命令是？",
    "answer": "A",
    "explain": "useradd 是底层命令，-m 参数用于创建主目录。adduser 是交互式脚本，虽常用但题目强调标准命令及参数组合。",
    "points": 2.5,
