@@ -137,6 +137,27 @@ export interface LibraryStage {
   updatedAt: number;
 }
 
+/** 章节文档索引项。 */
+export interface CourseDeskChapter {
+  chapterKey: string;
+  groupLabel: string;
+  itemCount: number;
+  hasDoc: boolean;
+  updatedAt: string | null;
+}
+
+/** 章节文档正文。 */
+export interface CourseDeskChapterDoc {
+  markdown: string;
+  updatedAt: string;
+}
+
+/** 渲染产出的文件名。 */
+export interface RenderedDoc {
+  docxFileName: string;
+  pdfFileName: string | null;
+}
+
 export const courseDeskApi = {
   async listCourses(): Promise<CourseDeskCourseSummary[]> {
     const data = await requestJson<{ courses: CourseDeskCourseSummary[] }>('/api/courses');
@@ -425,6 +446,68 @@ export const courseDeskApi = {
         method: 'POST',
       },
     );
+  },
+
+  async listChapterDocs(id: string): Promise<CourseDeskChapter[]> {
+    const data = await requestJson<{ chapters: CourseDeskChapter[] }>(
+      `/api/courses/${encodeURIComponent(id)}/chapter-docs`,
+    );
+    return data.chapters;
+  },
+
+  async getChapterDoc(
+    id: string,
+    key: string,
+  ): Promise<{
+    chapter: { chapterKey: string; groupLabel: string; itemCount: number };
+    doc: CourseDeskChapterDoc | null;
+  }> {
+    return requestJson(
+      `/api/courses/${encodeURIComponent(id)}/chapter-docs/${encodeURIComponent(key)}`,
+    );
+  },
+
+  async saveChapterDoc(id: string, key: string, markdown: string): Promise<CourseDeskChapterDoc> {
+    const data = await requestJson<{ doc: CourseDeskChapterDoc }>(
+      `/api/courses/${encodeURIComponent(id)}/chapter-docs/${encodeURIComponent(key)}`,
+      { method: 'PUT', body: JSON.stringify({ markdown }) },
+    );
+    return data.doc;
+  },
+
+  async draftChapterDoc(id: string, key: string): Promise<string> {
+    const data = await requestJson<{ markdown: string }>(
+      `/api/courses/${encodeURIComponent(id)}/chapter-docs/${encodeURIComponent(key)}/draft`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+    return data.markdown;
+  },
+
+  async aiEditChapterDoc(
+    id: string,
+    key: string,
+    markdown: string,
+    instruction: string,
+  ): Promise<string> {
+    const data = await requestJson<{ markdown: string }>(
+      `/api/courses/${encodeURIComponent(id)}/chapter-docs/${encodeURIComponent(key)}/ai-edit`,
+      { method: 'POST', body: JSON.stringify({ markdown, instruction }) },
+    );
+    return data.markdown;
+  },
+
+  async renderChapterDoc(id: string, key: string): Promise<RenderedDoc> {
+    return requestJson(
+      `/api/courses/${encodeURIComponent(id)}/chapter-docs/${encodeURIComponent(key)}/render`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+  },
+
+  async renderBook(id: string): Promise<RenderedDoc & { chapters: number; missing: string[] }> {
+    return requestJson(`/api/courses/${encodeURIComponent(id)}/chapter-docs/render-book`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
   },
 };
 

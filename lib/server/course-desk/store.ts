@@ -19,6 +19,7 @@ import { withSchemaBootstrapLock } from '@/lib/persistence/schema-bootstrap-lock
 import { getServerPersistenceProvider } from '@/lib/persistence/server-provider';
 import { computeCourseStats, deriveItemStatus, hashBrief } from '@/lib/course-desk/status';
 import type {
+  CourseDeskChapterDocRecord,
   CourseDeskContentRecord,
   CourseDeskCourseDetail,
   CourseDeskCourseRecord,
@@ -1384,4 +1385,79 @@ export async function cancelExportJob(
   );
   const row = result.rows[0];
   return row ? mapExportJob(row) : null;
+}
+
+// ---------------------------------------------------------------------------
+// 章节文档（一章一份 Markdown）
+// ---------------------------------------------------------------------------
+
+interface ChapterDocRow extends Record<string, unknown> {
+  id: string;
+  course_id: string;
+  chapter_key: string;
+  group_label: string;
+  markdown: string;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+const CHAPTER_DOC_COLUMNS = 'id, course_id, chapter_key, group_label, markdown, created_at, updated_at';
+
+function mapChapterDoc(row: ChapterDocRow): CourseDeskChapterDocRecord {
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    chapterKey: row.chapter_key,
+    groupLabel: row.group_label,
+    markdown: row.markdown,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  };
+}
+
+export async function listChapterDocs(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<CourseDeskChapterDocRecord[]> {
+  const result = await queryable.query<ChapterDocRow>(
+    `SELECT ${CHAPTER_DOC_COLUMNS} FROM course_desk_chapter_doc
+      WHERE owner_id = $1 AND course_id = $2
+      ORDER BY created_at`,
+    [ownerId, courseId],
+  );
+  return result.rows.map(mapChapterDoc);
+}
+
+export async function getChapterDoc(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string,
+  chapterKey: string,
+): Promise<CourseDeskChapterDocRecord | null> {
+  const result = await queryable.query<ChapterDocRow>(
+    `SELECT ${CHAPTER_DOC_COLUMNS} FROM course_desk_chapter_doc
+      WHERE owner_id = $1 AND course_id = $2 AND chapter_key = $3`,
+    [ownerId, courseId, chapterKey],
+  );
+  return result.rows[0] ? mapChapterDoc(result.rows[0]) : null;
+}
+
+export async function saveChapterDoc(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+  input: { chapterKey: string; groupLabel: string; markdown: string },
+): Promise<CourseDeskChapterDocRecord> {
+  const result = await tx.query<ChapterDocRow>(
+    `INSERT INTO course_desk_chapter_doc (id, owner_id, course_id, chapter_key, group_label, markdown)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (owner_id, course_id, chapter_key)
+     DO UPDATE SET group_label = excluded.group_label,
+                   markdown = excluded.markdown,
+                   updated_at = now()
+     RETURNING ${CHAPTER_DOC_COLUMNS}`,
+    [createId('chapdoc'), ownerId, courseId, input.chapterKey, input.groupLabel, input.markdown],
+  );
+  return mapChapterDoc(result.rows[0]);
 }

@@ -213,6 +213,29 @@ UPDATE course_desk_item i
    AND i.stage_id IS NULL;
 `;
 
+/**
+ * 章节文档：一章一份 Markdown 源。
+ *
+ * 学员手册按「章」组织（第 2 章的 4 个条目共用一份文档），编辑的是 Markdown
+ * 源；点渲染时才产出 docx/pdf。键用 `chapter_key`（groupLabel 的 URL 编码），
+ * 与条目上的 groupLabel 对齐，章名改了也不会丢内容。
+ */
+const COURSE_DESK_CHAPTER_DOC_SCHEMA = `
+CREATE TABLE IF NOT EXISTS course_desk_chapter_doc (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  course_id TEXT NOT NULL REFERENCES course_desk_course(id) ON DELETE CASCADE,
+  chapter_key TEXT NOT NULL,
+  group_label TEXT NOT NULL,
+  markdown TEXT NOT NULL DEFAULT '',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS course_desk_chapter_doc_key_idx
+  ON course_desk_chapter_doc (owner_id, course_id, chapter_key);
+`;
+
 export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
   store: 'course_desk',
   migrations: [
@@ -251,6 +274,12 @@ export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
       version: 7,
       name: 'item stage backfill',
       up: COURSE_DESK_ITEM_STAGE_BACKFILL_SCHEMA,
+      transaction: true,
+    },
+    {
+      version: 8,
+      name: 'chapter docs',
+      up: COURSE_DESK_CHAPTER_DOC_SCHEMA,
       transaction: true,
     },
   ],

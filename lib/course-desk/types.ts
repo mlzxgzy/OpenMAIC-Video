@@ -204,3 +204,24 @@ export interface CourseDeskExportJobRecord {
   createdAt: string;
   updatedAt: string;
 }
+
+/** 一章一份的培训手册 Markdown 源。 */
+export interface CourseDeskChapterDocRecord {
+  id: string;
+  courseId: string;
+  /** groupLabel 的 URL 编码；条目与文档靠它对齐。 */
+  chapterKey: string;
+  groupLabel: string;
+  markdown: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** 列表视图：章节 + 该章条目数 + 是否已有 Markdown。 */
+export interface CourseDeskChapterView {
+  chapterKey: string;
+  groupLabel: string;
+  itemCount: number;
+  hasDoc: boolean;
+  updatedAt: string | null;
+}

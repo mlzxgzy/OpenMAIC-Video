@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   Clapperboard,
@@ -75,6 +76,7 @@ import {
   type OwnerMaterialView,
 } from './client';
 import { ImportItemsDialog } from './import-items-dialog';
+import { ChapterDocsDialog } from './chapter-docs-dialog';
 import { DocumentsDialog } from './documents-dialog';
 import { VoiceDialog, voiceLabel } from './voice-dialog';
 import { RegisterVideoDialog, type RegisterVideoResult } from './register-video-dialog';
@@ -822,6 +824,7 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
   const [documentsOpen, setDocumentsOpen] = useState(false);
+  const [chapterDocsOpen, setChapterDocsOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoItemId, setVideoItemId] = useState<string | null>(null);
   const [playing, setPlaying] = useState<CourseDeskItemView | null>(null);
@@ -1221,6 +1224,15 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
             <Button
               size="sm"
               variant="outline"
+              onClick={() => setChapterDocsOpen(true)}
+              title="按章编辑 Markdown，渲染成手册"
+            >
+              <BookOpen className="size-4" />
+              手册
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
               onClick={() => setDocumentsOpen(true)}
               title="培训手册、任务书、试题册、题库与评分细则"
             >
@@ -1492,6 +1504,11 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
         open={materialsOpen}
         onOpenChange={setMaterialsOpen}
         onSaved={load}
+      />
+      <ChapterDocsDialog
+        courseId={courseId}
+        open={chapterDocsOpen}
+        onOpenChange={setChapterDocsOpen}
       />
       <DocumentsDialog courseId={courseId} open={documentsOpen} onOpenChange={setDocumentsOpen} />
       <VoiceDialog
