@@ -23,15 +23,25 @@ export const runtime = 'nodejs';
 
 type Params = { params: Promise<{ id: string }> };
 
-/** 允许 `{force:true}` 重出已有成片的条目；空 body 视为普通入队。 */
-async function readForceFlag(req: NextRequest): Promise<boolean> {
+/** 入队选项：`{force:true}` 重出已有成片；`{itemIds:[...]}` 只排指定条目。 */
+interface EnqueueOptions {
+  force: boolean;
+  itemIds: Set<string> | null;
+}
+
+async function readEnqueueOptions(req: NextRequest): Promise<EnqueueOptions> {
   try {
     const text = await req.text();
-    if (!text.trim()) return false;
-    const body = JSON.parse(text) as { force?: unknown };
-    return body?.force === true;
+    if (!text.trim()) return { force: false, itemIds: null };
+    const body = JSON.parse(text) as { force?: unknown; itemIds?: unknown };
+    const ids = Array.isArray(body?.itemIds)
+      ? body.itemIds.filter(
+          (value): value is string => typeof value === 'string' && value.length > 0,
+        )
+      : [];
+    return { force: body?.force === true, itemIds: ids.length > 0 ? new Set(ids) : null };
   } catch {
-    return false;
+    return { force: false, itemIds: null };
   }
 }
 
@@ -57,7 +67,7 @@ export async function GET(req: NextRequest, { params }: Params) {
 export async function POST(req: NextRequest, { params }: Params) {
   if (!isServerPersistenceConfigured()) return new Response('未找到', { status: 404 });
 
-  const force = await readForceFlag(req);
+  const { force, itemIds } = await readEnqueueOptions(req);
   return withRequestOwner(req, async (principal, responseHeaders) => {
     const { ownerId } = principal;
     const { id } = await params;
@@ -78,7 +88,8 @@ export async function POST(req: NextRequest, { params }: Params) {
               item.kind === 'explain' &&
               item.status === 'ready' &&
               item.stageId !== null &&
-              (force || item.videoFileName === null),
+              (force || item.videoFileName === null) &&
+              (itemIds === null || itemIds.has(item.id)),
           )
           .map((item) => ({ itemId: item.id, stageId: item.stageId as string, title: item.title }));
         return enqueueCourseExports(tx, ownerId, id, candidates);

@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronRight,
   Clapperboard,
   ExternalLink,
   FilePlus2,
@@ -822,6 +824,8 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const [playing, setPlaying] = useState<CourseDeskItemView | null>(null);
   const [planning, setPlanning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [collapsedChapters, setCollapsedChapters] = useState<Set<string>>(new Set());
+  const [exportingChapter, setExportingChapter] = useState<string | null>(null);
 
   const [title, setTitle] = useState('');
   const [goal, setGoal] = useState('');
@@ -1052,6 +1056,61 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
       !activeExportItemIds.has(item.id),
   ).length;
 
+  // 章节视图：按 groupLabel 分组（未填的分到「未分组」），保持条目原有顺序。
+  const chapterKeyOf = (item: CourseDeskItemView): string => item.groupLabel?.trim() || '未分组';
+  const chapterMap = new Map<
+    string,
+    { key: string; items: CourseDeskItemView[]; ready: number; exportable: CourseDeskItemView[] }
+  >();
+  for (const item of items) {
+    const key = chapterKeyOf(item);
+    const entry = chapterMap.get(key) ?? { key, items: [], ready: 0, exportable: [] };
+    entry.items.push(item);
+    if (item.status === 'ready') entry.ready += 1;
+    if (
+      item.kind === 'explain' &&
+      item.status === 'ready' &&
+      item.stageId !== null &&
+      item.videoFileName === null &&
+      !activeExportItemIds.has(item.id)
+    ) {
+      entry.exportable.push(item);
+    }
+    chapterMap.set(key, entry);
+  }
+  const chapters = [...chapterMap.values()];
+  const visibleItems = items.filter((item) => !collapsedChapters.has(chapterKeyOf(item)));
+
+  function toggleChapter(key: string) {
+    setCollapsedChapters((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  async function exportChapter(chapter: { key: string; exportable: CourseDeskItemView[] }) {
+    if (exportingChapter !== null) return;
+    setExportingChapter(chapter.key);
+    setError(null);
+    try {
+      const result = await courseDeskApi.enqueueExports(courseId, {
+        itemIds: chapter.exportable.map((item) => item.id),
+      });
+      setNotice(
+        result.added > 0
+          ? `已把「${chapter.key}」的 ${result.added} 条加入出片队列`
+          : '本章没有可出片的条目',
+      );
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : '本章出片失败');
+    } finally {
+      setExportingChapter(null);
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-8">
       <div className="flex items-center justify-between gap-3">
@@ -1204,126 +1263,168 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
           </div>
         ) : (
           <div className="space-y-2">
-            {items.map((item, index) => {
+            {visibleItems.map((item) => {
+              const index = items.indexOf(item);
+              const chapterKey = chapterKeyOf(item);
+              const chapter = chapterMap.get(chapterKey);
+              const firstOfChapter = chapter?.items[0]?.id === item.id;
               const busy = busyItemId === item.id;
               return (
-                <div
-                  key={item.id}
-                  className={cn(
-                    'flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5',
-                    busy && 'opacity-60',
-                  )}
-                >
-                  <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <p className="truncate text-sm font-medium">{item.title}</p>
-                      <KindBadge kind={item.kind} />
-                      <StatusBadge item={item} />
-                      {item.groupLabel ? (
-                        <Badge variant="outline" className="border-border text-muted-foreground">
-                          {item.groupLabel}
-                        </Badge>
+                <Fragment key={item.id}>
+                  {firstOfChapter && chapters.length > 1 ? (
+                    <div className="mt-4 flex flex-wrap items-center gap-2 border-b pb-1.5">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="折叠 / 展开本章"
+                        onClick={() => toggleChapter(chapterKey)}
+                      >
+                        {collapsedChapters.has(chapterKey) ? (
+                          <ChevronRight className="size-4" />
+                        ) : (
+                          <ChevronDown className="size-4" />
+                        )}
+                      </Button>
+                      <p className="text-sm font-semibold">{chapterKey}</p>
+                      <Badge variant="outline">
+                        {chapter?.ready ?? 0}/{chapter?.items.length ?? 0} 就绪
+                      </Badge>
+                      {chapter && chapter.exportable.length > 0 ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="ml-auto"
+                          disabled={exportingChapter !== null}
+                          onClick={() => void exportChapter(chapter)}
+                        >
+                          {exportingChapter === chapterKey ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Clapperboard className="size-3.5" />
+                          )}
+                          本章出片 {chapter.exportable.length}
+                        </Button>
                       ) : null}
                     </div>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {item.brief?.trim() || '还没有写产出要求（brief）'}
-                    </p>
-                    {item.lastError && (item.status === 'failed' || item.status === 'stale') ? (
-                      <p className="truncate text-xs text-destructive">{item.lastError}</p>
-                    ) : null}
-                  </div>
-                  <span className="hidden w-20 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block">
-                    {formatDuration(item.durationSeconds)}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="上移"
-                      disabled={index === 0 || busy}
-                      onClick={() => void move(index, -1)}
-                    >
-                      <ArrowUp className="size-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="下移"
-                      disabled={index === items.length - 1 || busy}
-                      onClick={() => void move(index, 1)}
-                    >
-                      <ArrowDown className="size-3.5" />
-                    </Button>
-                    {(item.status === 'failed' || item.status === 'stale') &&
-                    item.kind === 'explain' ? (
+                  ) : null}
+                  <div
+                    key={item.id}
+                    className={cn(
+                      'flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5',
+                      busy && 'opacity-60',
+                    )}
+                  >
+                    <span className="w-5 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-sm font-medium">{item.title}</p>
+                        <KindBadge kind={item.kind} />
+                        <StatusBadge item={item} />
+                        {item.groupLabel ? (
+                          <Badge variant="outline" className="border-border text-muted-foreground">
+                            {item.groupLabel}
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {item.brief?.trim() || '还没有写产出要求（brief）'}
+                      </p>
+                      {item.lastError && (item.status === 'failed' || item.status === 'stale') ? (
+                        <p className="truncate text-xs text-destructive">{item.lastError}</p>
+                      ) : null}
+                    </div>
+                    <span className="hidden w-20 shrink-0 text-right text-xs tabular-nums text-muted-foreground sm:block">
+                      {formatDuration(item.durationSeconds)}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-0.5">
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        title="重做"
-                        disabled={busy}
-                        onClick={() => void redoItem(item)}
+                        title="上移"
+                        disabled={index === 0 || busy}
+                        onClick={() => void move(index, -1)}
                       >
-                        <RotateCcw className="size-3.5" />
+                        <ArrowUp className="size-3.5" />
                       </Button>
-                    ) : null}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="编辑"
-                      disabled={busy}
-                      onClick={() => setEditing(item)}
-                    >
-                      <Pencil className="size-3.5" />
-                    </Button>
-                    {item.stageId ? (
-                      <Button variant="ghost" size="icon-sm" title="打开课件" asChild>
-                        <a href={`/classroom/${item.stageId}`} target="_blank" rel="noreferrer">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="下移"
+                        disabled={index === items.length - 1 || busy}
+                        onClick={() => void move(index, 1)}
+                      >
+                        <ArrowDown className="size-3.5" />
+                      </Button>
+                      {(item.status === 'failed' || item.status === 'stale') &&
+                      item.kind === 'explain' ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title="重做"
+                          disabled={busy}
+                          onClick={() => void redoItem(item)}
+                        >
+                          <RotateCcw className="size-3.5" />
+                        </Button>
+                      ) : null}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="编辑"
+                        disabled={busy}
+                        onClick={() => setEditing(item)}
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      {item.stageId ? (
+                        <Button variant="ghost" size="icon-sm" title="打开课件" asChild>
+                          <a href={`/classroom/${item.stageId}`} target="_blank" rel="noreferrer">
+                            <ExternalLink className="size-3.5" />
+                          </a>
+                        </Button>
+                      ) : (
+                        <Button variant="ghost" size="icon-sm" title="还没有挂课件" disabled>
                           <ExternalLink className="size-3.5" />
-                        </a>
-                      </Button>
-                    ) : (
-                      <Button variant="ghost" size="icon-sm" title="还没有挂课件" disabled>
-                        <ExternalLink className="size-3.5" />
-                      </Button>
-                    )}
-                    {item.videoFileName ? (
+                        </Button>
+                      )}
+                      {item.videoFileName ? (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title="播放成片"
+                          disabled={busy}
+                          onClick={() => setPlaying(item)}
+                        >
+                          <PlayCircle className="size-3.5" />
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          title="登记成片"
+                          disabled={busy}
+                          onClick={() => {
+                            setVideoItemId(item.id);
+                            setVideoOpen(true);
+                          }}
+                        >
+                          <Upload className="size-3.5" />
+                        </Button>
+                      )}
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        title="播放成片"
+                        title="移除"
                         disabled={busy}
-                        onClick={() => setPlaying(item)}
+                        onClick={() => void removeItem(item)}
                       >
-                        <PlayCircle className="size-3.5" />
+                        <Trash2 className="size-3.5" />
                       </Button>
-                    ) : (
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        title="登记成片"
-                        disabled={busy}
-                        onClick={() => {
-                          setVideoItemId(item.id);
-                          setVideoOpen(true);
-                        }}
-                      >
-                        <Upload className="size-3.5" />
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      title="移除"
-                      disabled={busy}
-                      onClick={() => void removeItem(item)}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
+                    </div>
                   </div>
-                </div>
+                </Fragment>
               );
             })}
           </div>

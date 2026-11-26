@@ -15,7 +15,7 @@ import { AgentRegistryInit } from '@/components/agent-registry-init';
 import { ModelSettingsInit } from '@/components/model-settings-init';
 import { StorageHealthNotice } from '@/components/storage-health-notice';
 import { AccessCodeGuard } from '@/components/access-code-guard';
-import { WorkbenchShellExtensionsProvider } from '@/lib/workbench/shell-extensions';
+import { CourseDeskWorkbenchExtensions } from '@/components/course-desk/workbench-extensions';
 import { loadLocaleResource } from '@/lib/i18n/load-resource';
 import { LOCALE_COOKIE, resolveRequestLocale } from '@/lib/i18n/resolve-locale';
 
@@ -89,9 +89,9 @@ export default async function RootLayout({
                   deployment that adds rail entries, account menu items or an
                   account summary provides them here (see
                   `lib/workbench/shell-extensions.tsx`). */}
-              <WorkbenchShellExtensionsProvider>
+              <CourseDeskWorkbenchExtensions>
                 <AccessCodeGuard>{children}</AccessCodeGuard>
-              </WorkbenchShellExtensionsProvider>
+              </CourseDeskWorkbenchExtensions>
               <Toaster position="top-center" />
               {/* After the Toaster: this one raises a toast on mount when
                 persistence is already broken, and a toast raised before its

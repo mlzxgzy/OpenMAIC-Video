@@ -279,10 +279,13 @@ export const courseDeskApi = {
     return data.jobs;
   },
 
-  async enqueueExports(id: string): Promise<{ added: number; jobs: CourseDeskExportJobRecord[] }> {
+  async enqueueExports(
+    id: string,
+    options?: { force?: boolean; itemIds?: string[] },
+  ): Promise<{ added: number; jobs: CourseDeskExportJobRecord[] }> {
     return requestJson(`/api/courses/${encodeURIComponent(id)}/exports`, {
       method: 'POST',
-      body: JSON.stringify({}),
+      body: JSON.stringify(options ?? {}),
     });
   },
 
