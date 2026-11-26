@@ -179,3 +179,14 @@ node scripts/gs2026/factory/check-chapter.mjs --json   # 机读
 ```
 
 输出每章的「条目 / 操作片 / 手册 / 任务书 / 试题册 / 题库 / 评分 / 交付包」齐备情况；环境列是六章共用的 Linux 实验镜像。
+
+## 十二、一条命令重出本章文档
+
+```bash
+node scripts/gs2026/factory/build-chapter-docs.mjs --all       # 报告每章缺哪些内容 JSON
+node scripts/gs2026/factory/build-chapter-docs.mjs --chapter 2 # 生成 DOCX + 同源 PDF + XLSX
+```
+
+约定：内容 JSON 放在 `scripts/gs2026/{handbook,taskbook,quiz,scoring}/chapter<N>.json`；
+生成器输出到 `docs/gs2026/samples/<N>-<章标题>-<类别>.{docx,pdf,xlsx}`，PDF 用独立 LibreOffice profile 转换（避免锁冲突）。
+补齐另一章时只需增加对应 `chapter<N>.json`，再执行 `--chapter <N>`，然后 `sample-pack.mjs <N>` 打包。
