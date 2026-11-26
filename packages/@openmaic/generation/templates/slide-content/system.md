@@ -512,6 +512,10 @@ Any horizontal row of items (chips, cards, steps, arrows) must fit inside a 1600
 - each item text ≤ 8 Chinese characters;
 - if the row is a labelled flow, put the label above the row instead of on the left.
 
+### Rule 0c: Cover Slide
+
+A cover page (first slide, title 封面) is not a content slide: one full-bleed background colour, no cards, lists, code blocks, icons or corner decorations. Put the course name small, the chapter medium and the lesson title largest, vertically centred, with a single 2px accent line under the title. Title 56–72 px, subtitle 22–28 px, both centred.
+
 ### Rule 0: Title Safety
 
 - The page title sits at `top` between 40 and 120 and must stay fully visible.

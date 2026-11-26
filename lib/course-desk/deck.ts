@@ -189,13 +189,21 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
   // 第 1 页先交代"这是什么课、学完能做什么"，再进任务；没有导览页的课太硬。
   const cover: DeckDesignPage = {
     order: 1,
+    title: '封面',
+    goal: `整页只做封面：大背景 + 居中的大标题，让学员一眼看清这是哪门课、哪一章、哪一节。`,
+    coreInfo: `整页背景（深蓝 #1B5AA6 底、白字，或近白底、深蓝字，二选一，不要渐变与外框）。垂直居中排三行：第一行小字「${input.courseTitle}」；第二行中字「${chapter}」；第三行最大字「${input.title}」，标题下方一条 2px 强调线。不要卡片、列表、代码、图标和角落装饰。`,
+    mode: 'summary',
+    emphasis: ['课程名', '章名', '本节标题'],
+  };
+  const overview: DeckDesignPage = {
+    order: 2,
     title: '本节导览',
     goal: `先让学员知道「${input.title}」属于哪门课、学完能做什么、接下来按什么顺序学，再进入任务。`,
     coreInfo: `用「两行两列」交代四件事：左上「课程定位」（课程名）、右上「章节位置」（第几章）、第二行通栏「学习目标」（学完能做到什么）与「学习顺序」（一句话说明按什么顺序学）。不要画横向步骤条或一排小方块，容易超出画布。`,
     mode: 'explain',
     emphasis: ['本节在课程中的位置', '学完能做到什么', '学习顺序'],
   };
-  const renumbered = pages.map((item, index) => ({ ...item, order: index + 2 }));
-  const withCover = [cover, ...renumbered];
+  const renumbered = pages.map((item, index) => ({ ...item, order: index + 3 }));
+  const withCover = [cover, overview, ...renumbered];
   return { estPages: withCover.length, pages: withCover };
 }

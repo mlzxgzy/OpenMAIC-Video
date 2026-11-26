@@ -15,6 +15,7 @@ describe('buildTaskDeckDesign', () => {
       Array.from({ length: design.pages.length }, (_, i) => i + 1),
     );
     expect(design.pages.map((p) => p.title)).toEqual([
+      '封面',
       '本节导览',
       '任务描述',
       '任务分析',
@@ -25,9 +26,10 @@ describe('buildTaskDeckDesign', () => {
       '任务自评',
       '任务拓展',
     ]);
-    expect(design.pages[0].mode).toBe('explain');
-    expect(design.pages[1].mode).toBe('case');
-    expect(design.pages[2].mode).toBe('diagram');
+    expect(design.pages[0].mode).toBe('summary');
+    expect(design.pages[1].mode).toBe('explain');
+    expect(design.pages[2].mode).toBe('case');
+    expect(design.pages[3].mode).toBe('diagram');
     expect(design.pages.at(-2)?.mode).toBe('summary');
   });
 
