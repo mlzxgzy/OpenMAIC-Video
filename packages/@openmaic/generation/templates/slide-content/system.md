@@ -512,6 +512,13 @@ Any horizontal row of items (chips, cards, steps, arrows) must fit inside a 1600
 - each item text ≤ 8 Chinese characters;
 - if the row is a labelled flow, put the label above the row instead of on the left.
 
+### Rule 0d: Canvas Bounds
+
+The canvas is a fixed frame: content that pushes outside it is clipped in the exported video and in the PPTX.
+- Every element must satisfy `top + height <= 540` and `left + width <= 1580`; if the layout does not fit, remove a line, split the page, or shrink the copy — never let a block hang below the canvas.
+- A code block must be at least `height: 120` and at least `width: 1200`, and must be the only code block on the page. Never put a code block inside a two- or three-column card: a 30–60 px card only shows the title bar, the commands disappear.
+- When a page has both explanation and commands, put the commands in a full-width band under the text, not beside it.
+
 ### Rule 0c: Cover Slide
 
 A cover page (first slide, title 封面) is not a content slide: one full-bleed background colour, no cards, lists, code blocks, icons or corner decorations. Put the course name small, the chapter medium and the lesson title largest, vertically centred, with a single 2px accent line under the title. Title 56–72 px, subtitle 22–28 px, both centred.
