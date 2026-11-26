@@ -16,10 +16,14 @@ export const STEP_DEADLINES_MS = {
   /** The outline, its own stream retries included. */
   outline: 300_000,
   agentProfiles: 120_000,
+  /**
+   * Per attempt. Heavy scenes on a slow provider (measured on Bailian
+   * qwen3.8-flash: a 12-scene PAM/sudo deck) can take close to five minutes;
+   * ten minutes keeps a hung call bounded without failing a slow one.
+   */
+  sceneContent: 600_000,
   /** Per attempt. */
-  sceneContent: 300_000,
-  /** Per attempt. */
-  sceneActions: 60_000,
+  sceneActions: 120_000,
   /** Per clip attempt (POST /api/generate/tts). */
   narrationClip: 30_000,
 } as const;
