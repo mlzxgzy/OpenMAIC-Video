@@ -1,0 +1,288 @@
+{
+  "chapter": 5,
+  "title": "网络服务部署：DHCP / DNS / IIS 站点发布",
+  "badge": "Windows Server 2016 · 网络服务",
+  "reset": [
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im powershell.exe >nul 2>&1",
+      "seconds": 1.0
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im mmc.exe >nul 2>&1",
+      "seconds": 1.0
+    }
+  ],
+  "steps": [
+    {
+      "caption": "确认网络服务角色",
+      "narration": "DHCP、DNS、Web 服务器三个角色都已安装，下面的实验都基于角色就绪的服务器。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "powershell"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.2
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "Get-WindowsFeature Web-Server, DNS, DHCP",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "创建站点目录与 8080 站点",
+      "narration": "先建站点物理目录，再用 New-Website 发布 Training 站点到 8080 端口，和图形界面等价。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "New-Item -ItemType Directory C:\\inetpub\\training -Force",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.4
+        },
+        {
+          "type": "type",
+          "text": "New-Website -Name Training -PhysicalPath C:\\inetpub\\training -Port 8080",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "查看站点状态",
+      "narration": "Get-Website 显示 Training 站点已启动，端口 8080，状态为 Started。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Website",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "本地访问验证 200",
+      "narration": "用 Invoke-WebRequest 访问本机 8080，返回 200，说明站点与默认文档都已生效。",
+      "actions": [
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "type",
+          "text": "(Invoke-WebRequest http://localhost:8080 -UseBasicParsing).StatusCode",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.5
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "IIS 管理器里的站点",
+      "narration": "打开 inetmgr 管理界面，可以在网站节点下看到刚发布的 Training 站点。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "inetmgr"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 8.0
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.5
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "W3SVC 与监听端口",
+      "narration": "最后确认 W3SVC 服务正在运行，并用 netstat 看到 8080 已经在监听。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "cmd"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.5
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "netstat -ano | findstr :8080",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.5
+        },
+        {
+          "type": "type",
+          "text": "sc query W3SVC | findstr STATE",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    }
+  ]
+}

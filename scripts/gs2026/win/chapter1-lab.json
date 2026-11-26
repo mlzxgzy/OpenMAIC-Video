@@ -1,0 +1,118 @@
+{
+  "chapter": 1,
+  "title": "第1章 系统部署与基础环境",
+  "badge": "GS2026 · Windows Server 2016",
+  "reset": [
+    { "type": "key", "key": "esc" },
+    { "type": "sleep", "seconds": 0.5 },
+    { "type": "click", "x": 460, "y": 725, "comment": "关闭可能残留的系统属性（取消）" },
+    { "type": "sleep", "seconds": 1.0 }
+  ],
+  "steps": [
+    {
+      "caption": "打开服务器管理器：仪表板",
+      "narration": "服务器管理器是 Windows Server 的集中运维控制台，仪表板汇总本机角色、服务器组与事件概览。",
+      "actions": [
+        { "type": "click", "x": 640, "y": 11 },
+        { "type": "sleep", "seconds": 1.2 },
+        { "type": "shot" }
+      ]
+    },
+    {
+      "caption": "本地服务器：主机名与系统版本",
+      "narration": "点击本地服务器，核对计算机名 WIN-3V53K6O92L0、工作组 WORKGROUP 和操作系统版本。",
+      "actions": [
+        { "type": "click", "x": 66, "y": 144 },
+        { "type": "sleep", "seconds": 1.8 },
+        { "type": "shot" }
+      ]
+    },
+    {
+      "caption": "winver：版本 1607（内部版本 14393）",
+      "narration": "按 Win+R 输入 winver，确认版本 1607、内部版本 14393.447，与课程基线一致。",
+      "actions": [
+        { "type": "key", "key": "win-r" },
+        { "type": "sleep", "seconds": 0.9 },
+        { "type": "type", "text": "winver" },
+        { "type": "sleep", "seconds": 0.3 },
+        { "type": "key", "key": "ret" },
+        { "type": "sleep", "seconds": 2.4 },
+        { "type": "shot" },
+        { "type": "click", "x": 524, "y": 512 },
+        { "type": "sleep", "seconds": 0.8 }
+      ]
+    },
+    {
+      "caption": "管理菜单：添加角色和功能",
+      "narration": "在管理菜单选择添加角色和功能，安装 DNS、DHCP、IIS、AD DS 都从这里进入。",
+      "actions": [
+        { "type": "key", "key": "alt-m" },
+        { "type": "sleep", "seconds": 0.9 },
+        { "type": "click", "x": 1114, "y": 80 },
+        { "type": "sleep", "seconds": 3.5 },
+        { "type": "key", "key": "win-up" },
+        { "type": "sleep", "seconds": 1.4 },
+        { "type": "shot" }
+      ]
+    },
+    {
+      "caption": "安装类型：基于角色或功能",
+      "narration": "安装类型选择基于角色或基于功能的安装，把角色安装到当前这台服务器。",
+      "actions": [
+        { "type": "click", "x": 1012, "y": 740 },
+        { "type": "sleep", "seconds": 1.6 },
+        { "type": "shot" }
+      ]
+    },
+    {
+      "caption": "服务器选择：从服务器池选本机",
+      "narration": "服务器选择页从服务器池选中本机，下一步进入角色列表。",
+      "actions": [
+        { "type": "click", "x": 1012, "y": 740 },
+        { "type": "sleep", "seconds": 1.6 },
+        { "type": "shot" }
+      ]
+    },
+    {
+      "caption": "服务器角色：AD DS / DHCP / DNS / IIS",
+      "narration": "角色列表里有 AD DS、DHCP、DNS、Hyper-V、Web 服务器 IIS，本章只核查不安装。",
+      "actions": [
+        { "type": "click", "x": 1012, "y": 740 },
+        { "type": "sleep", "seconds": 2.6 },
+        { "type": "shot" },
+        { "type": "click", "x": 1221, "y": 740 },
+        { "type": "sleep", "seconds": 1.4 }
+      ]
+    },
+    {
+      "caption": "磁盘管理：卷与分区布局",
+      "narration": "打开磁盘管理，磁盘 0 共 60GB，系统保留 500MB，C 盘 59.51GB NTFS。",
+      "actions": [
+        { "type": "key", "key": "win-r" },
+        { "type": "sleep", "seconds": 0.9 },
+        { "type": "type", "text": "diskmgmt.msc" },
+        { "type": "key", "key": "ret" },
+        { "type": "sleep", "seconds": 6.0 },
+        { "type": "key", "key": "win-up" },
+        { "type": "sleep", "seconds": 1.4 },
+        { "type": "shot" },
+        { "type": "click", "x": 1259, "y": 11 },
+        { "type": "sleep", "seconds": 1.0 }
+      ]
+    },
+    {
+      "caption": "系统属性：计算机名与工作组",
+      "narration": "系统属性里确认计算机名与工作组，改名和加域都在更改按钮中完成。",
+      "actions": [
+        { "type": "key", "key": "win-r" },
+        { "type": "sleep", "seconds": 0.9 },
+        { "type": "type", "text": "sysdm.cpl" },
+        { "type": "key", "key": "ret" },
+        { "type": "sleep", "seconds": 2.6 },
+        { "type": "shot" },
+        { "type": "click", "x": 460, "y": 725 },
+        { "type": "sleep", "seconds": 0.8 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,524 @@
+{
+  "chapter": 2,
+  "title": "第2章 账户、权限与文件安全",
+  "badge": "GS2026 · Windows Server 2016",
+  "reset": [
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.8
+    },
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.8
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im cmd.exe >nul 2>&1",
+      "seconds": 1.6
+    },
+    {
+      "type": "run",
+      "text": "cmd /c net user student /delete >nul 2>&1",
+      "seconds": 1.4
+    },
+    {
+      "type": "run",
+      "text": "cmd /c rmdir /s /q C:\\Share >nul 2>&1",
+      "seconds": 1.0
+    },
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.8
+    }
+  ],
+  "steps": [
+    {
+      "caption": "本地用户和组（lusrmgr.msc）",
+      "narration": "运行 lusrmgr.msc 打开本地用户和组，这是管理本机账户与组的最短路径。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "lusrmgr.msc"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.5
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "click",
+          "x": 50,
+          "y": 108
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "新建用户对话框",
+      "narration": "在用户列表按 Shift+F10 打开右键菜单选择新用户，需要填写用户名、全名和两遍密码。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 500,
+          "y": 300
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "shift-f10"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.0
+        },
+        {
+          "type": "click",
+          "x": 256,
+          "y": 113
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.4
+        },
+        {
+          "type": "shot"
+        },
+        {
+          "type": "key",
+          "key": "esc"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.0
+        }
+      ]
+    },
+    {
+      "caption": "net user 创建账户",
+      "narration": "命令行执行 net user student Training#2026 /add，立即创建本地账户并设置密码。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "cmd"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.5
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "net user student Training#2026 /add",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "type",
+          "text": "net user student",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.6
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "账户已生效：用户列表",
+      "narration": "回到本地用户和组刷新列表，student 账户已经出现，可以按需加入组或调整策略。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "lusrmgr.msc"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.0
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "click",
+          "x": 50,
+          "y": 108
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "click",
+          "x": 500,
+          "y": 300
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "f5"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "密码策略：复杂度与有效期基线",
+      "narration": "本地安全策略的密码策略规定复杂性、长度、有效期和历史记录，是账户安全基线。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "secpol.msc"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.5
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "click",
+          "x": 21,
+          "y": 108
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.8
+        },
+        {
+          "type": "click",
+          "x": 96,
+          "y": 130
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "帐户锁定策略",
+      "narration": "帐户锁定策略在多次失败后锁定账户，默认 0 次表示不锁定，需要按基线调整。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 100,
+          "y": 152
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "C:\\Share：共享与权限练习目录",
+      "narration": "在 C 盘用 Ctrl+Shift+N 新建 Share 文件夹，作为共享与 NTFS 权限练习的目录。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "C:\\"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.0
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "click",
+          "x": 500,
+          "y": 400
+        },
+        {
+          "type": "key",
+          "key": "ctrl-shift-n"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "Share"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "NTFS 权限：icacls 授予 student 修改权限",
+      "narration": "用 icacls 给 student 授予 C:\\Share 的修改权限，OI 和 CI 表示目录和文件都继承。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "cmd"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.5
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "icacls C:\\Share /grant student:(OI)(CI)M",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "type",
+          "text": "icacls C:\\Share",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.6
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "回收权限：icacls /remove 验证 ACL 变化",
+      "narration": "用 icacls 的 remove 参数回收刚才的授权，再查看访问控制列表，权限条目已经消失。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "icacls C:\\Share /remove student",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "type",
+          "text": "icacls C:\\Share",
+          "delay": 0.03
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.6
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    }
+  ]
+}

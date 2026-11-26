@@ -1,0 +1,264 @@
+{
+  "chapter": 4,
+  "title": "组策略与集中管理：本地策略编辑与生效",
+  "badge": "Windows Server 2016 · 本地组策略",
+  "reset": [
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im mmc.exe >nul 2>&1",
+      "seconds": 1.2
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im cmd.exe >nul 2>&1",
+      "seconds": 1.2
+    }
+  ],
+  "steps": [
+    {
+      "caption": "本地组策略编辑器",
+      "narration": "运行 gpedit.msc 打开本地组策略编辑器，左侧是计算机配置与用户配置两大分支。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "gpedit.msc"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 5.0
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "key",
+          "key": "alt-space"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.8
+        },
+        {
+          "type": "key",
+          "key": "x"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "计算机配置 → 管理模板",
+      "narration": "管理模板里是千余条注册表型策略，按 Windows 组件、控制面板、网络等分类组织。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 82,
+          "y": 169
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.5
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "Windows 组件策略分类",
+      "narration": "进入 Windows 组件，可以按子组件查看策略，例如 Windows 更新、Windows Defender、远程桌面。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 456,
+          "y": 159
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "Windows 更新策略列表",
+      "narration": "Windows 更新分类下有 22 条策略，初始状态全部是未配置，未配置意味着沿用系统默认。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 456,
+          "y": 582
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "配置自动更新：三态策略",
+      "narration": "策略设置有三态：未配置、已启用、已禁用，右侧帮助文本解释每个选项的含义。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 456,
+          "y": 286
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.5
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "启用策略并确认",
+      "narration": "选择已启用并确定，策略立即写入本地组策略库，列表状态随之变为已启用。",
+      "actions": [
+        {
+          "type": "click",
+          "x": 49,
+          "y": 151
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.0
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "gpupdate /force 立即生效",
+      "narration": "改完策略用 gpupdate /force 强制刷新，计算机会立即重新应用组策略，无需重启。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "cmd"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.5
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "gpupdate /force",
+          "delay": 0.04
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 12.0
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    }
+  ]
+}

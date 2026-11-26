@@ -1,0 +1,240 @@
+{
+  "chapter": 3,
+  "title": "AD DS 域环境部署：角色安装与域控提升准备",
+  "badge": "Windows Server 2016 · AD DS",
+  "reset": [
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im powershell.exe >nul 2>&1",
+      "seconds": 1.2
+    }
+  ],
+  "steps": [
+    {
+      "caption": "查询 AD DS 角色状态",
+      "narration": "先查询 Active Directory 域服务角色，这台服务器上它的安装状态是 Installed。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "powershell"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.0
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "Get-WindowsFeature -Name AD-Domain-Services",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "安装命令是幂等的",
+      "narration": "再次执行 Install-WindowsFeature，结果是无需更改，这条命令幂等，重复执行不会破坏系统。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Install-WindowsFeature AD-Domain-Services -IncludeManagementTools",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "确认角色与 DNS 安装结果",
+      "narration": "域服务角色是 Installed，DNS 服务器角色还是 Available，提升域控时勾选 InstallDns 会一并装上 DNS。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-WindowsFeature AD-Domain-Services, DNS",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "提升域控的 cmdlet",
+      "narration": "Install-ADDSForest 是创建新林的核心命令，来自 ADDSDeployment 模块。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Command Install-ADDSForest",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.6
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "参数语法：域名与 DNS 选项",
+      "narration": "查看语法能看到关键参数：DomainName 指定林根域名，InstallDns 让域控同时承担 DNS。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Command Install-ADDSForest -Syntax",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "ADDSDeployment 模块命令一览",
+      "narration": "模块里还有 Install-ADDSDomainController、Test-ADDSForestInstallation 等命令，对应不同部署场景。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Command -Module ADDSDeployment | Select-Object -First 8 Name",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "NTDS 服务：域控身份的标志",
+      "narration": "NTDS 服务已存在但处于 Stopped，说明角色装好但还没提升；真正提升后服务启动并自动重启。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Service NTDS",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.8
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    }
+  ]
+}

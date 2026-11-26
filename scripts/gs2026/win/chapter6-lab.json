@@ -1,0 +1,250 @@
+{
+  "chapter": 6,
+  "title": "PowerShell 自动化运维：批量查询与脚本落地",
+  "badge": "Windows Server 2016 · PowerShell",
+  "reset": [
+    {
+      "type": "key",
+      "key": "esc"
+    },
+    {
+      "type": "sleep",
+      "seconds": 0.6
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im powershell.exe >nul 2>&1",
+      "seconds": 1.0
+    },
+    {
+      "type": "run",
+      "text": "cmd /c taskkill /f /im mmc.exe >nul 2>&1",
+      "seconds": 1.0
+    },
+    {
+      "type": "run",
+      "text": "cmd /c del /q C:\\check.ps1 C:\\disk.ps1 >nul 2>&1",
+      "seconds": 0.8
+    }
+  ],
+  "steps": [
+    {
+      "caption": "批量查询运行中的服务",
+      "narration": "管道把对象串起来：先取所有服务，再筛选运行状态，最后只列前五个名称和状态。",
+      "actions": [
+        {
+          "type": "key",
+          "key": "win-r"
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.9
+        },
+        {
+          "type": "type",
+          "text": "powershell"
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 3.2
+        },
+        {
+          "type": "key",
+          "key": "win-up"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.2
+        },
+        {
+          "type": "type",
+          "text": "Get-Service | Where-Object Status -eq 'Running' | Select-Object -First 5 Name, Status",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "按动词和模块筛选命令",
+      "narration": "Get-Command 加 -Verb Get 和 -Module 参数，可以快速定位某一类运维命令。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Command -Verb Get -Module Storage | Select-Object -First 5 Name",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.0
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "查看帮助与示例",
+      "narration": "Get-Help 的 Examples 参数能直接给出官方示例，排障时比背命令更快。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Help Get-Service -Examples",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.4
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "资源占用排序",
+      "narration": "按 CPU 排序取前三，是巡检最常用的单行命令，输出可以直接进报告。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-Process | Sort-Object CPU -Descending | Select-Object -First 3 Name, CPU",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "把巡检逻辑写成脚本",
+      "narration": "把命令写进 C:\\check.ps1，再用调用运算符执行，脚本就可以交给计划任务定时跑。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "'Get-Service W3SVC, DHCP, DNS | Select-Object Name, Status' | Set-Content C:\\check.ps1",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.6
+        },
+        {
+          "type": "type",
+          "text": "Get-Content C:\\check.ps1",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 1.4
+        },
+        {
+          "type": "type",
+          "text": "& C:\\check.ps1",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    },
+    {
+      "caption": "计划任务：无人值守执行",
+      "narration": "最后查看计划任务列表，真实环境里把脚本挂到计划任务，就能实现无人值守巡检。",
+      "actions": [
+        {
+          "type": "type",
+          "text": "Get-ScheduledTask | Select-Object -First 4 TaskName, State",
+          "delay": 0.02
+        },
+        {
+          "type": "sleep",
+          "seconds": 0.4
+        },
+        {
+          "type": "key",
+          "key": "ret"
+        },
+        {
+          "type": "sleep",
+          "seconds": 2.2
+        },
+        {
+          "type": "shot"
+        }
+      ]
+    }
+  ]
+}
