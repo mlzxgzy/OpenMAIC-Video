@@ -2,7 +2,7 @@
   "title": "实验6 防火墙与 Shell 自动化实战",
   "chapter": "第6章 防火墙安全与 Shell 自动化",
   "prepare": [
-    "export DEBIAN_FRONTEND=noninteractive; apt-get -y install nftables nginx mariadb-server >/dev/null 2>&1; systemctl enable --now nginx >/dev/null 2>&1; true"
+    "export DEBIAN_FRONTEND=noninteractive; apt-get -y install nftables nginx mariadb-server >/dev/null 2>&1; systemctl enable --now nginx mariadb >/dev/null 2>&1; true"
   ],
   "steps": [
     {

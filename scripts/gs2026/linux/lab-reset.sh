@@ -38,6 +38,14 @@ for u in trainee lisi; do
   fi
 done
 
+log "-- 1.5 删除第2章练习账号（alice / bob / carol，保留基线账号 trainee、lisi）"
+for u in alice bob carol; do
+  if id "$u" >/dev/null 2>&1; then
+    run userdel -r "$u" >/dev/null 2>&1 || run userdel "$u" >/dev/null 2>&1 || true
+    log "   已删除练习账号 $u"
+  fi
+done
+
 log "-- 2. 摘掉 /srv/app 下所有 immutable / append-only 标记"
 if [[ -d /srv/app ]]; then
   while IFS= read -r f; do
@@ -50,6 +58,28 @@ run mkdir -p /srv/app/docs /srv/app/logs /srv/app/shared
 for d in /srv/app/docs /srv/app/logs /srv/app/shared; do
   run find "$d" -mindepth 1 -maxdepth 1 ! -name readme.txt ! -name finance.txt -exec rm -rf {} + 2>/dev/null || true
 done
+# /srv/app 顶层只留 docs/logs/shared 三个目录（练习产物 report.txt、app.conf、acl-by-* 等）
+run find /srv/app -mindepth 1 -maxdepth 1 ! -name docs ! -name logs ! -name shared -exec rm -rf {} + 2>/dev/null || true
+
+log "-- 3.5 清掉各章实操残留（脚本 / systemd 单元 / 站点 / DNS 区 / 防火墙规则）"
+run rm -f /etc/sudoers.d/devops
+run rm -f /usr/local/bin/check.sh /usr/local/bin/health.sh /usr/local/bin/disk.sh
+run rm -f /etc/systemd/system/check.service
+run rm -f /etc/cron.d/lab-check /etc/cron.d/health
+run rm -f /etc/nginx/conf.d/lab.conf /etc/nginx/sites-enabled/lab.conf
+run rm -f /root/app.sql /var/log/health.log
+run rm -f /etc/bind/db.example.lab /etc/bind/db.10.0.0 /etc/bind/db.10.0.0.in-addr.arpa
+if (( ! DRY )); then
+  if [[ -f /etc/bind/named.conf.local ]]; then
+    : > /etc/bind/named.conf.local
+    chown root:bind /etc/bind/named.conf.local
+  fi
+  systemctl daemon-reload 2>/dev/null || true
+  systemctl reset-failed check.service named 2>/dev/null || true
+  nft delete table inet filter 2>/dev/null || true
+  systemctl disable --now nftables 2>/dev/null || true
+  systemctl restart named 2>/dev/null || true
+fi
 
 log "-- 4. 重建基线文件"
 run install -d -o root -g devops -m 2775 /srv/app /srv/app/docs /srv/app/logs /srv/app/shared
