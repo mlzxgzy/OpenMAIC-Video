@@ -57,9 +57,9 @@
         },
         {
           "title": "1.3 虚拟化实验环境与三机拓扑",
-          "objective": "能在 Hyper-V / VMware / Proxmox VE 中搭出「域控 + 成员机 + 客户端」三机拓扑，用虚拟交换机与 NAT 做隔离，用检查点/快照建立可回滚基线",
+          "objective": "能在 Hyper-V 或 VMware Workstation 中搭出「域控 + 成员机 + 客户端」三机拓扑，用虚拟交换机与 NAT 做隔离，用检查点/快照建立可回滚基线",
           "topics": [
-            "虚拟化平台选型（Hyper-V、VMware Workstation、Proxmox VE）",
+            "虚拟化平台选型（Hyper-V、VMware Workstation）",
             "虚拟交换机：外部 / 内部 / 专用",
             "NAT 与仅主机网络的地址规划",
             "三机拓扑：DC01 / SRV01 / CL01",

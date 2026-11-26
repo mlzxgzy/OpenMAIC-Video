@@ -40,15 +40,22 @@ function explainBrief(chapter, unit, platform = 'linux') {
           '平台声明：本课是 Windows Server（2016/2019/2022）系统管理课，全部操作用 Windows PowerShell 5.1 或 CMD 完成；',
           '不要套用 Linux 课程的命令、路径与提示符（发行版名、apt、systemctl、bash、iproute2、/etc/ 之类），也不要把命令行风格写成 Linux。',
           '代码块给出可在中文版 Windows Server 2016 上直接执行的命令与真实输出，术语按 Windows Server 现行写法（例如查地址用 Get-NetIPConfiguration 而非 ipconfig）。',
+          '实验环境：DC01（Windows Server 2016 域控）、SRV01（Windows Server 2016 成员服务器）、CL01（Windows 10 客户端），网段 192.168.10.0/24，域名 gs2026.local；宿主机只说到「运行虚拟化平台的物理服务器」，不要给它指定具体的操作系统或发行版名称。',
         ]
       : ['术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。'];
+  const skeleton =
+    platform === 'windows'
+      ? [
+          '要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出（语言标注 powershell 或 cmd，示例带 PS C:\\> 提示符）；',
+          '页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心操作 / 验证结果）→ 任务自评 → 任务拓展；',
+        ]
+      : ['要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；', '页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；'];
   return [
     `${chapter.title}·${unit.title}。`,
     unit.objective ? `目标：${unit.objective}。` : '',
     unit.topics?.length ? `覆盖：${unit.topics.join('、')}。` : '',
     commands ? `关键命令：${commands}。` : '',
-    '要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；',
-    '页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；',
+    ...skeleton,
     ...tail,
   ]
     .filter(Boolean)
