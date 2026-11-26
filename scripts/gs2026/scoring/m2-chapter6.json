@@ -1,0 +1,314 @@
+{
+ "meta": {
+  "title": "评分细则：第6章 防火墙安全与 Shell 自动化",
+  "code": "GS-2026-LINUX-M2-C6-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "nftables 基础架构搭建",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "服务访问控制与集合应用",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "NAT 转换配置实战",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务四",
+   "title": "Shell 脚本基础与参数处理",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "日志分析与自动化备份",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：规则持久化与 Cron 调度",
+   "points": 20,
+   "minutes": 15
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "iptables 服务已停止且 nftables 已安装",
+   "check": "systemctl is-enabled iptables; dpkg -l nftables",
+   "expected": "disabled; ii nftables",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "filter 表及三条链创建成功，默认策略正确",
+   "check": "nft list table inet filter",
+   "expected": "policy drop for input/forward",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "回环接口及状态跟踪规则添加无误",
+   "check": "nft list chain inet filter input",
+   "expected": "contains iifname \"lo\" accept and ct state",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-4",
+   "task": "任务一",
+   "point": "操作过程无语法错误，命令执行流畅",
+   "check": "人工审查截图",
+   "expected": "无红色报错信息",
+   "points": 4,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "admin_ips 集合类型及元素定义正确",
+   "check": "nft list set inet filter admin_ips",
+   "expected": "type ipv4_addr, contains specified IPs",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "SSH 白名单规则逻辑正确",
+   "check": "nft list chain inet filter input",
+   "expected": "rule referencing @admin_ips for port 22",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "HTTP 开放规则正确且不影响其他端口",
+   "check": "nft list chain inet filter input",
+   "expected": "tcp dport 80 accept present",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-4",
+   "task": "任务二",
+   "point": "规则顺序合理，先具体后通用",
+   "check": "人工审查规则列表顺序",
+   "expected": "Specific rules before general drops",
+   "points": 2,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "IP 转发内核参数已修改",
+   "check": "sysctl net.ipv4.ip_forward",
+   "expected": "= 1",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "nat 表及 postrouting/prerouting 链创建正确",
+   "check": "nft list table inet nat",
+   "expected": "chains exist with correct hooks",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "SNAT (Masquerade) 规则配置正确",
+   "check": "nft list chain inet nat postrouting",
+   "expected": "masquerade action present",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-4",
+   "task": "任务三",
+   "point": "DNAT 端口映射规则配置正确",
+   "check": "nft list chain inet nat prerouting",
+   "expected": "dnat to 192.168.90.100:80 present",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "脚本 Shebang 及权限设置正确",
+   "check": "head -1 /opt/scripts/check_disk.sh; ls -l /opt/scripts/check_disk.sh",
+   "expected": "#!/bin/bash; executable bit set",
+   "points": 3,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "参数校验逻辑完善，缺失参数有提示",
+   "check": "/opt/scripts/check_disk.sh",
+   "expected": "Prints usage info and exits non-zero",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "磁盘使用率提取准确，比较逻辑正确",
+   "check": "/opt/scripts/check_disk.sh / 99",
+   "expected": "Exit code 0 (assuming usage < 99%)",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-4",
+   "task": "任务四",
+   "point": "变量引用使用双引号防止空格截断",
+   "check": "grep '\"$MOUNT_POINT\"' /opt/scripts/check_disk.sh",
+   "expected": "Found quoted variables",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "awk/grep 日志分析命令逻辑正确",
+   "check": "人工审查脚本中 grep/wc 部分",
+   "expected": "Correctly counts Failed password lines",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "rsync 备份命令参数正确，目标目录存在",
+   "check": "ls -d /backup/logs",
+   "expected": "Directory exists after run",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "邮件告警触发逻辑正确",
+   "check": "人工审查 if 语句块",
+   "expected": "Mail command called when count > 5",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-4",
+   "task": "任务五",
+   "point": "脚本包含错误处理或日志输出",
+   "check": "grep 'echo\\|mail' /opt/scripts/backup_logs.sh",
+   "expected": "Output mechanisms present",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "nftables 规则已持久化到 /etc/nftables.conf",
+   "check": "grep 'flush ruleset' /etc/nftables.conf",
+   "expected": "File contains flush directive",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "nftables 服务设置为开机自启",
+   "check": "systemctl is-enabled nftables",
+   "expected": "enabled",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "Crontab 定时任务格式正确且指向脚本",
+   "check": "crontab -l",
+   "expected": "Valid cron entry for backup_logs.sh",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "重启服务后规则依然生效",
+   "check": "systemctl restart nftables; nft list ruleset",
+   "expected": "Ruleset matches previous config",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  }
+ ],
+ "notes": [
+  "若因防火墙配置错误导致 SSH 断开，需通过控制台恢复，此情况扣除任务一全部分数。",
+  "Shell 脚本中硬编码敏感信息（如密码）直接判定为不合格。",
+  "未执行持久化操作（任务六），即使当前规则有效，也扣除相应分数。",
+  "提交物缺少关键截图或源码，每项缺失扣除 2 分，直至该项维度分数扣完。"
+ ]
+}

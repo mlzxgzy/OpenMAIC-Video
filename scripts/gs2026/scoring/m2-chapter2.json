@@ -1,0 +1,253 @@
+{
+ "meta": {
+  "title": "评分细则：第2章 用户、权限与文件访问控制",
+  "code": "GS-2026-LINUX-M2-C2-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "用户与组的基础架构搭建",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "项目目录权限标准化",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "特殊权限与 SGID 应用",
+   "points": 15,
+   "minutes": 10
+  },
+  {
+   "no": "任务四",
+   "title": "ACL 跨部门协作配置",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务五",
+   "title": "sudo 细粒度授权",
+   "points": 20,
+   "minutes": 25
+  },
+  {
+   "no": "任务六",
+   "title": "综合安全加固与审计",
+   "points": 15,
+   "minutes": 15
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "成功创建 dev 和 mkt 组",
+   "check": "grep -E '^dev|^mkt' /etc/group",
+   "expected": "存在两行记录",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "用户 alice 主组为 dev，shell 正确",
+   "check": "getent passwd alice",
+   "expected": "包含 :dev: 和 /bin/bash",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "用户 bob 主组为 mkt，shell 正确",
+   "check": "getent passwd bob",
+   "expected": "包含 :mkt: 和 /bin/bash",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "目录 /srv/project 存在且属组为 dev",
+   "check": "stat -c '%U:%G' /srv/project",
+   "expected": "root:dev",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "目录权限精确为 770",
+   "check": "stat -c '%a' /srv/project",
+   "expected": "770",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "Alice 能在目录中创建文件",
+   "check": "su - alice -c \"touch /srv/project/t1\"",
+   "expected": "无错误返回",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "SGID 位已启用",
+   "check": "ls -ld /srv/project",
+   "expected": "权限字符串中包含 s",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "新建文件自动继承 dev 组",
+   "check": "stat -c '%G' /srv/project/new_file",
+   "expected": "dev",
+   "points": 9,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "ACL 规则存在且针对 bob",
+   "check": "getfacl /srv/project/secret.txt",
+   "expected": "包含 user:bob:rw-",
+   "points": 9,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "Bob 能读取文件内容",
+   "check": "su - bob -c \"cat /srv/project/secret.txt\"",
+   "expected": "输出 top secret",
+   "points": 9,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "sudoers 文件语法无误",
+   "check": "visudo -c",
+   "expected": "parsed OK",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "规则仅限 systemctl restart nginx",
+   "check": "cat /etc/sudoers.d/ops",
+   "expected": "不包含 ALL 命令通配符",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "Charlie 可执行指定 sudo 命令",
+   "check": "su - charlie -c \"sudo -n systemctl restart nginx\"",
+   "expected": "执行成功",
+   "points": 9,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "密码有效期设置为 90 天",
+   "check": "chage -l dave",
+   "expected": "Maximum number of days between password change: 90",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "PAM 配置未导致系统崩溃",
+   "check": "ssh localhost (模拟登录)",
+   "expected": "正常进入 Shell",
+   "points": 4,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "faillock 配置符合题意",
+   "check": "grep pam_faillock /etc/pam.d/common-auth",
+   "expected": "包含 deny=3",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "GEN-1",
+   "task": "综合",
+   "point": "提交物完整",
+   "check": "检查提交文件夹",
+   "expected": "包含 history, config, screenshots, report",
+   "points": 4,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "GEN-2",
+   "task": "综合",
+   "point": "实验报告质量",
+   "check": "人工阅读",
+   "expected": "问题描述清晰，解决思路合理",
+   "points": 4,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "若 sudoers 语法错误导致无法 sudo，扣安全分 10 分。",
+  "若 PAM 配置错误导致无法登录，扣安全分 10 分。",
+  "ACL 配置必须使用 setfacl，直接使用 chmod 777 视为无效并扣分。",
+  "所有命令必须在 Debian 12 环境下真实执行，伪造输出一经发现零分处理。"
+ ]
+}

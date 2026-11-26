@@ -1,0 +1,273 @@
+{
+ "meta": {
+  "title": "评分细则：第1章 系统部署与基础环境",
+  "code": "GS-2026-LINUX-M2-C1-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "系统基线与软件源配置",
+   "points": 15,
+   "minutes": 10
+  },
+  {
+   "no": "任务二",
+   "title": "文件系统结构与权限管理",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "CLI 文本处理实战",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务四",
+   "title": "静态网络配置与验证",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务五",
+   "title": "SSH 服务加固与密钥登录",
+   "points": 25,
+   "minutes": 25
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：基线快照制作",
+   "points": 10,
+   "minutes": 10
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "apt update 执行无报错",
+   "check": "apt update; echo $?",
+   "expected": "0",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "vim 命令可用",
+   "check": "which vim",
+   "expected": "/usr/bin/vim",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "curl 命令可用",
+   "check": "which curl",
+   "expected": "/usr/bin/curl",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "labgroup 组存在",
+   "check": "getent group labgroup",
+   "expected": "labgroup:x:...",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "/opt/lab 属组正确",
+   "check": "stat -c '%G' /opt/lab",
+   "expected": "labgroup",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "/opt/lab 权限为 775",
+   "check": "stat -c '%a' /opt/lab",
+   "expected": "775",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "生成 login_failures.txt 文件",
+   "check": "test -f /tmp/login_failures.txt && echo EXIST",
+   "expected": "EXIST",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "文件内容格式符合预期（计数+IP）",
+   "check": "head -n 1 /tmp/login_failures.txt | grep -E '^[[:space:]]*[0-9]+[[:space:]]+[0-9.]+'",
+   "expected": "匹配成功",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "使用了管道符组合命令",
+   "check": "history | grep 'grep.*awk.*sort'",
+   "expected": "存在相关命令记录",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "interfaces 文件语法正确",
+   "check": "ifup -n ens33",
+   "expected": "无错误输出",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "IP 地址配置为 192.168.90.45",
+   "check": "ip -4 addr show ens33 | grep '192.168.90.45'",
+   "expected": "存在匹配行",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "默认网关指向 192.168.90.1",
+   "check": "ip route show default | grep 'via 192.168.90.1'",
+   "expected": "存在匹配行",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-4",
+   "task": "任务四",
+   "point": "DNS 解析正常",
+   "check": "ping -c 1 -W 2 8.8.8.8",
+   "expected": "0% packet loss",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "SSH 私钥文件存在",
+   "check": "test -f ~/.ssh/id_rsa && echo OK",
+   "expected": "OK",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "authorized_keys 权限为 600",
+   "check": "stat -c '%a' ~/.ssh/authorized_keys",
+   "expected": "600",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "sshd 配置禁用密码认证",
+   "check": "sshd -T | grep '^passwordauthentication no'",
+   "expected": "passwordauthentication no",
+   "points": 10,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-4",
+   "task": "任务五",
+   "point": "sshd 服务运行中",
+   "check": "systemctl is-active ssh",
+   "expected": "active",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "baseline_info.txt 包含 Kernel 信息",
+   "check": "grep 'Kernel:' /root/baseline_info.txt",
+   "expected": "Kernel: ...",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "Shell 历史已清空",
+   "check": "wc -l < ~/.bash_history",
+   "expected": "0 或极少行数",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "整体操作流程规范，无破坏性误操作",
+   "check": "人工审查操作日志",
+   "expected": "流程合理",
+   "points": 0,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "若网络配置导致失联，直接扣除任务四全部分数，不给予重试机会",
+  "SSH 配置错误导致无法远程连接但本地可修复者，扣减一半分数",
+  "未使用 sudo 或直接以 root 身份执行敏感操作视为违规，酌情扣分",
+  "交付物缺失或格式严重不符者，该项得分为 0"
+ ]
+}

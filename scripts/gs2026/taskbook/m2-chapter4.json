@@ -1,0 +1,256 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第4章 常见应用服务",
+  "code": "GS-2026-LINUX-M2-C4-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块二 Linux 系统管理",
+  "chapter": "第4章 常见应用服务"
+ },
+ "background": "你作为初级系统管理员，接手一台运行 Debian 12 (Bookworm) 的服务器（IP: 192.168.90.45）。该服务器需同时承载文件传输、内部共享、Web 展示及数据库存储业务。当前环境为初始状态，未安装任何应用服务。你需要在限定时间内完成 vsftpd 安全配置、Samba 权限联动、Nginx/Apache 混合部署及 MariaDB 基础运维。所有操作必须遵循最小权限原则，确保服务间隔离且可被防火墙策略正确放行，最终通过自动化脚本验证各服务功能可用性。",
+ "objectives": [
+  "能够独立安装并配置 vsftpd，实现基于 TLS 的安全匿名访问与本地用户 chroot 隔离",
+  "掌握 Samba 配置文件 smb.conf 的结构，实现用户级权限控制并与 Linux ACL 联动",
+  "熟练配置 Nginx 反向代理 Apache，并部署 PHP-FPM 处理动态请求，启用 HTTPS",
+  "完成 MariaDB 初始化加固，创建专用用户并执行逻辑备份与恢复演练",
+  "使用 nftables 配置精确的服务端口放行规则，拒绝默认全开策略",
+  "编写 Shell 脚本或手动记录关键配置步骤，形成可复核的系统交付文档"
+ ],
+ "environment": {
+  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "host": "root@192.168.90.45 实机操作，实验前后用 init 快照复位",
+  "network": "主机网络 192.168.90.0/24，可访问同网段服务",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "root",
+    "password": "实机口令",
+    "role": "管理员"
+   }
+  ],
+  "notes": [
+   "严禁使用 ifconfig/netstat，统一使用 ip/ss 命令查看网络状态",
+   "所有服务启动后必须检查 systemctl status 输出中的 Active: active (running)",
+   "修改配置文件前务必执行 cp 备份，避免直接编辑导致语法错误无法回滚"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "vsftpd 安全 FTP 服务部署",
+   "brief": "安装 vsftpd，配置支持 TLS 加密的匿名上传目录（禁止下载）和本地用户 chroot 隔离。生成自签名证书，确保被动模式端口范围开放。",
+   "designMinutes": 15,
+   "deliverable": "vsftpd.conf 配置片段截图、openssl 证书生成命令记录、ftp 客户端连接测试成功日志",
+   "steps": [
+    {
+     "text": "安装 vsftpd 软件包并生成自签名 SSL 证书",
+     "command": "apt update && apt install -y vsftpd openssl\nmkdir -p /etc/vsftpd/certs\nopenssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/vsftpd/certs/vsftpd.pem -out /etc/vsftpd/certs/vsftpd.pem -subj \"/C=CN/ST=SH/L=SH/O=GS/CN=192.168.90.45\""
+    },
+    {
+     "text": "备份原配置文件并写入新配置，启用 TLS 和 chroot",
+     "command": "cp /etc/vsftpd.conf /etc/vsftpd.conf.bak\ncat > /etc/vsftpd.conf <<EOF\nlisten=YES\nanonymous_enable=YES\nlocal_enable=YES\nwrite_enable=YES\nanon_upload_enable=YES\nanon_mkdir_write_enable=NO\nchroot_local_user=YES\nallow_writeable_chroot=YES\nssl_enable=YES\nrsa_cert_file=/etc/vsftpd/certs/vsftpd.pem\nrsa_private_key_file=/etc/vsftpd/certs/vsftpd.pem\npasv_min_port=30000\npasv_max_port=31000\nEOF"
+    },
+    {
+     "text": "创建匿名上传目录并设置权限，重启服务",
+     "command": "mkdir -p /srv/ftp/pub/upload\nchmod a-w /srv/ftp\nchmod 777 /srv/ftp/pub/upload\nsystemctl restart vsftpd\nsystemctl enable vsftpd"
+    },
+    {
+     "text": "配置 nftables 放行 FTP 控制端口及被动数据端口",
+     "command": "nft add rule inet filter input tcp dport { 21, 30000-31000 } accept"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "Samba 共享与权限联动",
+   "brief": "安装 Samba，创建名为 'teamshare' 的共享目录。配置仅允许特定组 'devops' 读写，利用 ACL 确保新建文件继承权限，并通过 smbclient 验证。",
+   "designMinutes": 15,
+   "deliverable": "smb.conf 配置内容、testparm 无警告输出、smbclient 登录及 ls 结果截图",
+   "steps": [
+    {
+     "text": "安装 samba 并创建用户组及测试用户",
+     "command": "apt install -y samba acl\naddgroup devops\nuseradd -m -G devops user1\nsmbpasswd -a user1"
+    },
+    {
+     "text": "配置 smb.conf 定义共享资源及权限映射",
+     "command": "cp /etc/samba/smb.conf /etc/samba/smb.conf.bak\ncat >> /etc/samba/smb.conf <<EOF\n[teamshare]\n   path = /srv/teamshare\n   browseable = yes\n   writable = yes\n   valid users = @devops\n   create mask = 0660\n   directory mask = 0770\n   force group = devops\nEOF"
+    },
+    {
+     "text": "创建共享目录并设置默认 ACL 以继承权限",
+     "command": "mkdir -p /srv/teamshare\nchown root:devops /srv/teamshare\nchmod 2770 /srv/teamshare\nsetfacl -d -m g::rwx /srv/teamshare\nsetfacl -d -m o::--- /srv/teamshare"
+    },
+    {
+     "text": "重启服务并使用 smbclient 进行连通性测试",
+     "command": "systemctl restart smbd\nsystemctl enable smbd\nsmbclient //localhost/teamshare -U user1%<password> -c \"ls\"\nsmbclient //localhost/teamshare -U user1%<password> -c \"put /etc/hostname test.txt\""
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "Nginx 反向代理与静态站点",
+   "brief": "安装 Nginx，配置一个虚拟主机提供静态 HTML 页面，并作为反向代理将 /api 路径转发至后端 Apache 服务。确保 Nginx 监听 80 端口。",
+   "designMinutes": 15,
+   "deliverable": "nginx.conf 相关 server 块配置、curl 访问静态页返回 200、curl 访问 /api 返回后端响应",
+   "steps": [
+    {
+     "text": "安装 Nginx 并创建静态网站根目录",
+     "command": "apt install -y nginx\nmkdir -p /var/www/html/site1\necho '<h1>Nginx Static Site</h1>' > /var/www/html/site1/index.html"
+    },
+    {
+     "text": "配置 Nginx 虚拟主机，包含静态服务和反向代理规则",
+     "command": "cat > /etc/nginx/sites-available/default <<EOF\nserver {\n    listen 80 default_server;\n    server_name _;\n    root /var/www/html/site1;\n    index index.html;\n\n    location / {\n        try_files \\$uri \\$uri/ =404;\n    }\n\n    location /api {\n        proxy_pass http://127.0.0.1:8080;\n        proxy_set_header Host \\$host;\n        proxy_set_header X-Real-IP \\$remote_addr;\n    }\n}\nEOF"
+    },
+    {
+     "text": "检查配置语法并重载 Nginx",
+     "command": "nginx -t\nsystemctl reload nginx\nsystemctl enable nginx"
+    },
+    {
+     "text": "验证静态页面访问",
+     "command": "curl -I http://192.168.90.45/"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "Apache + PHP-FPM 动态服务",
+   "brief": "安装 Apache 和 PHP-FPM，配置 Apache 监听 8080 端口（供 Nginx 代理），解析 PHP 文件。创建一个简单的 phpinfo 页面验证动态处理能力。",
+   "designMinutes": 15,
+   "deliverable": "apache2.conf 端口修改记录、php-fpm 状态正常、浏览器或 curl 获取到 PHP 版本信息",
+   "steps": [
+    {
+     "text": "安装 Apache 和 PHP-FPM",
+     "command": "apt install -y apache2 php-fpm libapache2-mod-php"
+    },
+    {
+     "text": "修改 Apache 监听端口为 8080 以避免与 Nginx 冲突",
+     "command": "sed -i 's/Listen 80/Listen 8080/' /etc/apache2/ports.conf\nsystemctl restart apache2\nsystemctl enable apache2"
+    },
+    {
+     "text": "创建 PHP 测试文件并设置权限",
+     "command": "echo '<?php phpinfo(); ?>' > /var/www/html/info.php\nchown www-data:www-data /var/www/html/info.php"
+    },
+    {
+     "text": "通过 Nginx 代理或直接访问 Apache 端口验证 PHP 解析",
+     "command": "curl -s http://127.0.0.1:8080/info.php | grep -o \"PHP Version.*\" | head -n 1"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "MariaDB 部署与安全加固",
+   "brief": "安装 MariaDB，运行 mysql_secure_installation 移除匿名用户和远程 root 登录。创建数据库 appdb 和用户 appuser，授予必要权限。",
+   "designMinutes": 15,
+   "deliverable": "mysql_secure_installation 交互记录、show grants for appuser 输出、数据库列表",
+   "steps": [
+    {
+     "text": "安装 MariaDB Server",
+     "command": "apt install -y mariadb-server"
+    },
+    {
+     "text": "执行安全初始化脚本（非交互式模拟或手动确认）",
+     "command": "mysql_secure_installation <<EOF\nY\nY\nY\nY\nY\nEOF"
+    },
+    {
+     "text": "登录 MySQL 创建数据库和用户",
+     "command": "mysql -u root -e \"CREATE DATABASE appdb; CREATE USER 'appuser'@'localhost' IDENTIFIED BY 'StrongPass123!'; GRANT ALL PRIVILEGES ON appdb.* TO 'appuser'@'localhost'; FLUSH PRIVILEGES;\""
+    },
+    {
+     "text": "验证用户权限",
+     "command": "mysql -u appuser -p'StrongPass123!' -e \"SHOW GRANTS FOR CURRENT_USER(); USE appdb; SELECT VERSION();\""
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合备份与故障排查演练",
+   "brief": "对 MariaDB 进行 mysqldump 全库备份。模拟删除表后从备份恢复。检查所有服务的 systemd 状态，确保开机自启，并生成一份简要的服务健康报告。",
+   "designMinutes": 15,
+   "deliverable": "backup.sql 文件存在证明、恢复后的数据一致性校验、systemctl list-units --type=service 中相关服务均为 active",
+   "steps": [
+    {
+     "text": "执行 MariaDB 逻辑备份",
+     "command": "mysqldump -u root -p'<root_password>' --all-databases > /root/full_backup.sql\nls -lh /root/full_backup.sql"
+    },
+    {
+     "text": "模拟数据丢失并恢复",
+     "command": "mysql -u root -e \"DROP DATABASE appdb;\"\nmysql -u root < /root/full_backup.sql\nmysql -u appuser -p'StrongPass123!' -e \"USE appdb; SHOW TABLES;\""
+    },
+    {
+     "text": "检查所有核心服务的运行状态",
+     "command": "systemctl is-active vsftpd smbd nginx apache2 mariadb"
+    },
+    {
+     "text": "生成健康报告",
+     "command": "echo \"Services Status:\" > health_report.txt\nfor svc in vsftpd smbd nginx apache2 mariadb; do echo \"$svc: $(systemctl is-active $svc)\" >> health_report.txt; done\ncat health_report.txt"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "vsftpd 服务是否处于运行状态",
+   "command": "systemctl is-active vsftpd",
+   "expected": "active"
+  },
+  {
+   "no": 2,
+   "check": "FTP 匿名登录是否成功且能列出目录",
+   "command": "ftp -n 192.168.90.45 <<EOF\nUSER anonymous\nPASS guest@\nLS\nQUIT\nEOF",
+   "expected": "包含 pub 目录名"
+  },
+  {
+   "no": 3,
+   "check": "Samba 共享 teamshare 是否可见",
+   "command": "smbclient -L localhost -U user1%<password>",
+   "expected": "输出中包含 Sharename: teamshare"
+  },
+  {
+   "no": 4,
+   "check": "Nginx 静态页面 HTTP 状态码",
+   "command": "curl -o /dev/null -s -w \"%{http_code}\" http://192.168.90.45/",
+   "expected": "200"
+  },
+  {
+   "no": 5,
+   "check": "Apache 监听端口是否为 8080",
+   "command": "ss -tlnp | grep ':8080'",
+   "expected": "包含 apache2 进程 ID"
+  },
+  {
+   "no": 6,
+   "check": "PHP 页面是否返回版本号",
+   "command": "curl -s http://192.168.90.45/api/info.php | grep -c \"PHP Version\"",
+   "expected": "大于 0"
+  },
+  {
+   "no": 7,
+   "check": "MariaDB 用户 appuser 是否存在",
+   "command": "mysql -u root -e \"SELECT User FROM mysql.user WHERE User='appuser';\"",
+   "expected": "appuser"
+  },
+  {
+   "no": 8,
+   "check": "备份文件是否存在且非空",
+   "command": "test -s /root/full_backup.sql && echo \"OK\"",
+   "expected": "OK"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "每个维度按任务点累加，单项错误扣分直至该项为 0，不跨项扣分。"
+ },
+ "submit": [
+  "完整的 shell 历史命令记录 (.bash_history 导出或终端截屏)",
+  "各服务配置文件的关键部分截图 (/etc/vsftpd.conf, /etc/samba/smb.conf, /etc/nginx/sites-available/default)",
+  "验证命令的执行结果截图 (包括 ftp, smbclient, curl, mysql 查询结果)",
+  "生成的 health_report.txt 文件内容"
+ ]
+}

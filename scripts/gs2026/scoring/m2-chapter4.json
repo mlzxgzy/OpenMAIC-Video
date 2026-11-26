@@ -1,0 +1,273 @@
+{
+ "meta": {
+  "title": "评分细则：第4章 常见应用服务",
+  "code": "GS-2026-LINUX-M2-C4-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "vsftpd 安全 FTP 服务部署",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "Samba 共享与权限联动",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "Nginx 反向代理与静态站点",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务四",
+   "title": "Apache + PHP-FPM 动态服务",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "MariaDB 部署与安全加固",
+   "points": 20,
+   "minutes": 15
+  },
+  {
+   "no": "任务六",
+   "title": "综合备份与故障排查演练",
+   "points": 20,
+   "minutes": 15
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "vsftpd 服务安装成功且配置文件语法无误",
+   "check": "dpkg -l vsftpd && nginx -t (类比检查语法工具)",
+   "expected": "ii  vsftpd ...",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "TLS 证书生成正确且路径配置匹配",
+   "check": "ls -l /etc/vsftpd/certs/vsftpd.pem",
+   "expected": "文件存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "匿名上传功能可用且权限限制正确",
+   "check": "ftp put 测试",
+   "expected": "上传成功但无法下载敏感文件",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "smb.conf 共享定义符合规范，valid users 生效",
+   "check": "testparm -s",
+   "expected": "Load smb config files from /etc/samba/smb.conf ... OK",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "ACL 默认权限设置正确，新建文件继承组权限",
+   "check": "getfacl /srv/teamshare",
+   "expected": "default:group::rwx",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "smbclient 能成功挂载并读写文件",
+   "check": "smbclient put/get 测试",
+   "expected": "操作无报错",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "Nginx 静态站点根目录配置正确",
+   "check": "curl http://localhost/",
+   "expected": "返回自定义 HTML 内容",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "Nginx 反向代理 /api 指向 Apache 8080",
+   "check": "curl http://localhost/api/info.php",
+   "expected": "返回 PHP 信息而非 404",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "Nginx 配置语法检查通过",
+   "check": "nginx -t",
+   "expected": "syntax is ok",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "Apache 监听端口修改为 8080 且服务启动",
+   "check": "ss -tlnp | grep 8080",
+   "expected": "LISTEN ... *:8080 ... apache2",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "PHP-FPM 与 Apache 集成正常，解析 .php 文件",
+   "check": "curl http://localhost:8080/info.php",
+   "expected": "包含 PHP Version 字符串",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "Apache 服务设置为开机自启",
+   "check": "systemctl is-enabled apache2",
+   "expected": "enabled",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "MariaDB 安装完成且服务运行",
+   "check": "systemctl is-active mariadb",
+   "expected": "active",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "root 密码已设置且远程 root 登录被禁用",
+   "check": "mysql -u root -h 192.168.90.45",
+   "expected": "Access denied",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "appuser 用户创建成功且拥有 appdb 权限",
+   "check": "mysql -u appuser -e 'SHOW DATABASES;'",
+   "expected": "包含 appdb",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-4",
+   "task": "任务五",
+   "point": "MySQL 安全初始化脚本执行完毕",
+   "check": "grep 'Remove anonymous users' history",
+   "expected": "执行过 mysql_secure_installation",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "mysqldump 备份文件生成且大小合理",
+   "check": "ls -lh /root/full_backup.sql",
+   "expected": "文件大小 > 1KB",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "数据库恢复后数据完整性校验通过",
+   "check": "mysql -u appuser -e 'SELECT count(*) FROM appdb.table;' (假设表存在)",
+   "expected": "返回行数与原数据一致",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "所有服务均设置为 enabled 状态",
+   "check": "systemctl is-enabled vsftpd smbd nginx apache2 mariadb",
+   "expected": "全部输出 enabled",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "提交的健康报告格式清晰，包含所有服务状态",
+   "check": "cat health_report.txt",
+   "expected": "包含 5 个服务的 active 状态",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "若服务无法启动，扣减该任务‘功能可达性’全部分数，但不影响‘配置正确性’中语法检查得分。",
+  "未使用 sudo/root 权限导致操作失败的，视为操作失误，酌情扣减‘记录与可复核’分。",
+  "防火墙规则未配置导致外部无法访问的，扣减‘安全与规范性’中关于网络隔离的分数。",
+  "提交物缺失或无法打开的，对应任务得分为 0。"
+ ]
+}

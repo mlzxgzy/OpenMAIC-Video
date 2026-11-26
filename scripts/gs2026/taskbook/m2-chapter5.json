@@ -1,0 +1,275 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第5章 DNS 与邮件服务",
+  "code": "GS-2026-LINUX-M2-C5-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块二 Linux 系统管理",
+  "chapter": "第5章 DNS 与邮件服务"
+ },
+ "background": "作为企业IT运维工程师，你需要在Debian 12服务器上部署高可用的DNS解析服务和安全的邮件系统。当前环境为隔离测试网段，要求实现内部域名正向/反向解析、主从同步及DNSSEC基础配置；同时构建基于Postfix和Dovecot的虚拟域邮件平台，支持SMTP认证与IMAP收取。需确保服务启动自启、日志可追溯，并通过dig/mail命令验证功能完整性，满足世赛网络系统管理标准对服务稳定性与安全性的要求。",
+ "objectives": [
+  "正确安装并配置bind9，实现example.com区域的正向A记录与PTR反向解析",
+  "配置bind9主从复制机制，确保辅助DNS服务器能同步区域数据",
+  "启用递归查询限制与转发器，优化DNS响应性能并防止开放解析风险",
+  "部署Postfix邮件传输代理，配置虚拟域mail.example.com及用户映射",
+  "集成Dovecot提供IMAP/POP3服务，并实现SASL SMTP认证",
+  "使用nftables加固服务端口访问控制，并通过日志排查常见连接错误"
+ ],
+ "environment": {
+  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "host": "root@192.168.90.45 实机操作，实验前后用 init 快照复位",
+  "network": "主机网络 192.168.90.0/24，可访问同网段服务",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "root",
+    "password": "实机口令",
+    "role": "管理员"
+   }
+  ],
+  "notes": [
+   "所有配置文件修改后必须执行语法检查命令（如named-checkconf, postconf -n）再重启服务",
+   "防火墙规则需在服务启动前生效，避免测试期间因端口封锁导致误判故障"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "Bind9 基础环境与正反向解析配置",
+   "brief": "安装bind9软件包，配置全局选项允许本地递归，创建example.com正向区域文件包含SOA、NS、A记录，以及对应子网的反向解析区域文件，确保dig命令能正确解析。",
+   "designMinutes": 20,
+   "deliverable": "named.conf.local片段、db.example.com、db.192.168.90.in-addr.arpa文件内容截图",
+   "steps": [
+    {
+     "text": "更新源并安装bind9",
+     "command": "apt update && apt install -y bind9 bind9utils"
+    },
+    {
+     "text": "编辑主配置文件，定义正向区域",
+     "command": "nano /etc/bind/named.conf.local"
+    },
+    {
+     "text": "创建正向区域文件 db.example.com",
+     "command": "cp /etc/bind/db.local /var/lib/bind/db.example.com && nano /var/lib/bind/db.example.com"
+    },
+    {
+     "text": "创建反向区域文件 db.192.168.90.in-addr.arpa",
+     "command": "cp /etc/bind/db.127 /var/lib/bind/db.192.168.90.in-addr.arpa && nano /var/lib/bind/db.192.168.90.in-addr.arpa"
+    },
+    {
+     "text": "检查配置并重启服务",
+     "command": "named-checkconf && named-checkzone example.com /var/lib/bind/db.example.com && systemctl restart bind9"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "DNS 主从复制与转发配置",
+   "brief": "配置本机为主DNS，模拟另一台机器为从DNS（或仅配置allow-transfer策略），设置forwarders指向公共DNS以加速外部解析，并限制递归查询来源为内网段。",
+   "designMinutes": 15,
+   "deliverable": "named.conf.options配置片段、systemctl status bind9输出",
+   "steps": [
+    {
+     "text": "编辑全局选项文件",
+     "command": "nano /etc/bind/named.conf.options"
+    },
+    {
+     "text": "配置转发器与递归限制",
+     "command": "echo 'options { forwarders { 8.8.8.8; }; allow-recursion { 192.168.90.0/24; localhost; }; };' >> /tmp/opt_test.txt"
+    },
+    {
+     "text": "在主区域文件中添加从服务器NS记录及IP",
+     "command": "nano /var/lib/bind/db.example.com"
+    },
+    {
+     "text": "重载配置使更改生效",
+     "command": "rndc reload"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "Postfix 安装与虚拟域基础配置",
+   "brief": "安装Postfix，选择Internet Site模式，配置main.cf启用虚拟域mail.example.com，创建虚拟用户映射表并生成哈希数据库，确保Postfix能识别该域。",
+   "designMinutes": 20,
+   "deliverable": "/etc/postfix/main.cf关键参数、virtual_alias_maps配置、postmap生成的.db文件列表",
+   "steps": [
+    {
+     "text": "安装Postfix",
+     "command": "apt install -y postfix mailutils"
+    },
+    {
+     "text": "备份并编辑主配置文件",
+     "command": "cp /etc/postfix/main.cf /etc/postfix/main.cf.bak && nano /etc/postfix/main.cf"
+    },
+    {
+     "text": "配置虚拟域相关参数",
+     "command": "postconf -e 'myhostname=mail.example.com' 'mydomain=example.com' 'virtual_mailbox_domains=mail.example.com' 'virtual_mailbox_base=/var/vmail' 'virtual_mailbox_maps=hash:/etc/postfix/virtual'"
+    },
+    {
+     "text": "创建虚拟用户映射文件",
+     "command": "touch /etc/postfix/virtual && echo 'admin@mail.example.com admin/' >> /etc/postfix/virtual"
+    },
+    {
+     "text": "生成哈希表并重载服务",
+     "command": "postmap /etc/postfix/virtual && systemctl reload postfix"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "Dovecot IMAP/POP3 服务部署",
+   "brief": "安装Dovecot，配置其监听标准端口，指定邮箱存储路径与Postfix一致，启用明文认证以便测试（生产环境需SSL），并创建vmail系统用户用于权限管理。",
+   "designMinutes": 15,
+   "deliverable": "dovecot.conf配置片段、ss -tlnp显示143/110端口监听状态",
+   "steps": [
+    {
+     "text": "安装Dovecot核心组件",
+     "command": "apt install -y dovecot-imapd dovecot-pop3d"
+    },
+    {
+     "text": "创建vmail用户与目录",
+     "command": "groupadd -g 5000 vmail && useradd -u 5000 -g vmail -s /usr/sbin/nologin -d /var/vmail -m vmail && chown -R vmail:vmail /var/vmail"
+    },
+    {
+     "text": "编辑Dovecot主配置",
+     "command": "nano /etc/dovecot/conf.d/10-mail.conf"
+    },
+    {
+     "text": "设置邮箱位置与协议",
+     "command": "sed -i 's|#mail_location =|mail_location = maildir:/var/vmail/%d/%n|' /etc/dovecot/conf.d/10-mail.conf"
+    },
+    {
+     "text": "重启Dovecot服务",
+     "command": "systemctl restart dovecot && systemctl enable dovecot"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "SMTP 认证集成 (SASL)",
+   "brief": "配置Postfix通过Dovecot进行SMTP认证，修改master.cf启用submission端口(587)，并在dovecot中配置auth_mechanisms，确保发送邮件时需验证用户名密码。",
+   "designMinutes": 20,
+   "deliverable": "master.cf中submission配置块、dovecot auth配置、telnet测试认证流程截图",
+   "steps": [
+    {
+     "text": "安装SASL库",
+     "command": "apt install -y libsasl2-modules"
+    },
+    {
+     "text": "配置Dovecot SASL socket",
+     "command": "nano /etc/dovecot/conf.d/10-master.conf"
+    },
+    {
+     "text": "修改Postfix master.cf启用587端口",
+     "command": "nano /etc/postfix/master.cf"
+    },
+    {
+     "text": "配置Postfix SASL参数",
+     "command": "postconf -e 'smtpd_sasl_type=dovecot' 'smtpd_sasl_path=private/auth' 'smtpd_sasl_auth_enable=yes' 'smtpd_relay_restrictions=permit_sasl_authenticated,reject'"
+    },
+    {
+     "text": "重启服务并测试端口",
+     "command": "systemctl restart postfix dovecot && ss -tlnp | grep :587"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：端到端收发测试与安全加固",
+   "brief": "使用nftables限制DNS/SMTP/IMAP端口仅允许内网访问，利用mail命令发送测试邮件至admin@mail.example.com，并使用mutt或telnet登录IMAP收取邮件，验证全链路通畅。",
+   "designMinutes": 25,
+   "deliverable": "nft list ruleset输出、/var/log/mail.log关键成功日志、收件箱邮件列表截图",
+   "steps": [
+    {
+     "text": "配置nftables基本过滤规则",
+     "command": "nft add table inet filter && nft add chain inet filter input '{ type filter hook input priority 0 \\; policy drop \\; }'"
+    },
+    {
+     "text": "放行必要端口与服务",
+     "command": "nft add rule inet filter input iif lo accept && nft add rule inet filter input ct state established,related accept && nft add rule inet filter input tcp dport { 25, 587, 143, 110, 53 } ip saddr 192.168.90.0/24 accept"
+    },
+    {
+     "text": "保存nftables规则",
+     "command": "nft list ruleset > /etc/nftables.conf && systemctl enable nftables"
+    },
+    {
+     "text": "发送测试邮件",
+     "command": "echo \"Test Body\" | mail -s \"Test Subject\" admin@mail.example.com"
+    },
+    {
+     "text": "查看邮件队列与日志",
+     "command": "mailq && tail -n 20 /var/log/mail.log"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "DNS正向解析",
+   "command": "dig @localhost www.example.com +short",
+   "expected": "返回配置的IP地址（如192.168.90.45）"
+  },
+  {
+   "no": 2,
+   "check": "DNS反向解析",
+   "command": "dig -x 192.168.90.45 +short",
+   "expected": "返回www.example.com."
+  },
+  {
+   "no": 3,
+   "check": "Bind9服务状态",
+   "command": "systemctl is-active bind9",
+   "expected": "active"
+  },
+  {
+   "no": 4,
+   "check": "Postfix服务状态",
+   "command": "systemctl is-active postfix",
+   "expected": "active"
+  },
+  {
+   "no": 5,
+   "check": "Dovecot服务状态",
+   "command": "systemctl is-active dovecot",
+   "expected": "active"
+  },
+  {
+   "no": 6,
+   "check": "SMTP端口监听",
+   "command": "ss -tlnp | grep ':25 '",
+   "expected": "显示postfix进程监听25端口"
+  },
+  {
+   "no": 7,
+   "check": "IMAP端口监听",
+   "command": "ss -tlnp | grep ':143 '",
+   "expected": "显示dovecot进程监听143端口"
+  },
+  {
+   "no": 8,
+   "check": "邮件投递日志",
+   "command": "grep \"status=sent\" /var/log/mail.log | tail -n 1",
+   "expected": "存在一条状态为sent的记录"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据verify命令结果及配置文件内容进行打分，任何未通过语法检查的配置项扣减相应维度分数。"
+ },
+ "submit": [
+  "完整的服务配置文件打包（/etc/bind, /etc/postfix, /etc/dovecot）",
+  "dig/nslookup/mail命令的执行结果截图或文本日志",
+  "systemctl status 各服务的运行状态截图",
+  "nftables规则集导出文件 (/etc/nftables.conf)"
+ ]
+}

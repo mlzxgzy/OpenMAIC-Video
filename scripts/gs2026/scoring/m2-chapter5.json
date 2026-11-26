@@ -1,0 +1,264 @@
+{
+ "meta": {
+  "title": "评分细则：第5章 DNS 与邮件服务",
+  "code": "GS-2026-LINUX-M2-C5-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "Bind9 基础环境与正反向解析配置",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务二",
+   "title": "DNS 主从复制与转发配置",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "Postfix 安装与虚拟域基础配置",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务四",
+   "title": "Dovecot IMAP/POP3 服务部署",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "SMTP 认证集成 (SASL)",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：端到端收发测试与安全加固",
+   "points": 20,
+   "minutes": 25
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "bind9软件包安装成功且服务无报错启动",
+   "check": "dpkg -l bind9 && systemctl status bind9",
+   "expected": "installed, active(running)",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "正向区域文件语法正确且包含SOA/A记录",
+   "check": "named-checkzone example.com /var/lib/bind/db.example.com",
+   "expected": "OK",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "dig命令能正确解析正向域名",
+   "check": "dig @localhost www.example.com",
+   "expected": "ANSWER SECTION非空",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "named.conf.options中配置了forwarders",
+   "check": "grep -A 2 'forwarders' /etc/bind/named.conf.options",
+   "expected": "包含有效IP地址",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "递归查询限制策略已生效",
+   "check": "dig @localhost google.com +norecurse",
+   "expected": "返回REFUSED或特定标志位",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "主从同步配置逻辑正确（allow-transfer设置）",
+   "check": "grep 'allow-transfer' /etc/bind/named.conf.local",
+   "expected": "配置存在且符合规范",
+   "points": 5,
+   "kind": "主观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "Postfix main.cf中虚拟域参数配置正确",
+   "check": "postconf virtual_mailbox_domains",
+   "expected": "mail.example.com",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "虚拟用户映射表生成且权限正确",
+   "check": "ls -l /etc/postfix/virtual.db",
+   "expected": "文件存在，所有者root",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "Postfix服务正常监听25端口",
+   "check": "ss -tlnp | grep :25",
+   "expected": "显示master进程",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-4",
+   "task": "任务三",
+   "point": "邮件队列处理机制正常",
+   "check": "mailq",
+   "expected": "无错误堆积或显示Empty",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "Dovecot服务启动且监听143/110端口",
+   "check": "ss -tlnp | grep -E ':143|:110'",
+   "expected": "显示dovecot进程",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "vmail用户及/var/vmail目录权限正确",
+   "check": "stat /var/vmail",
+   "expected": "Owner: vmail, Group: vmail",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "mail_location配置与Postfix虚拟路径一致",
+   "check": "grep 'mail_location' /etc/dovecot/conf.d/10-mail.conf",
+   "expected": "指向/var/vmail",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "Postfix启用SASL认证类型配置",
+   "check": "postconf smtpd_sasl_type",
+   "expected": "dovecot",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "Submission端口(587)在master.cf中启用",
+   "check": "grep '^submission' /etc/postfix/master.cf",
+   "expected": "行首无#注释",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "Dovecot Auth Socket权限允许Postfix访问",
+   "check": "ls -l /run/dovecot/auth-client",
+   "expected": "Group包含postfix或权限777",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "nftables规则集加载且默认策略Drop",
+   "check": "nft list ruleset | grep 'policy drop'",
+   "expected": "存在drop策略",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "测试邮件成功投递至用户邮箱",
+   "check": "ls /var/vmail/mail.example.com/admin/",
+   "expected": "存在新邮件文件",
+   "points": 10,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "日志记录完整，无严重Error级别报错",
+   "check": "grep -i error /var/log/syslog | grep -E 'bind9|postfix|dovecot'",
+   "expected": "无输出或仅有警告",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "若服务无法启动，直接扣除该任务全部功能分，配置分根据文件内容酌情给分",
+  "配置文件中存在语法错误但未导致服务崩溃的，每项扣2分",
+  "未按要求使用nftables而使用iptables的，安全维度不得分",
+  "提交物缺失或格式混乱影响阅卷的，记录与可复核维度减半"
+ ]
+}

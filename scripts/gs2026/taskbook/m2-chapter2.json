@@ -1,0 +1,239 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第2章 用户、权限与文件访问控制",
+  "code": "GS-2026-LINUX-M2-C2-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块二 Linux 系统管理",
+  "chapter": "第2章 用户、权限与文件访问控制"
+ },
+ "background": "你是一家中型互联网公司的初级系统管理员。公司近期部署了一台新的 Debian 12 服务器用于内部文档协作。为了保障数据安全，你需要为该服务器建立严格的用户管理体系。具体需求包括：创建不同部门的用户和组，配置合理的文件权限以隔离数据，利用 ACL 实现跨部门临时协作，并通过 sudo 和 PAM 机制实施最小权限原则和安全审计。请按照以下步骤完成配置并进行验证。",
+ "objectives": [
+  "掌握 useradd/usermod/groupadd 进行用户和组的生命周期管理",
+  "理解 /etc/passwd 和 /etc/shadow 的结构及安全含义",
+  "熟练运用 chmod/chown 设置标准 Unix 权限",
+  "能够使用 setfacl/getfacl 配置复杂的 ACL 访问控制列表",
+  "掌握 visudo 编辑 sudoers 文件以实现细粒度授权",
+  "了解 PAM 模块在登录安全和资源限制中的作用"
+ ],
+ "environment": {
+  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "host": "root@192.168.90.45 实机操作，实验前后用快照复位",
+  "network": "主机网络 192.168.90.0/24，可访问同网段服务",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "root",
+    "password": "实机口令",
+    "role": "管理员"
+   }
+  ],
+  "notes": [
+   "确保已安装 acl 包：apt install acl",
+   "操作前务必备份 /etc/sudoers 以防锁死"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "用户与组的基础架构搭建",
+   "brief": "创建研发部(dev)和市场部(mkt)两个组。在 dev 组下创建用户 alice，在 mkt 组下创建用户 bob。设置他们的家目录为 /home/<用户名>，并指定 shell 为 /bin/bash。",
+   "designMinutes": 15,
+   "deliverable": "id alice 和 id bob 的输出截图",
+   "steps": [
+    {
+     "text": "创建用户组 dev 和 mkt",
+     "command": "groupadd dev && groupadd mkt"
+    },
+    {
+     "text": "创建用户 alice 并加入 dev 组",
+     "command": "useradd -m -g dev -s /bin/bash alice"
+    },
+    {
+     "text": "创建用户 bob 并加入 mkt 组",
+     "command": "useradd -m -g mkt -s /bin/bash bob"
+    },
+    {
+     "text": "为用户设置初始密码",
+     "command": "echo \"alice:Pass123!\" | chpasswd; echo \"bob:Pass123!\" | chpasswd"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "项目目录权限标准化",
+   "brief": "创建共享目录 /srv/project。将其所有者设为 root，所属组设为 dev。设置权限使得组内成员可读写执行，其他人无任何权限。验证 umask 的影响。",
+   "designMinutes": 15,
+   "deliverable": "ls -ld /srv/project 输出",
+   "steps": [
+    {
+     "text": "创建目录并设置归属",
+     "command": "mkdir -p /srv/project && chown root:dev /srv/project"
+    },
+    {
+     "text": "设置标准权限 770",
+     "command": "chmod 770 /srv/project"
+    },
+    {
+     "text": "切换至 alice 用户测试写入",
+     "command": "su - alice -c \"touch /srv/project/test_file\""
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "特殊权限与 SGID 应用",
+   "brief": "确保在 /srv/project 目录下新建的文件自动继承 dev 组所有权，以便后续协作。设置 SGID 位。",
+   "designMinutes": 10,
+   "deliverable": "stat /srv/project/test_file 输出",
+   "steps": [
+    {
+     "text": "为目录添加 SGID 权限",
+     "command": "chmod g+s /srv/project"
+    },
+    {
+     "text": "再次以 alice 身份创建文件",
+     "command": "su - alice -c \"touch /srv/project/new_file\""
+    },
+    {
+     "text": "检查 new_file 的组所有权",
+     "command": "ls -l /srv/project/new_file"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "ACL 跨部门协作配置",
+   "brief": "市场部用户 bob 需要临时访问 /srv/project 下的某个敏感文件 secret.txt，但不能加入 dev 组。请使用 ACL 授予 bob 对该文件的读写权限。",
+   "designMinutes": 20,
+   "deliverable": "getfacl /srv/project/secret.txt 输出",
+   "steps": [
+    {
+     "text": "创建测试文件",
+     "command": "echo \"top secret\" > /srv/project/secret.txt"
+    },
+    {
+     "text": "为 bob 添加 ACL 规则",
+     "command": "setfacl -m u:bob:rw /srv/project/secret.txt"
+    },
+    {
+     "text": "验证 ACL 生效",
+     "command": "getfacl /srv/project/secret.txt"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "sudo 细粒度授权",
+   "brief": "创建一个运维组 ops，将用户 charlie 加入该组。配置 sudoers 使得 ops 组成员无需密码即可执行 systemctl restart nginx 命令，但严禁执行其他系统命令。",
+   "designMinutes": 25,
+   "deliverable": "charlie 执行 sudo systemctl restart nginx 的成功日志",
+   "steps": [
+    {
+     "text": "创建 ops 组和用户 charlie",
+     "command": "groupadd ops && useradd -m -G ops charlie && echo \"charlie:Pass123!\" | chpasswd"
+    },
+    {
+     "text": "编辑 sudoers 文件",
+     "command": "visudo -f /etc/sudoers.d/ops"
+    },
+    {
+     "text": "添加规则：%ops ALL=(ALL) NOPASSWD: /bin/systemctl restart nginx",
+     "command": "echo \"%ops ALL=(ALL) NOPASSWD: /bin/systemctl restart nginx\" > /etc/sudoers.d/ops"
+    },
+    {
+     "text": "测试权限",
+     "command": "su - charlie -c \"sudo systemctl restart nginx\""
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合安全加固与审计",
+   "brief": "限制用户 dave 的最大登录失败次数为 3 次，超过则锁定 10 分钟。同时设置 dave 的密码有效期为 90 天。",
+   "designMinutes": 15,
+   "deliverable": "chage -l dave 输出及 pam 配置片段",
+   "steps": [
+    {
+     "text": "创建用户 dave",
+     "command": "useradd -m dave && echo \"dave:Pass123!\" | chpasswd"
+    },
+    {
+     "text": "设置密码过期策略",
+     "command": "chage -M 90 dave"
+    },
+    {
+     "text": "配置 PAM 失败锁定 (需手动编辑 /etc/pam.d/common-auth)",
+     "command": "sed -i '/auth.*required.*pam_unix.so/i auth required pam_faillock.so preauth silent deny=3 unlock_time=600' /etc/pam.d/common-auth"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "用户 alice 属于 dev 组",
+   "command": "id -nG alice | grep dev",
+   "expected": "输出包含 dev"
+  },
+  {
+   "no": 2,
+   "check": "目录 /srv/project 权限为 770",
+   "command": "stat -c %a /srv/project",
+   "expected": "770"
+  },
+  {
+   "no": 3,
+   "check": "SGID 位已设置",
+   "command": "ls -ld /srv/project | grep s",
+   "expected": "存在 s 标志"
+  },
+  {
+   "no": 4,
+   "check": "Bob 可通过 ACL 访问 secret.txt",
+   "command": "su - bob -c \"cat /srv/project/secret.txt\"",
+   "expected": "输出 top secret"
+  },
+  {
+   "no": 5,
+   "check": "Charlie 可免密重启 nginx",
+   "command": "su - charlie -c \"sudo -n systemctl restart nginx\"",
+   "expected": "无报错退出"
+  },
+  {
+   "no": 6,
+   "check": "Dave 密码最大有效期为 90 天",
+   "command": "chage -l dave | grep 'Maximum'",
+   "expected": "90"
+  },
+  {
+   "no": 7,
+   "check": "sudoers 语法正确",
+   "command": "visudo -c",
+   "expected": "parsed OK"
+  },
+  {
+   "no": 8,
+   "check": "PAM 配置未破坏系统登录",
+   "command": "su - root -c \"echo success\"",
+   "expected": "success"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "根据 verify 项自动评分，人工复核 sudoers 和 PAM 配置的安全性。"
+ },
+ "submit": [
+  "完整的 shell 操作历史 (history)",
+  "关键配置文件的副本 (/etc/sudoers.d/ops, /etc/pam.d/common-auth)",
+  "验证命令的执行结果截图",
+  "实验心得报告 (简述遇到的问题及解决方案)"
+ ]
+}

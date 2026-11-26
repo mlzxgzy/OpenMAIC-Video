@@ -1,0 +1,263 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第3章 系统运行管理与日志",
+  "code": "GS-2026-LINUX-M2-C3-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块二 Linux 系统管理",
+  "chapter": "第3章 系统运行管理与日志"
+ },
+ "background": "作为企业运维工程师，你接手了一台基于 Debian 12 (Bookworm) 的核心业务服务器。该服务器承载关键 Web 应用与数据库服务，近期出现偶发性服务启动失败及日志分散难以追踪的问题。你需要通过 systemd 优化服务依赖与自启策略，规范 apt 软件源配置以确保证件包完整性，统一 rsyslog 与 journalctl 日志收集机制，并部署 cron 与 systemd timer 实现自动化维护任务。所有操作需符合安全基线，确保系统稳定、可审计且易于恢复。",
+ "objectives": [
+  "能够编写自定义 systemd .service 单元文件并正确设置依赖关系",
+  "掌握 systemctl 命令进行服务状态查询、启动停止及开机自启配置",
+  "熟练配置 Debian 12 deb822 格式软件源并使用 apt pinning 控制版本优先级",
+  "能够配置 rsyslog 远程日志转发规则及 logrotate 轮转策略",
+  "熟练使用 journalctl 进行多维度日志过滤、持久化存储及性能分析",
+  "能够对比使用 crontab 与 systemd timer 实现定时任务并验证执行结果"
+ ],
+ "environment": {
+  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "host": "root@192.168.90.45 实机操作，实验前后用 init 快照复位",
+  "network": "主机网络 192.168.90.0/24，可访问同网段服务",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "root",
+    "password": "实机口令",
+    "role": "管理员"
+   }
+  ],
+  "notes": [
+   "所有配置文件修改前必须备份，严禁直接覆盖 /etc/systemd/system 下默认单元",
+   "操作涉及重启服务时，需确认不影响其他依赖服务，建议使用 systemctl restart --no-block"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "systemd 自定义服务单元配置",
+   "brief": "创建一个名为 myapp.service 的 systemd 单元文件，要求该服务在 network.target 之后启动，支持自动重启，并指定用户为 www-data。验证服务状态及日志输出。",
+   "designMinutes": 15,
+   "deliverable": "myapp.service 文件内容及 systemctl status 截图",
+   "steps": [
+    {
+     "text": "创建服务脚本目录并编写简单的 Python HTTP 服务器脚本作为测试应用",
+     "command": "mkdir -p /opt/myapp && echo 'import http.server; http.server.test(HandlerClass=http.server.SimpleHTTPRequestHandler)' > /opt/myapp/server.py"
+    },
+    {
+     "text": "编写 systemd 单元文件，定义 ExecStart、User、Restart 等关键字段",
+     "command": "cat > /etc/systemd/system/myapp.service <<EOF\n[Unit]\nDescription=My Custom App Service\nAfter=network.target\n\n[Service]\nType=simple\nUser=www-data\nExecStart=/usr/bin/python3 /opt/myapp/server.py\nRestart=on-failure\nRestartSec=5s\n\n[Install]\nWantedBy=multi-user.target\nEOF"
+    },
+    {
+     "text": "重载 systemd 守护进程使新单元生效",
+     "command": "systemctl daemon-reload"
+    },
+    {
+     "text": "启用并启动服务，检查状态是否 active (running)",
+     "command": "systemctl enable --now myapp.service && systemctl status myapp.service"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "apt 软件源配置与 Pinning",
+   "brief": "将系统默认源替换为国内镜像源（deb822 格式），并配置一个本地或特定版本的 pinning 规则，防止 nginx 被意外升级至不稳定版本。更新索引并验证。",
+   "designMinutes": 15,
+   "deliverable": "/etc/apt/sources.list.d/debian.sources 内容片段及 apt-cache policy 输出",
+   "steps": [
+    {
+     "text": "备份原有源列表，编辑 deb822 格式的源文件指向阿里云镜像",
+     "command": "cp /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list.d/debian.sources.bak && sed -i 's|http://deb.debian.org|https://mirrors.aliyun.com|g' /etc/apt/sources.list.d/debian.sources"
+    },
+    {
+     "text": "创建 pinning 配置文件，限制 nginx 包的来源优先级",
+     "command": "echo -e 'Package: nginx\\nPin: origin mirrors.aliyun.com\\nPin-Priority: 500' > /etc/apt/preferences.d/nginx-pinning"
+    },
+    {
+     "text": "更新软件包索引",
+     "command": "apt update"
+    },
+    {
+     "text": "查看 nginx 包的可用版本及优先级，确认 pinning 生效",
+     "command": "apt-cache policy nginx"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "rsyslog 远程日志转发配置",
+   "brief": "配置 rsyslog 将所有 auth 和 syslog 级别的日志实时转发到远程日志服务器（假设 IP 为 192.168.90.100）。重启服务并验证连接状态。",
+   "designMinutes": 15,
+   "deliverable": "/etc/rsyslog.conf 修改部分及 rsyslogd 状态",
+   "steps": [
+    {
+     "text": "安装 rsyslog 并确保服务正在运行",
+     "command": "apt install -y rsyslog && systemctl status rsyslog"
+    },
+    {
+     "text": "编辑主配置文件，添加 UDP 远程转发规则",
+     "command": "echo '*.* @192.168.90.100:514' >> /etc/rsyslog.conf"
+    },
+    {
+     "text": "重启 rsyslog 服务以应用配置",
+     "command": "systemctl restart rsyslog"
+    },
+    {
+     "text": "生成测试日志消息并检查本地日志确认发送动作",
+     "command": "logger \"Test remote logging\" && grep \"Test remote logging\" /var/log/syslog"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "journalctl 日志过滤与持久化",
+   "brief": "启用 systemd-journald 日志持久化功能，并使用 journalctl 查询过去 1 小时内 sshd 服务的错误级别日志。导出结果为 JSON 格式。",
+   "designMinutes": 15,
+   "deliverable": "journalctl 命令执行记录及导出的 json 文件头几行",
+   "steps": [
+    {
+     "text": "创建持久化日志目录并重启 journald 服务",
+     "command": "mkdir -p /var/log/journal && systemctl restart systemd-journald"
+    },
+    {
+     "text": "验证日志持久化状态",
+     "command": "journalctl --disk-usage"
+    },
+    {
+     "text": "查询最近 1 小时 sshd 服务的 err 及以上级别日志",
+     "command": "journalctl -u sshd --since \"1 hour ago\" -p err"
+    },
+    {
+     "text": "将上述查询结果以 JSON 格式导出到文件",
+     "command": "journalctl -u sshd --since \"1 hour ago\" -p err --output=json > /tmp/sshd_err.json && head -n 5 /tmp/sshd_err.json"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "cron 与 systemd timer 综合演练",
+   "brief": "分别使用 crontab 和 systemd timer 实现每分钟执行一次磁盘空间检查脚本的任务。对比两者的日志记录方式，并清理临时文件。",
+   "designMinutes": 15,
+   "deliverable": "crontab -l 输出及 systemctl list-timers 中相关 timer 的状态",
+   "steps": [
+    {
+     "text": "创建磁盘检查脚本并赋予执行权限",
+     "command": "echo '#!/bin/bash\ndf -h > /tmp/disk_usage.txt' > /opt/check_disk.sh && chmod +x /opt/check_disk.sh"
+    },
+    {
+     "text": "配置 root 用户的 crontab 任务，每分钟执行一次",
+     "command": "(crontab -l 2>/dev/null; echo \"* * * * * /opt/check_disk.sh\") | crontab -"
+    },
+    {
+     "text": "创建对应的 systemd service 单元文件",
+     "command": "cat > /etc/systemd/system/check-disk.service <<EOF\n[Unit]\nDescription=Check Disk Usage\n\n[Service]\nType=oneshot\nExecStart=/opt/check_disk.sh\nEOF"
+    },
+    {
+     "text": "创建对应的 systemd timer 单元文件，设置为每分钟触发",
+     "command": "cat > /etc/systemd/system/check-disk.timer <<EOF\n[Unit]\nDescription=Run check disk every minute\n\n[Timer]\nOnBootSec=1min\nOnUnitActiveSec=1min\n\n[Install]\nWantedBy=timers.target\nEOF"
+    },
+    {
+     "text": "启用并启动 timer，等待执行后查看日志",
+     "command": "systemctl daemon-reload && systemctl enable --now check-disk.timer && sleep 70 && journalctl -u check-disk.service -n 5"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合故障排查与安全加固",
+   "brief": "模拟场景：某服务因依赖缺失无法启动，且日志未正确轮转导致磁盘满。需修复依赖、配置 logrotate 并清理旧日志。最后生成一份简要的操作报告。",
+   "designMinutes": 20,
+   "deliverable": "修复后的服务状态、logrotate 配置测试输出及操作总结文本",
+   "steps": [
+    {
+     "text": "检查当前磁盘使用情况，定位大文件",
+     "command": "df -h && du -sh /var/log/* | sort -hr | head -n 5"
+    },
+    {
+     "text": "配置 logrotate 对 /var/log/myapp.log 进行每日轮转，保留 7 天",
+     "command": "echo '/var/log/myapp.log {\n daily\n rotate 7\n compress\n missingok\n notifempty\n}' > /etc/logrotate.d/myapp"
+    },
+    {
+     "text": "强制测试 logrotate 配置语法及执行效果",
+     "command": "logrotate -d /etc/logrotate.d/myapp && logrotate -f /etc/logrotate.d/myapp"
+    },
+    {
+     "text": "若发现服务依赖问题，使用 systemctl 诊断并修复依赖链",
+     "command": "systemctl list-dependencies myapp.service && systemctl restart myapp.service"
+    },
+    {
+     "text": "生成最终状态报告",
+     "command": "echo \"System Status Report\" > /tmp/report.txt && systemctl is-active myapp.service >> /tmp/report.txt && df -h >> /tmp/report.txt"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "myapp.service 处于 active 状态",
+   "command": "systemctl is-active myapp.service",
+   "expected": "active"
+  },
+  {
+   "no": 2,
+   "check": "apt 源已切换至阿里云镜像",
+   "command": "grep -q 'mirrors.aliyun.com' /etc/apt/sources.list.d/debian.sources && echo OK",
+   "expected": "OK"
+  },
+  {
+   "no": 3,
+   "check": "nginx pinning 配置存在",
+   "command": "test -f /etc/apt/preferences.d/nginx-pinning && echo EXISTS",
+   "expected": "EXISTS"
+  },
+  {
+   "no": 4,
+   "check": "rsyslog 包含远程转发规则",
+   "command": "grep '@192.168.90.100' /etc/rsyslog.conf",
+   "expected": "*.* @192.168.90.100:514"
+  },
+  {
+   "no": 5,
+   "check": "journal 持久化目录存在",
+   "command": "test -d /var/log/journal && echo PERSISTENT",
+   "expected": "PERSISTENT"
+  },
+  {
+   "no": 6,
+   "check": "sshd 错误日志 JSON 导出成功",
+   "command": "test -s /tmp/sshd_err.json && echo SUCCESS",
+   "expected": "SUCCESS"
+  },
+  {
+   "no": 7,
+   "check": "check-disk.timer 已启用",
+   "command": "systemctl is-enabled check-disk.timer",
+   "expected": "enabled"
+  },
+  {
+   "no": 8,
+   "check": "logrotate 配置语法正确",
+   "command": "logrotate -d /etc/logrotate.d/myapp >/dev/null 2>&1 && echo VALID",
+   "expected": "VALID"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "每个任务按步骤完成度计分，关键验证点失败扣除相应维度分数。"
+ },
+ "submit": [
+  "所有生成的配置文件内容（.service, .timer, sources.list, rsyslog.conf 等）",
+  "关键命令的执行终端截图（含时间戳）",
+  "journalctl 导出的 JSON 日志样本文件",
+  "综合故障排查的操作总结报告（/tmp/report.txt）"
+ ]
+}

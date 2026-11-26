@@ -1,0 +1,243 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第1章 系统部署与基础环境",
+  "code": "GS-2026-LINUX-M2-C1-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块二 Linux 系统管理",
+  "chapter": "第1章 系统部署与基础环境"
+ },
+ "background": "作为世赛网络系统管理集训学员，你接手一台全新的 Debian 12 (Bookworm) 虚拟机。该主机需作为后续网络服务（DNS、Web、Mail等）的基础平台。当前环境未配置静态IP，软件源为默认状态，且缺乏安全加固。你的目标是完成从系统初始化到远程安全管理的完整闭环，确保基线镜像稳定、文件系统规范、网络连通且SSH访问安全可控。所有操作必须在 root 权限下执行，并严格遵循最小权限原则和日志记录规范。",
+ "objectives": [
+  "能够正确配置 apt 软件源并安装必要的基础工具包",
+  "掌握使用 ip 命令进行静态网络配置及路由验证",
+  "熟练使用 grep/sed/awk 进行日志分析与文本处理",
+  "能够生成 SSH 密钥对并禁用密码登录以加固远程访问",
+  "理解文件系统权限模型并能正确设置目录归属与权限",
+  "能够创建并恢复虚拟机快照以建立可复现的实验基线"
+ ],
+ "environment": {
+  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "host": "root@192.168.90.45 实机操作，实验前后用 init 快照复位",
+  "network": "主机网络 192.168.90.0/24，可访问同网段服务",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "root",
+    "password": "实机口令",
+    "role": "管理员"
+   }
+  ],
+  "notes": [
+   "禁止使用 ifconfig/netstat 等过时命令，必须使用 ip/ss 系列命令",
+   "修改 /etc/network/interfaces 后需重启 networking 服务或 reboot 生效"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "系统基线与软件源配置",
+   "brief": "更新系统软件列表，安装 vim, curl, htop 等常用运维工具，并清理缓存以减小镜像体积。",
+   "designMinutes": 10,
+   "deliverable": "已安装的工具列表截图或 dpkg -l 输出片段",
+   "steps": [
+    {
+     "text": "刷新本地软件包索引",
+     "command": "apt update"
+    },
+    {
+     "text": "安装指定基础工具集",
+     "command": "apt install -y vim curl htop net-tools"
+    },
+    {
+     "text": "清理下载的软件包缓存",
+     "command": "apt clean"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "文件系统结构与权限管理",
+   "brief": "在 /opt 目录下创建 lab 子目录结构，设置特定用户组权限，确保只有 root 和 labgroup 成员可读写。",
+   "designMinutes": 15,
+   "deliverable": "ls -ld /opt/lab 的输出结果",
+   "steps": [
+    {
+     "text": "创建目标目录结构",
+     "command": "mkdir -p /opt/lab/{data,logs}"
+    },
+    {
+     "text": "创建专用用户组 labgroup",
+     "command": "groupadd labgroup"
+    },
+    {
+     "text": "修改目录所属组并设置权限",
+     "command": "chgrp -R labgroup /opt/lab && chmod -R 775 /opt/lab"
+    },
+    {
+     "text": "设置 SGID 位以确保新建文件继承组权限",
+     "command": "chmod g+s /opt/lab/data"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "CLI 文本处理实战",
+   "brief": "利用管道、grep 和 awk 分析 /var/log/auth.log，提取失败登录尝试的 IP 地址并统计频次。",
+   "designMinutes": 20,
+   "deliverable": "包含 IP 地址及其出现次数的排序列表",
+   "steps": [
+    {
+     "text": "查看认证日志中的失败记录",
+     "command": "grep \"Failed password\" /var/log/auth.log"
+    },
+    {
+     "text": "提取第 11 列（通常为 IP）并去重统计",
+     "command": "grep \"Failed password\" /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -nr"
+    },
+    {
+     "text": "将结果保存至临时文件供检查",
+     "command": "grep \"Failed password\" /var/log/auth.log | awk '{print $11}' | sort | uniq -c | sort -nr > /tmp/login_failures.txt"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "静态网络配置与验证",
+   "brief": "将网卡 ens33（假设名称，实际需根据 ip link 确认）配置为静态 IP 192.168.90.45/24，网关 192.168.90.1，DNS 8.8.8.8。",
+   "designMinutes": 20,
+   "deliverable": "ip addr show 和 ip route show 的正确输出",
+   "steps": [
+    {
+     "text": "备份原网络配置文件",
+     "command": "cp /etc/network/interfaces /etc/network/interfaces.bak"
+    },
+    {
+     "text": "编辑 interfaces 文件添加静态配置",
+     "command": "cat <<EOF >> /etc/network/interfaces\nauto ens33\niface ens33 inet static\n    address 192.168.90.45/24\n    gateway 192.168.90.1\n    dns-nameservers 8.8.8.8\nEOF"
+    },
+    {
+     "text": "重启网络服务使配置生效",
+     "command": "systemctl restart networking"
+    },
+    {
+     "text": "验证 IP 地址与路由表",
+     "command": "ip addr show ens33 && ip route show"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "SSH 服务加固与密钥登录",
+   "brief": "生成 RSA 密钥对，将公钥部署到 authorized_keys，修改 sshd_config 禁止 root 密码登录，仅允许密钥认证。",
+   "designMinutes": 25,
+   "deliverable": "sshd -T | grep -E 'PasswordAuthentication|PermitRootLogin' 的输出",
+   "steps": [
+    {
+     "text": "生成无密码保护的 SSH 密钥对",
+     "command": "ssh-keygen -t rsa -b 2048 -f ~/.ssh/id_rsa -N \"\""
+    },
+    {
+     "text": "将公钥追加到授权文件",
+     "command": "cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
+    },
+    {
+     "text": "修改 SSH 配置文件禁用密码登录",
+     "command": "sed -i 's/#PasswordAuthentication yes/PasswordAuthentication no/' /etc/ssh/sshd_config && sed -i 's/#PermitRootLogin prohibit-password/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config"
+    },
+    {
+     "text": "重启 SSH 服务并验证配置",
+     "command": "systemctl restart ssh && sshd -T | grep -E 'PasswordAuthentication|PermitRootLogin'"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：基线快照制作",
+   "brief": "在完成上述所有配置后，验证系统稳定性，清除历史记录，并导出当前状态作为“init”基线快照描述文件。",
+   "designMinutes": 10,
+   "deliverable": "/root/baseline_info.txt 文件内容",
+   "steps": [
+    {
+     "text": "清除 Shell 历史命令",
+     "command": "history -c && history -w"
+    },
+    {
+     "text": "收集关键系统信息写入基线文件",
+     "command": "echo \"Kernel: $(uname -r)\" > /root/baseline_info.txt && echo \"IP: $(ip -4 addr show ens33 | grep inet | awk '{print $2}')\" >> /root/baseline_info.txt && echo \"Date: $(date)\" >> /root/baseline_info.txt"
+    },
+    {
+     "text": "同步磁盘数据确保落盘",
+     "command": "sync"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "vim 是否安装成功",
+   "command": "which vim",
+   "expected": "/usr/bin/vim"
+  },
+  {
+   "no": 2,
+   "check": "/opt/lab 目录权限是否正确",
+   "command": "stat -c \"%a %G\" /opt/lab",
+   "expected": "775 labgroup"
+  },
+  {
+   "no": 3,
+   "check": "SGID 位是否设置在 data 目录",
+   "command": "ls -ld /opt/lab/data",
+   "expected": "drwxrwsr-x"
+  },
+  {
+   "no": 4,
+   "check": "静态 IP 配置是否生效",
+   "command": "ip -4 addr show ens33 | grep \"inet 192.168.90.45\"",
+   "expected": "存在匹配行"
+  },
+  {
+   "no": 5,
+   "check": "默认网关是否正确",
+   "command": "ip route show default",
+   "expected": "default via 192.168.90.1 dev ens33"
+  },
+  {
+   "no": 6,
+   "check": "SSH 是否禁用密码认证",
+   "command": "sshd -T | grep PasswordAuthentication",
+   "expected": "passwordauthentication no"
+  },
+  {
+   "no": 7,
+   "check": "SSH 是否允许 Root 密钥登录",
+   "command": "sshd -T | grep PermitRootLogin",
+   "expected": "permitrootlogin prohibit-password"
+  },
+  {
+   "no": 8,
+   "check": "基线信息文件是否存在且非空",
+   "command": "test -s /root/baseline_info.txt && echo OK",
+   "expected": "OK"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：客观题依据命令返回码或标准输出判定；主观题依据操作步骤逻辑合理性及文档规范性评分。"
+ },
+ "submit": [
+  "完整的终端操作录屏或截图序列",
+  "/etc/network/interfaces 的最终内容",
+  "/etc/ssh/sshd_config 的关键修改部分 diff 对比",
+  "/root/baseline_info.txt 文件内容"
+ ]
+}

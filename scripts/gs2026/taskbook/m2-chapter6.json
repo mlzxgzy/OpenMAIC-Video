@@ -1,0 +1,264 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第6章 防火墙安全与 Shell 自动化",
+  "code": "GS-2026-LINUX-M2-C6-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块二 Linux 系统管理",
+  "chapter": "第6章 防火墙安全与 Shell 自动化"
+ },
+ "background": "作为企业运维工程师，你接手了一台运行 Debian 12 (Bookworm) 的生产服务器。该服务器承载内部 Web 服务及数据库，此前仅使用 iptables 且规则混乱、未持久化，存在严重安全隐患。现需迁移至 nftables 实现精细化访问控制，并编写 Shell 脚本实现每日日志自动归档、异常流量检测及邮件告警。你需要在隔离实验环境中复现这一场景，完成从防火墙策略重构到自动化运维脚本部署的全流程，确保系统符合等保二级基线要求，同时保证业务连续性。",
+ "objectives": [
+  "能够独立构建 nftables 表、链及基本过滤规则，替代传统 iptables 配置",
+  "掌握 nftables NAT 功能（SNAT/DNAT）的配置方法，实现内网主机上网及端口映射",
+  "熟练运用 Shell 变量、条件判断、循环结构编写健壮的系统巡检脚本",
+  "能够利用 awk 和 grep 对系统日志进行实时分析与关键指标提取",
+  "实现基于 cron 的定时任务调度，结合 rsync 完成数据异地备份",
+  "编写具备错误处理机制（set -e, trap）的工程化 Shell 脚本，并通过邮件发送告警通知"
+ ],
+ "environment": {
+  "image": "gs2026-linux-lab:V2（Debian 12 实机 192.168.90.45）",
+  "host": "root@192.168.90.45 实机操作，实验前后用 init 快照复位",
+  "network": "主机网络 192.168.90.0/24，可访问同网段服务",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "root",
+    "password": "实机口令",
+    "role": "管理员"
+   }
+  ],
+  "notes": [
+   "所有命令必须在 root 权限下执行，避免权限不足导致配置失败",
+   "修改防火墙规则前务必开启 SSH 会话保持或控制台访问，防止断连",
+   "Shell 脚本需保存为 UTF-8 编码，行尾符必须为 LF (Unix format)"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "nftables 基础架构搭建",
+   "brief": "清除现有 iptables 规则，初始化 nftables 环境。创建名为 'filter' 的主表，包含 input、forward、output 三条链，默认策略设为 drop。添加允许本地回环接口通信及已建立连接跟踪的规则。",
+   "designMinutes": 15,
+   "deliverable": "nft list ruleset 输出截图，显示 filter 表及默认策略",
+   "steps": [
+    {
+     "text": "停止并禁用 iptables 服务，安装 nftables",
+     "command": "systemctl stop iptables && systemctl disable iptables && apt update && apt install -y nftables"
+    },
+    {
+     "text": "清空当前 nftables 规则集",
+     "command": "nft flush ruleset"
+    },
+    {
+     "text": "创建 filter 表及三条链，设置默认策略为 drop",
+     "command": "nft add table inet filter; nft add chain inet filter input '{ type filter hook input priority 0 \\; policy drop \\; }'; nft add chain inet filter forward '{ type filter hook forward priority 0 \\; policy drop \\; }'; nft add chain inet filter output '{ type filter hook output priority 0 \\; policy accept \\; }'"
+    },
+    {
+     "text": "添加允许 lo 接口及状态跟踪规则",
+     "command": "nft add rule inet filter input iifname \"lo\" accept; nft add rule inet filter input ct state established,related accept"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "服务访问控制与集合应用",
+   "brief": "在 filter 表中定义 IP 集合 'admin_ips'，包含 192.168.90.1 和 192.168.90.2。配置规则允许 admin_ips 访问 SSH (22/tcp)，允许任意来源访问 HTTP (80/tcp)，拒绝其他所有入站流量。",
+   "designMinutes": 15,
+   "deliverable": "nft list set inet filter admin_ips 输出及规则列表",
+   "steps": [
+    {
+     "text": "创建 IPv4 地址类型的命名集合",
+     "command": "nft add set inet filter admin_ips '{ type ipv4_addr \\; flags interval \\; }'"
+    },
+    {
+     "text": "向集合中添加管理员 IP 地址",
+     "command": "nft add element inet filter admin_ips '{ 192.168.90.1, 192.168.90.2 }'"
+    },
+    {
+     "text": "添加允许特定 IP 访问 SSH 的规则",
+     "command": "nft add rule inet filter input ip saddr @admin_ips tcp dport 22 accept"
+    },
+    {
+     "text": "添加允许所有 IP 访问 HTTP 的规则",
+     "command": "nft add rule inet filter input tcp dport 80 accept"
+    },
+    {
+     "text": "验证规则生效情况",
+     "command": "nft list ruleset | grep -A 5 'chain input'"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "NAT 转换配置实战",
+   "brief": "创建 nat 表，配置 POSTROUTING 链实现 SNAT，使内网主机通过本机出口 IP 访问外网。配置 PREROUTING 链实现 DNAT，将本机 8080 端口流量转发至内网某测试服务器（假设 192.168.90.100）的 80 端口。",
+   "designMinutes": 20,
+   "deliverable": "nft list table inet nat 完整输出",
+   "steps": [
+    {
+     "text": "启用内核 IP 转发功能",
+     "command": "sysctl -w net.ipv4.ip_forward=1"
+    },
+    {
+     "text": "创建 nat 表及链",
+     "command": "nft add table inet nat; nft add chain inet nat postrouting '{ type nat hook postrouting priority srcnat \\; policy accept \\; }'; nft add chain inet nat prerouting '{ type nat hook prerouting priority dstnat \\; policy accept \\; }'"
+    },
+    {
+     "text": "配置 SNAT 规则，源地址转换为出口网卡 IP",
+     "command": "nft add rule inet nat postrouting oifname \"eth0\" masquerade"
+    },
+    {
+     "text": "配置 DNAT 规则，端口重定向",
+     "command": "nft add rule inet nat prerouting iifname \"eth0\" tcp dport 8080 dnat to 192.168.90.100:80"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "Shell 脚本基础与参数处理",
+   "brief": "编写一个名为 check_disk.sh 的脚本。接收两个参数：磁盘挂载点路径和阈值百分比。脚本需获取指定挂载点的磁盘使用率，若超过阈值则打印警告信息并以退出码 1 结束，否则以 0 结束。需包含变量引用规范及引号使用。",
+   "designMinutes": 15,
+   "deliverable": "check_disk.sh 源代码及执行测试记录",
+   "steps": [
+    {
+     "text": "创建脚本文件并赋予执行权限",
+     "command": "touch /opt/scripts/check_disk.sh && chmod +x /opt/scripts/check_disk.sh"
+    },
+    {
+     "text": "编写脚本内容，解析参数并计算使用率",
+     "command": "cat > /opt/scripts/check_disk.sh << 'EOF'\n#!/bin/bash\n# Usage: ./check_disk.sh <mount_point> <threshold>\nMOUNT_POINT=\"$1\"\nTHRESHOLD=\"$2\"\n\nif [ -z \"$MOUNT_POINT\" ] || [ -z \"$THRESHOLD\" ]; then\n    echo \"Usage: $0 <mount_point> <threshold>\"\n    exit 2\nfi\n\nUSAGE=$(df \"$MOUNT_POINT\" | tail -1 | awk '{print $5}' | sed 's/%//')\n\nif [ \"$USAGE\" -gt \"$THRESHOLD\" ]; then\n    echo \"WARNING: Disk usage on $MOUNT_POINT is ${USAGE}%, exceeds threshold ${THRESHOLD}%\"\n    exit 1\nelse\n    echo \"OK: Disk usage on $MOUNT_POINT is ${USAGE}%\"\n    exit 0\nfi\nEOF"
+    },
+    {
+     "text": "测试正常情况",
+     "command": "/opt/scripts/check_disk.sh / 90; echo \"Exit code: $?\""
+    },
+    {
+     "text": "测试触发警告情况",
+     "command": "/opt/scripts/check_disk.sh / 1; echo \"Exit code: $?\""
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "日志分析与自动化备份",
+   "brief": "编写 backup_logs.sh 脚本。使用 awk 分析 /var/log/auth.log，统计过去 1 小时内失败的 SSH 登录尝试次数。若次数大于 5，调用 mail 命令发送告警。随后使用 rsync 将 /var/log 增量同步至 /backup/logs 目录。",
+   "designMinutes": 20,
+   "deliverable": "backup_logs.sh 代码及 /backup/logs 目录生成结果",
+   "steps": [
+    {
+     "text": "安装 mailutils 用于发送邮件",
+     "command": "apt install -y mailutils"
+    },
+    {
+     "text": "编写脚本，集成 awk 分析与 rsync 备份",
+     "command": "cat > /opt/scripts/backup_logs.sh << 'EOF'\n#!/bin/bash\nLOG_FILE=\"/var/log/auth.log\"\nBACKUP_DIR=\"/backup/logs\"\nALERT_EMAIL=\"admin@example.com\"\n\n# 统计最近1小时失败登录 (简化示例，实际需精确时间匹配)\nFAIL_COUNT=$(grep \"Failed password\" \"$LOG_FILE\" | wc -l)\n\nmkdir -p \"$BACKUP_DIR\"\nrsync -av --delete \"$LOG_FILE\" \"$BACKUP_DIR/\"\n\nif [ \"$FAIL_COUNT\" -gt 5 ]; then\n    echo \"Alert: High failed login attempts detected ($FAIL_COUNT)\" | mail -s \"Security Alert: SSH Brute Force\" \"$ALERT_EMAIL\"\nfi\nEOF\nchmod +x /opt/scripts/backup_logs.sh"
+    },
+    {
+     "text": "手动执行脚本测试",
+     "command": "/opt/scripts/backup_logs.sh"
+    },
+    {
+     "text": "检查备份目录内容",
+     "command": "ls -l /backup/logs/"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：规则持久化与 Cron 调度",
+   "brief": "将前面配置的 nftables 规则持久化保存，确保重启后生效。配置 crontab 使得 backup_logs.sh 每 30 分钟执行一次。最后模拟重启防火墙服务，验证规则是否加载以及定时任务是否注册成功。",
+   "designMinutes": 15,
+   "deliverable": "nft.conf 文件片段、crontab -l 输出、systemctl status nftables 状态",
+   "steps": [
+    {
+     "text": "导出当前 nftables 规则到配置文件",
+     "command": "nft list ruleset > /etc/nftables.conf"
+    },
+    {
+     "text": "编辑配置文件头部，确保包含 shebang 和 flush 指令",
+     "command": "sed -i '1i #!/usr/sbin/nft -f\\nflush ruleset' /etc/nftables.conf"
+    },
+    {
+     "text": "启用 nftables 开机自启",
+     "command": "systemctl enable nftables"
+    },
+    {
+     "text": "配置 crontab 定时任务",
+     "command": "(crontab -l 2>/dev/null; echo \"*/30 * * * * /opt/scripts/backup_logs.sh >> /var/log/backup_cron.log 2>&1\") | crontab -"
+    },
+    {
+     "text": "重载 nftables 服务并验证",
+     "command": "systemctl restart nftables && nft list ruleset | head -n 5 && crontab -l"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "nftables 服务状态",
+   "command": "systemctl is-active nftables",
+   "expected": "active"
+  },
+  {
+   "no": 2,
+   "check": "filter 表存在性",
+   "command": "nft list table inet filter",
+   "expected": "包含 input, forward, output 链定义"
+  },
+  {
+   "no": 3,
+   "check": "admin_ips 集合元素",
+   "command": "nft list set inet filter admin_ips",
+   "expected": "包含 192.168.90.1 和 192.168.90.2"
+  },
+  {
+   "no": 4,
+   "check": "SSH 访问规则逻辑",
+   "command": "nft list chain inet filter input | grep 'tcp dport 22'",
+   "expected": "存在针对 @admin_ips 的 accept 规则"
+  },
+  {
+   "no": 5,
+   "check": "IP 转发开启",
+   "command": "sysctl net.ipv4.ip_forward",
+   "expected": "net.ipv4.ip_forward = 1"
+  },
+  {
+   "no": 6,
+   "check": "SNAT/Masquerade 规则",
+   "command": "nft list chain inet nat postrouting | grep masquerade",
+   "expected": "存在 masquerade 动作"
+  },
+  {
+   "no": 7,
+   "check": "脚本执行权限",
+   "command": "test -x /opt/scripts/check_disk.sh && echo OK || echo FAIL",
+   "expected": "OK"
+  },
+  {
+   "no": 8,
+   "check": "Crontab 任务注册",
+   "command": "crontab -l | grep backup_logs.sh",
+   "expected": "包含 */30 * * * * 的执行计划"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据任务完成情况逐项打分，命令报错扣减对应分值，未持久化配置视为重大失误扣分。"
+ },
+ "submit": [
+  "完整的 nftables 规则集导出文件 (/etc/nftables.conf)",
+  "所有编写的 Shell 脚本源码 (.sh 文件)",
+  "关键步骤的命令执行终端截图 (至少 5 张)",
+  "实验总结报告 (Word/PDF)，包含遇到的问题及解决方案"
+ ]
+}

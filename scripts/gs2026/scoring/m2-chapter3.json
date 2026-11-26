@@ -1,0 +1,273 @@
+{
+ "meta": {
+  "title": "评分细则：第3章 系统运行管理与日志",
+  "code": "GS-2026-LINUX-M2-C3-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "systemd 自定义服务单元配置",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "apt 软件源配置与 Pinning",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "rsyslog 远程日志转发配置",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务四",
+   "title": "journalctl 日志过滤与持久化",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "cron 与 systemd timer 综合演练",
+   "points": 20,
+   "minutes": 15
+  },
+  {
+   "no": "任务六",
+   "title": "综合故障排查与安全加固",
+   "points": 20,
+   "minutes": 20
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "unit 文件语法正确，字段完整",
+   "check": "systemd-analyze verify /etc/systemd/system/myapp.service",
+   "expected": "无错误输出",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "服务能正常启动并保持运行",
+   "check": "systemctl is-active myapp.service",
+   "expected": "active",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "设置了正确的依赖关系 After=network.target",
+   "check": "grep 'After=network.target' /etc/systemd/system/myapp.service",
+   "expected": "匹配成功",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "deb822 格式源文件修改正确",
+   "check": "apt update 2>&1 | grep 'Get:'",
+   "expected": "显示从 aliyun 获取数据",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "pinning 文件路径及内容正确",
+   "check": "cat /etc/apt/preferences.d/nginx-pinning",
+   "expected": "包含 Package: nginx 和 Pin-Priority",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "apt-cache policy 显示优先级生效",
+   "check": "apt-cache policy nginx | grep '500'",
+   "expected": "显示 Priority: 500",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "rsyslog 配置语法无误",
+   "check": "rsyslogd -N1",
+   "expected": "rsyslogd: End of config validation run.",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "远程转发规则已写入配置文件",
+   "check": "grep '@192.168.90.100' /etc/rsyslog.conf",
+   "expected": "匹配成功",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "rsyslog 服务重启后正常运行",
+   "check": "systemctl is-active rsyslog",
+   "expected": "active",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "journal 持久化目录创建成功",
+   "check": "ls -ld /var/log/journal",
+   "expected": "目录存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "journalctl 过滤命令参数正确",
+   "check": "journalctl -u sshd --since '1 hour ago' -p err -n 1",
+   "expected": "返回最新一条错误或空",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "JSON 导出文件格式合法",
+   "check": "python3 -m json.tool /tmp/sshd_err.json >/dev/null 2>&1 || head -c 1 /tmp/sshd_err.json",
+   "expected": "解析成功或以 { 开头",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "crontab 任务添加成功",
+   "check": "crontab -l | grep check_disk.sh",
+   "expected": "匹配成功",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "systemd timer 单元文件语法正确",
+   "check": "systemd-analyze verify /etc/systemd/system/check-disk.timer",
+   "expected": "无错误",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "timer 已启用并激活",
+   "check": "systemctl is-active check-disk.timer",
+   "expected": "active",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-4",
+   "task": "任务五",
+   "point": "脚本执行产生预期输出文件",
+   "check": "test -f /tmp/disk_usage.txt && echo CREATED",
+   "expected": "CREATED",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "logrotate 配置测试通过",
+   "check": "logrotate -d /etc/logrotate.d/myapp",
+   "expected": "无 Syntax Error",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "磁盘空间释放或监控到位",
+   "check": "df -h /var/log",
+   "expected": "使用率合理",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "操作报告包含关键状态信息",
+   "check": "grep 'System Status Report' /tmp/report.txt",
+   "expected": "匹配成功",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "整体环境整洁，无多余临时垃圾文件",
+   "check": "ls /tmp/*.bak 2>/dev/null",
+   "expected": "无文件或仅允许必要备份",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  }
+ ],
+ "notes": [
+  "配置文件权限必须为 644 或 600，否则扣安全分",
+  "所有命令必须在 root 权限下执行，非 root 执行视为无效",
+  "若服务启动失败但未提供 journalctl 错误日志证据，功能分减半",
+  "提交物命名不规范或缺少时间戳，记录分酌情扣分"
+ ]
+}
