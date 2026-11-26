@@ -190,3 +190,12 @@ node scripts/gs2026/factory/build-chapter-docs.mjs --chapter 2 # 生成 DOCX + �
 约定：内容 JSON 放在 `scripts/gs2026/{handbook,taskbook,quiz,scoring}/chapter<N>.json`；
 生成器输出到 `docs/gs2026/samples/<N>-<章标题>-<类别>.{docx,pdf,xlsx}`，PDF 用独立 LibreOffice profile 转换（避免锁冲突）。
 补齐另一章时只需增加对应 `chapter<N>.json`，再执行 `--chapter <N>`，然后 `sample-pack.mjs <N>` 打包。
+
+## 十三、交付包验收
+
+```bash
+node scripts/gs2026/pack/verify-pack.mjs   docs/gs2026/deliver/GS2026-LINUX-M2-CH02-V1.0   --report docs/gs2026/deliver/CH02-验收报告.md
+```
+
+检查 29 项：清单/校验文件、视频 1920×1080 h264+音轨、DOCX/XLSX 合法 zip、PDF 头、DOCX↔PDF 同名校验、一级目录、环境包与校验文件、包命名。
+退出码非 0 表示有项失败，可直接接进 CI 或交付前自检。
