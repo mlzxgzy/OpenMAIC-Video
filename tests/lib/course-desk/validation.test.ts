@@ -14,14 +14,14 @@ describe('parseCourseCreate', () => {
   it('trims the title and defaults goal to null', () => {
     expect(parseCourseCreate({ title: '  网络排错  ' })).toEqual({
       ok: true,
-      value: { title: '网络排错', goal: null, materialIds: [] },
+      value: { title: '网络排错', goal: null, materialIds: [], narrationVoice: null },
     });
   });
 
   it('keeps a goal', () => {
     expect(parseCourseCreate({ title: '网络排错', goal: ' 能自己排 DNS ' })).toEqual({
       ok: true,
-      value: { title: '网络排错', goal: '能自己排 DNS', materialIds: [] },
+      value: { title: '网络排错', goal: '能自己排 DNS', materialIds: [], narrationVoice: null },
     });
   });
 
@@ -192,5 +192,39 @@ describe('parsePlanRequest', () => {
       ok: true,
       value: { items: null, start: true },
     });
+  });
+
+  it('keeps a course narration voice', () => {
+    expect(
+      parseCoursePatch({
+        narrationVoice: { providerId: 'qwen-tts', voiceId: ' Ethan ', speed: 1.15 },
+      }),
+    ).toEqual({
+      ok: true,
+      value: { narrationVoice: { providerId: 'qwen-tts', voiceId: 'Ethan', speed: 1.15 } },
+    });
+  });
+
+  it('treats narrationVoice null as "use provider default"', () => {
+    expect(parseCoursePatch({ narrationVoice: null })).toEqual({
+      ok: true,
+      value: { narrationVoice: null },
+    });
+  });
+
+  it('rejects a voice speed outside 0.5–2', () => {
+    const result = parseCoursePatch({
+      narrationVoice: { providerId: 'qwen-tts', voiceId: 'Ethan', speed: 3 },
+    });
+    expect(result.ok).toBe(false);
+  });
+
+  it('rejects a voice without a provider or id', () => {
+    expect(parseCoursePatch({ narrationVoice: { providerId: '', voiceId: 'Ethan' } }).ok).toBe(
+      false,
+    );
+    expect(parseCoursePatch({ narrationVoice: { providerId: 'qwen-tts', voiceId: '  ' } }).ok).toBe(
+      false,
+    );
   });
 });

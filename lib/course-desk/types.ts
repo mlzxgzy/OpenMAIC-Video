@@ -64,11 +64,25 @@ export type CourseDeskItemStatus =
   | 'failed'
   | 'needs_takeover';
 
+/**
+ * 课程级旁白音色：一门课从头到尾一个声音。`speed` 是配音语速倍率。
+ * 为空表示用 TTS provider 自己的默认音色。
+ */
+export interface CourseDeskVoice {
+  providerId: string;
+  voiceId: string;
+  speed: number;
+}
+
+export const COURSE_DESK_VOICE_SPEED_MIN = 0.5;
+export const COURSE_DESK_VOICE_SPEED_MAX = 2;
+
 export interface CourseDeskCourseRecord {
   id: string;
   title: string;
   goal: string | null;
   materialIds: string[];
+  narrationVoice: CourseDeskVoice | null;
   outlineConfirmedAt: string | null;
   createdAt: string;
   updatedAt: string;

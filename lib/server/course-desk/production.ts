@@ -83,6 +83,15 @@ async function dispatchOne(
       sceneTypes: ['slide'],
       agents: { mode: 'auto' },
       outlineReview: 'auto',
+      ...(item.narrationVoice
+        ? {
+            voice: {
+              providerId: item.narrationVoice.providerId,
+              voiceId: item.narrationVoice.voiceId,
+              speed: item.narrationVoice.speed,
+            },
+          }
+        : {}),
     },
     { principal: input.principal, request: input.request, origin: 'course-desk' },
   );

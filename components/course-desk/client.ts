@@ -12,6 +12,7 @@ import type {
   CourseDeskItemKind,
   CourseDeskItemStatus,
   CourseDeskItemView,
+  CourseDeskVoice,
 } from '@/lib/course-desk/types';
 
 export class CourseDeskRequestError extends Error {
@@ -143,7 +144,12 @@ export const courseDeskApi = {
 
   async updateCourse(
     id: string,
-    patch: { title?: string; goal?: string; materialIds?: string[] },
+    patch: {
+      title?: string;
+      goal?: string;
+      materialIds?: string[];
+      narrationVoice?: CourseDeskVoice | null;
+    },
   ): Promise<CourseDeskCourseRecord> {
     const data = await requestJson<{ course: CourseDeskCourseRecord }>(
       `/api/courses/${encodeURIComponent(id)}`,

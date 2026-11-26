@@ -13,6 +13,7 @@ import {
   Film,
   ListChecks,
   Loader2,
+  Mic,
   Paperclip,
   Pencil,
   PlayCircle,
@@ -67,6 +68,7 @@ import {
   type OwnerMaterialView,
 } from './client';
 import { ImportItemsDialog } from './import-items-dialog';
+import { VoiceDialog, voiceLabel } from './voice-dialog';
 import { RegisterVideoDialog, type RegisterVideoResult } from './register-video-dialog';
 
 function StatTile({
@@ -808,6 +810,7 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const [deletingCourse, setDeletingCourse] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoItemId, setVideoItemId] = useState<string | null>(null);
   const [playing, setPlaying] = useState<CourseDeskItemView | null>(null);
@@ -1114,6 +1117,15 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold">条目（{items.length}）</h2>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setVoiceOpen(true)}
+              title="讲解视频的旁白音色"
+            >
+              <Mic className="size-4" />
+              音色 · {voiceLabel(course.narrationVoice)}
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setMaterialsOpen(true)}>
               <Paperclip className="size-4" />
               素材{course.materialIds.length > 0 ? `（${course.materialIds.length}）` : ''}
@@ -1318,6 +1330,13 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
         attached={course.materialIds}
         open={materialsOpen}
         onOpenChange={setMaterialsOpen}
+        onSaved={load}
+      />
+      <VoiceDialog
+        courseId={courseId}
+        current={course.narrationVoice}
+        open={voiceOpen}
+        onOpenChange={setVoiceOpen}
         onSaved={load}
       />
       <AddItemsDialog courseId={courseId} open={addOpen} onOpenChange={setAddOpen} onAdded={load} />

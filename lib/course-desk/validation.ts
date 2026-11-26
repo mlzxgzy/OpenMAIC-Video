@@ -4,7 +4,13 @@
  *
  * 返回 `ParseResult` 而不是抛异常，路由层只负责把 `message` 变成一个 400。
  */
-import { COURSE_DESK_ITEM_KINDS, type CourseDeskItemKind } from './types';
+import {
+  COURSE_DESK_ITEM_KINDS,
+  COURSE_DESK_VOICE_SPEED_MAX,
+  COURSE_DESK_VOICE_SPEED_MIN,
+  type CourseDeskItemKind,
+  type CourseDeskVoice,
+} from './types';
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -75,10 +81,56 @@ function readMaterialIds(value: unknown): string[] | ParseResult<never> {
   return ids;
 }
 
+const VOICE_ID_MAX = 120;
+const PROVIDER_ID_MAX = 64;
+const PROVIDER_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/i;
+
+/**
+ * 课程音色：`{ providerId, voiceId, speed }`，null/缺省表示用 provider 默认。
+ * 只校验形状，不在这里查 provider 目录——目录在服务端运行时才知道。
+ */
+function readVoice(value: unknown): CourseDeskVoice | null | ParseResult<never> {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    return fail('narrationVoice 必须是 { providerId, voiceId, speed } 或 null');
+  }
+  const record = value as Record<string, unknown>;
+  const providerId = record.providerId;
+  const voiceId = record.voiceId;
+  const speed = record.speed;
+  if (
+    typeof providerId !== 'string' ||
+    !PROVIDER_ID_PATTERN.test(providerId) ||
+    providerId.length > PROVIDER_ID_MAX
+  ) {
+    return fail('narrationVoice.providerId 不合法');
+  }
+  if (typeof voiceId !== 'string' || !voiceId.trim() || voiceId.length > VOICE_ID_MAX) {
+    return fail('narrationVoice.voiceId 不合法');
+  }
+  if (
+    speed !== undefined &&
+    (typeof speed !== 'number' ||
+      !Number.isFinite(speed) ||
+      speed < COURSE_DESK_VOICE_SPEED_MIN ||
+      speed > COURSE_DESK_VOICE_SPEED_MAX)
+  ) {
+    return fail(
+      `narrationVoice.speed 必须在 ${COURSE_DESK_VOICE_SPEED_MIN} 到 ${COURSE_DESK_VOICE_SPEED_MAX} 之间`,
+    );
+  }
+  return {
+    providerId,
+    voiceId: voiceId.trim(),
+    speed: (speed as number | undefined) ?? 1,
+  };
+}
+
 export interface ParsedCourseCreate {
   title: string;
   goal: string | null;
   materialIds: string[];
+  narrationVoice: CourseDeskVoice | null;
 }
 
 export function parseCourseCreate(body: unknown): ParseResult<ParsedCourseCreate> {
@@ -92,9 +144,16 @@ export function parseCourseCreate(body: unknown): ParseResult<ParsedCourseCreate
   if (goal && typeof goal === 'object') return goal;
   const materialIds = readMaterialIds(record.materialIds);
   if (!Array.isArray(materialIds)) return materialIds;
+  const narrationVoice = readVoice(record.narrationVoice);
+  if (narrationVoice && !('providerId' in narrationVoice)) return narrationVoice;
   return {
     ok: true,
-    value: { title, goal: typeof goal === 'string' ? goal : null, materialIds },
+    value: {
+      title,
+      goal: typeof goal === 'string' ? goal : null,
+      materialIds,
+      narrationVoice,
+    },
   };
 }
 
@@ -102,6 +161,7 @@ export interface ParsedCoursePatch {
   title?: string;
   goal?: string | null;
   materialIds?: string[];
+  narrationVoice?: CourseDeskVoice | null;
 }
 
 export function parseCoursePatch(body: unknown): ParseResult<ParsedCoursePatch> {
@@ -122,6 +182,11 @@ export function parseCoursePatch(body: unknown): ParseResult<ParsedCoursePatch> 
     const materialIds = readMaterialIds(record.materialIds);
     if (!Array.isArray(materialIds)) return materialIds;
     value.materialIds = materialIds;
+  }
+  if ('narrationVoice' in record) {
+    const narrationVoice = readVoice(record.narrationVoice);
+    if (narrationVoice && !('providerId' in narrationVoice)) return narrationVoice;
+    value.narrationVoice = narrationVoice;
   }
   if (Object.keys(value).length === 0) return fail('没有可更新的字段');
   return { ok: true, value };

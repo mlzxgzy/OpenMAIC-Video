@@ -22,6 +22,7 @@ import type {
   CourseDeskContentRecord,
   CourseDeskCourseDetail,
   CourseDeskCourseRecord,
+  CourseDeskVoice,
   CourseDeskCourseStats,
   CourseDeskCourseSummary,
   CourseDeskItemRecord,
@@ -102,6 +103,7 @@ interface CourseRow extends Record<string, unknown> {
   title: string;
   goal: string | null;
   material_ids: string[] | null;
+  narration_voice: unknown;
   outline_confirmed_at: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
@@ -175,6 +177,7 @@ interface QueuedProductionRow extends Record<string, unknown> {
   course_title: string;
   course_goal: string | null;
   material_ids: string[] | null;
+  narration_voice: unknown;
 }
 
 interface RecJobRow extends Record<string, unknown> {
@@ -184,12 +187,26 @@ interface RecJobRow extends Record<string, unknown> {
   phase: CourseDeskRecJobRecord['phase'];
 }
 
-const COURSE_COLUMNS = `id, title, goal, material_ids, outline_confirmed_at, created_at,
-       updated_at`;
+const COURSE_COLUMNS = `id, title, goal, material_ids, narration_voice, outline_confirmed_at,
+       created_at, updated_at`;
 const ITEM_COLUMNS = `id, course_id, position, group_label, title, brief, brief_hash, kind,
        content_id, production_run_id, production_requested_at, last_error,
        created_at, updated_at`;
 const CONTENT_COLUMNS = `id, kind, stage_id, asset_id, title, duration_seconds`;
+
+/** jsonb → 音色；形状不对就当作没配（旧数据、手改库都不该让详情 500）。 */
+function mapVoice(value: unknown): CourseDeskVoice | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const { providerId, voiceId, speed } = record;
+  if (typeof providerId !== 'string' || !providerId.trim()) return null;
+  if (typeof voiceId !== 'string' || !voiceId.trim()) return null;
+  return {
+    providerId: providerId.trim(),
+    voiceId: voiceId.trim(),
+    speed: typeof speed === 'number' && Number.isFinite(speed) && speed > 0 ? speed : 1,
+  };
+}
 
 function mapCourse(row: CourseRow): CourseDeskCourseRecord {
   return {
@@ -199,6 +216,7 @@ function mapCourse(row: CourseRow): CourseDeskCourseRecord {
     materialIds: Array.isArray(row.material_ids)
       ? row.material_ids.filter((id): id is string => typeof id === 'string')
       : [],
+    narrationVoice: mapVoice(row.narration_voice),
     outlineConfirmedAt: toIsoOrNull(row.outline_confirmed_at),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
@@ -462,6 +480,7 @@ export interface CourseDeskCourseInput {
   title: string;
   goal: string | null;
   materialIds?: string[];
+  narrationVoice?: CourseDeskVoice | null;
 }
 
 export async function createCourse(
@@ -470,10 +489,17 @@ export async function createCourse(
   input: CourseDeskCourseInput,
 ): Promise<CourseDeskCourseRecord> {
   const result = await tx.query<CourseRow>(
-    `INSERT INTO course_desk_course (id, owner_id, title, goal, material_ids)
-     VALUES ($1, $2, $3, $4, $5::jsonb)
+    `INSERT INTO course_desk_course (id, owner_id, title, goal, material_ids, narration_voice)
+     VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb)
      RETURNING ${COURSE_COLUMNS}`,
-    [createId('course'), ownerId, input.title, input.goal, JSON.stringify(input.materialIds ?? [])],
+    [
+      createId('course'),
+      ownerId,
+      input.title,
+      input.goal,
+      JSON.stringify(input.materialIds ?? []),
+      input.narrationVoice ? JSON.stringify(input.narrationVoice) : null,
+    ],
   );
   return mapCourse(result.rows[0]!);
 }
@@ -482,6 +508,8 @@ export interface CourseDeskCoursePatch {
   title?: string;
   goal?: string | null;
   materialIds?: string[];
+  /** null 表示清掉课程音色、回到 provider 默认；字段缺省表示不动。 */
+  narrationVoice?: CourseDeskVoice | null;
 }
 
 export async function updateCourse(
@@ -491,11 +519,13 @@ export async function updateCourse(
   patch: CourseDeskCoursePatch,
 ): Promise<CourseDeskCourseRecord> {
   const hasGoal = 'goal' in patch;
+  const hasVoice = 'narrationVoice' in patch;
   const result = await tx.query<CourseRow>(
     `UPDATE course_desk_course
         SET title = COALESCE($3, title),
             goal = CASE WHEN $4 THEN $5 ELSE goal END,
             material_ids = COALESCE($6::jsonb, material_ids),
+            narration_voice = CASE WHEN $7 THEN $8::jsonb ELSE narration_voice END,
             updated_at = now()
       WHERE id = $1 AND owner_id = $2
       RETURNING ${COURSE_COLUMNS}`,
@@ -506,6 +536,8 @@ export async function updateCourse(
       hasGoal,
       patch.goal ?? null,
       patch.materialIds === undefined ? null : JSON.stringify(patch.materialIds),
+      hasVoice,
+      hasVoice && patch.narrationVoice ? JSON.stringify(patch.narrationVoice) : null,
     ],
   );
   const row = result.rows[0];
@@ -890,6 +922,7 @@ export interface QueuedProductionItem {
   courseTitle: string;
   courseGoal: string | null;
   materialIds: string[];
+  narrationVoice: CourseDeskVoice | null;
   title: string;
   brief: string | null;
   groupLabel: string | null;
@@ -904,7 +937,8 @@ export async function getQueuedProductionItems(
 ): Promise<QueuedProductionItem[]> {
   const result = await queryable.query<QueuedProductionRow>(
     `SELECT i.id, i.course_id, i.title, i.brief, i.group_label,
-            c.title AS course_title, c.goal AS course_goal, c.material_ids
+            c.title AS course_title, c.goal AS course_goal, c.material_ids,
+            c.narration_voice
        FROM course_desk_item i
        JOIN course_desk_course c ON c.id = i.course_id
       WHERE i.owner_id = $1
@@ -924,6 +958,9 @@ export async function getQueuedProductionItems(
     materialIds: Array.isArray(row.material_ids)
       ? row.material_ids.filter((id): id is string => typeof id === 'string')
       : [],
+    narrationVoice: mapVoice(
+      (row as QueuedProductionRow & { narration_voice?: unknown }).narration_voice,
+    ),
     title: row.title,
     brief: row.brief,
     groupLabel: row.group_label,

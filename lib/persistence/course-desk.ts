@@ -127,6 +127,18 @@ ALTER TABLE course_desk_item
   ADD COLUMN IF NOT EXISTS production_brief_hash TEXT;
 `;
 
+/**
+ * B4：课程级音色。
+ *
+ * 讲解视频的旁白由 TTS 生成；一门课应该从头到尾一个声音。音色存在课程上
+ * （`{ providerId, voiceId, speed }`），排产时透传给生成 run；为空时用
+ * provider 自己的默认音色。
+ */
+const COURSE_DESK_VOICE_SCHEMA = `
+ALTER TABLE course_desk_course
+  ADD COLUMN IF NOT EXISTS narration_voice JSONB;
+`;
+
 export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
   store: 'course_desk',
   migrations: [
@@ -141,6 +153,12 @@ export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
       version: 3,
       name: 'production intent',
       up: COURSE_DESK_PRODUCTION_INTENT_SCHEMA,
+      transaction: true,
+    },
+    {
+      version: 4,
+      name: 'course voice',
+      up: COURSE_DESK_VOICE_SCHEMA,
       transaction: true,
     },
   ],
