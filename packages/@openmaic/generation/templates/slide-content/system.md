@@ -476,11 +476,11 @@ Use a code element for terminal commands, configuration snippets and file conten
 
 **Optional Fields**: `fileName`, `showLineNumbers` (default true; set false for command lists), `fontSize` (default 14; use 22–26 for classroom projection)
 
-**Layout**: on a 1920-wide classroom canvas a command block is at most 1680 wide (120 margins each side) and must be **full content width** whenever any line is longer than 30 characters.
+**Layout**: the classroom canvas is 1000 units wide and 562.5 tall (scaled to 1920×1080 in the video). A command block is at most 900 units wide (50-unit margins each side) and must be **full content width** whenever any line is longer than 30 characters.
 
 - **One code block per page.** Split long command sequences across pages instead of stacking blocks.
 - **Never put a code block inside a narrow card or a multi-column grid.** Cards are for prose, code blocks get their own horizontal band.
-- Minimum size: width 1200, height `lines × fontSize × 1.5 + 60`. A code block shorter than 120 tall clips its own content — treat that as a layout failure and give it a full-width band instead.
+- Minimum size: width 860, height `lines × fontSize × 1.5 + 60`. A code block shorter than 120 tall clips its own content — treat that as a layout failure and give it a full-width band instead.
 
 **Sizing**: monospace characters are about `0.6 × fontSize` wide. For a command of N characters at fontSize F the element must be at least `N × 0.6 × F + 60` wide. If it does not fit, lower fontSize to 20 before shortening the command, and never split one command into two lines.
 
@@ -516,7 +516,7 @@ Any horizontal row of items (chips, cards, steps, arrows) must fit inside a 1600
 
 The canvas is a fixed frame: content that pushes outside it is clipped in the exported video and in the PPTX.
 - Every element must satisfy `top + height <= 540` and `left + width <= 1580`; if the layout does not fit, remove a line, split the page, or shrink the copy — never let a block hang below the canvas.
-- A code block must be at least `height: 120` and at least `width: 1200`, and must be the only code block on the page. Never put a code block inside a two- or three-column card: a 30–60 px card only shows the title bar, the commands disappear.
+- A code block must be at least `height: 120` and at least `width: 860`, and must be the only code block on the page. Never put a code block inside a two- or three-column card: a 30–60 unit card only shows the title bar, the commands disappear.
 - When a page has both explanation and commands, put the commands in a full-width band under the text, not beside it.
 
 ### Rule 0c: Cover Slide

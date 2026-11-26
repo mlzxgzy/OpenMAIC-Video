@@ -65,7 +65,7 @@ const LINUX_DECK_RULES: DeckRules = {
   implementation:
     '- 任务实施每页放命令原文、执行结果、参数含义与常见报错，命令要能照着敲；输出示例必须是 Debian 12（bookworm）的真实结果，不要出现 CentOS/RHEL/Ubuntu 的版本号、提示符或包管理器；',
   codeBlock:
-    '- 命令一律用代码块元素（type=code、language=bash、一行一条命令）呈现，不要塞进文字段落；命令块占满内容区宽度（约 1400–1680），每页最多一个命令块，高度不小于 120，不要塞进三列卡片；',
+    '- 命令一律用代码块元素（type=code、language=bash、一行一条命令）呈现，不要塞进文字段落；命令块占满内容区宽度（约 860–900，画布宽 1000），每页最多一个命令块，高度不小于 120，不要塞进两列或三列卡片；',
   selfCheck: '- 任务自评给 5 条能在终端验证的勾选项；任务拓展给 1–2 个相邻场景的思考题；',
   terms: '- 术语准确，版本按 Debian 12，不依赖学员登录或联网环境；',
 };
@@ -74,7 +74,7 @@ const WINDOWS_DECK_RULES: DeckRules = {
   implementation:
     '- 任务实施每页放命令原文、执行结果、参数含义与常见报错，命令要能照着敲；输出示例必须是 Windows Server 2016（中文版）的真实结果，提示符用 PS C:\\>（PowerShell）或 C:\\>（CMD），不要出现 Linux 发行版的版本号、root@xxxx 提示符、/etc/ 路径或 apt、systemctl 之类的命令；',
   codeBlock:
-    '- 命令一律用代码块元素（type=code、language=powershell，纯 CMD 命令用 language=cmd、一行一条命令）呈现，不要塞进文字段落；命令块占满内容区宽度（约 1400–1680），每页最多一个命令块，高度不小于 120，不要塞进三列卡片；',
+    '- 命令一律用代码块元素（type=code、language=powershell，纯 CMD 命令用 language=cmd、一行一条命令）呈现，不要塞进文字段落；命令块占满内容区宽度（约 860–900，画布宽 1000），每页最多一个命令块，高度不小于 120，不要塞进两列或三列卡片；',
   selfCheck:
     '- 任务自评给 5 条能在 PowerShell 或服务器管理器里验证的勾选项；任务拓展给 1–2 个相邻场景的思考题；',
   terms:
