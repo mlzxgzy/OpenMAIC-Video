@@ -50,7 +50,7 @@ import { voiceBindingKey } from '@/lib/audio/unavailable-voice-bindings';
 import type { ResolvedVoice } from '@/lib/audio/voice-resolver';
 
 import { splitLongSpeechActions } from '@/lib/audio/tts-utils';
-import { stripOpeningGreeting } from '@/lib/server/generation/run/speech-style';
+import { coverOpeningLine, stripOpeningGreeting } from '@/lib/server/generation/run/speech-style';
 import { validateAppScene } from '@/lib/document-store/validators';
 import { sceneCarriesMediaReference } from '@/lib/media/generated-media-references';
 import { buildVideoManifestFromOutlines } from '@/lib/media/video-manifest';
@@ -1007,9 +1007,19 @@ async function executeClaimedRun(
     }
     scene.actions = splitLongSpeechActions(scene.actions || [], target.providerId);
     if (sceneIndex === 0) {
-      const firstSpeech = scene.actions.find((action) => action.type === 'speech');
+      // The cover is three lines of centred text; read in order they sound
+      // like a table of contents. Keep one natural opening sentence.
+      const speechIndexes = scene.actions
+        .map((action, index) => (action.type === 'speech' ? index : -1))
+        .filter((index) => index >= 0);
+      const coverLine = scene.type === 'slide' ? coverOpeningLine(scene.content.canvas) : null;
+      const firstIndex = speechIndexes[0];
+      const firstSpeech = firstIndex === undefined ? undefined : scene.actions[firstIndex];
       if (firstSpeech && firstSpeech.type === 'speech') {
-        firstSpeech.text = stripOpeningGreeting(firstSpeech.text);
+        firstSpeech.text = coverLine ?? stripOpeningGreeting(firstSpeech.text);
+        for (const index of speechIndexes.slice(1).reverse()) {
+          scene.actions.splice(index, 1);
+        }
       }
     }
     const speechActions = scene.actions.filter(

@@ -8,7 +8,7 @@ const base = {
 };
 
 describe('buildTaskDeckDesign', () => {
-  it('导览页 + 五段：导览、描述、分析、实施三页、自评、拓展', () => {
+  it('封面 + 任务五段：描述、分析、实施三页、自评、拓展', () => {
     const design = buildTaskDeckDesign({ ...base, brief: null });
     expect(design.estPages).toBe(design.pages.length);
     expect(design.pages.map((p) => p.order)).toEqual(
@@ -16,7 +16,6 @@ describe('buildTaskDeckDesign', () => {
     );
     expect(design.pages.map((p) => p.title)).toEqual([
       '封面',
-      '本节导览',
       '任务描述',
       '任务分析',
       '任务实施：准备环境',
@@ -27,9 +26,8 @@ describe('buildTaskDeckDesign', () => {
       '任务拓展',
     ]);
     expect(design.pages[0].mode).toBe('summary');
-    expect(design.pages[1].mode).toBe('explain');
-    expect(design.pages[2].mode).toBe('case');
-    expect(design.pages[3].mode).toBe('diagram');
+    expect(design.pages[1].mode).toBe('case');
+    expect(design.pages[2].mode).toBe('diagram');
     expect(design.pages.at(-2)?.mode).toBe('summary');
   });
 
@@ -48,8 +46,7 @@ describe('buildTaskDeckDesign', () => {
       'getfacl /srv/app',
     ].join('\n');
     const design = buildTaskDeckDesign({ ...base, brief });
-    const codeOf = (title: string) =>
-      design.pages.find((p) => p.title === title)?.code ?? '';
+    const codeOf = (title: string) => design.pages.find((p) => p.title === title)?.code ?? '';
     expect(codeOf('任务实施：准备环境')).toContain('apt install acl');
     expect(codeOf('任务实施：准备环境')).toContain('cat /etc/passwd');
     expect(codeOf('任务实施：核心操作（一）')).toContain('useradd -m alice');
@@ -67,7 +64,8 @@ describe('buildTaskDeckDesign', () => {
   });
 
   it('业务文字不会被当成命令', () => {
-    const brief = '本任务会创建账号并设置权限，完成后用 id 验证。\n任务描述：把用户加入 devops 组。';
+    const brief =
+      '本任务会创建账号并设置权限，完成后用 id 验证。\n任务描述：把用户加入 devops 组。';
     const design = buildTaskDeckDesign({ ...base, brief });
     for (const page of design.pages) expect(page.code).toBeUndefined();
   });

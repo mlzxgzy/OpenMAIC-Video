@@ -168,6 +168,7 @@ interface PendingProductionRow extends Record<string, unknown> {
   title: string;
   content_id: string | null;
   content_stage_id: string | null;
+  content_kind: string | null;
   production_run_id: string;
 }
 
@@ -822,7 +823,8 @@ async function reconcileProduction(
 ): Promise<CourseDeskRunInfoMap> {
   const pending = await queryable.query<PendingProductionRow>(
     `SELECT i.id, i.title, i.brief, i.content_id, i.production_run_id,
-            i.production_brief_hash, c.stage_id AS content_stage_id
+            i.production_brief_hash, c.stage_id AS content_stage_id,
+            c.kind AS content_kind
        FROM course_desk_item i
        LEFT JOIN course_desk_content c ON c.id = i.content_id
       WHERE i.owner_id = $1 AND i.production_run_id IS NOT NULL
@@ -848,8 +850,20 @@ async function reconcileProduction(
         );
         continue;
       }
-      // 重做会产出新的 stage；只有内容指针真的指向它时才写回（幂等）。
-      if (row.content_id === null || row.content_stage_id !== run.stageId) {
+      // 重做会产出新的 stage。条目已经挂了成片（kind='video'）时，成片是当前
+      // 交付物，内容指针不能动；只更新 stage_id，让「打开课件」指向最新的课件。
+      if (row.content_kind === 'video') {
+        await queryable.query(
+          `UPDATE course_desk_item
+              SET stage_id = $3,
+                  brief_hash = COALESCE($4, brief_hash),
+                  production_brief_hash = NULL,
+                  production_requested_at = NULL, last_error = NULL,
+                  updated_at = now()
+            WHERE id = $1 AND owner_id = $2`,
+          [row.id, ownerId, run.stageId, row.production_brief_hash ?? null],
+        );
+      } else if (row.content_id === null || row.content_stage_id !== run.stageId) {
         const contentId = await upsertStageContent(
           queryable,
           ownerId,

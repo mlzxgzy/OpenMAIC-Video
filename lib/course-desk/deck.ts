@@ -21,13 +21,16 @@ export const TASK_DECK_SECTIONS = [
 ] as const;
 
 /** brief 里哪些行看起来是命令。 */
-const COMMAND_START = /^(?:sudo\s+)?(?:apt|dpkg|useradd|groupadd|usermod|userdel|groupdel|gpasswd|passwd|chage|chpasswd|setfacl|getfacl|chattr|lsattr|visudo|faillock|pam_tally2|id|whoami|stat|ls|cat|chmod|chown|umask|install|mkdir|touch|echo|grep|awk|sed|systemctl|journalctl|cp|mv|ln|tar|find|openssl|ss|ping|dig|ip|hostnamectl|timedatectl|locale)\b/;
+const COMMAND_START =
+  /^(?:sudo\s+)?(?:apt|dpkg|useradd|groupadd|usermod|userdel|groupdel|gpasswd|passwd|chage|chpasswd|setfacl|getfacl|chattr|lsattr|visudo|faillock|pam_tally2|id|whoami|stat|ls|cat|chmod|chown|umask|install|mkdir|touch|echo|grep|awk|sed|systemctl|journalctl|cp|mv|ln|tar|find|openssl|ss|ping|dig|ip|hostnamectl|timedatectl|locale)\b/;
 
 /** 装包、看版本、看当前状态这类「准备」命令。 */
-const SETUP_START = /^(?:sudo\s+)?(?:apt|dpkg|cat\s+\/etc\/(?:os-release|debian_version|passwd|group|shadow)|uname|whoami|hostnamectl)\b/;
+const SETUP_START =
+  /^(?:sudo\s+)?(?:apt|dpkg|cat\s+\/etc\/(?:os-release|debian_version|passwd|group|shadow)|uname|whoami|hostnamectl)\b/;
 
 /** 验证类命令：做完之后回来看结果。 */
-const VERIFY_START = /^(?:sudo\s+)?(?:id|stat|getfacl|lsattr|ls\s+-l|cat\s+\/etc\/(?:passwd|shadow|group|gshadow)|sudo\s+-l|faillock|passwd\s+-S|ss|systemctl\s+status)\b/;
+const VERIFY_START =
+  /^(?:sudo\s+)?(?:id|stat|getfacl|lsattr|ls\s+-l|cat\s+\/etc\/(?:passwd|shadow|group|gshadow)|sudo\s+-l|faillock|passwd\s+-S|ss|systemctl\s+status)\b/;
 
 export interface TaskDeckInput {
   courseTitle: string;
@@ -195,15 +198,7 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
     mode: 'summary',
     emphasis: ['课程名', '章名', '本节标题'],
   };
-  const overview: DeckDesignPage = {
-    order: 2,
-    title: '本节导览',
-    goal: `先让学员知道「${input.title}」属于哪门课、学完能做什么、接下来按什么顺序学，再进入任务。`,
-    coreInfo: `用「两行两列」交代四件事：左上「课程定位」（课程名）、右上「章节位置」（第几章）、第二行通栏「学习目标」（学完能做到什么）与「学习顺序」（一句话说明按什么顺序学）。不要画横向步骤条或一排小方块，容易超出画布。`,
-    mode: 'explain',
-    emphasis: ['本节在课程中的位置', '学完能做到什么', '学习顺序'],
-  };
-  const renumbered = pages.map((item, index) => ({ ...item, order: index + 3 }));
-  const withCover = [cover, overview, ...renumbered];
+  const renumbered = pages.map((item, index) => ({ ...item, order: index + 2 }));
+  const withCover = [cover, ...renumbered];
   return { estPages: withCover.length, pages: withCover };
 }
