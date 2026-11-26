@@ -11,45 +11,24 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const S = join(ROOT, 'docs/gs2026/samples');
-const V = join(ROOT, '.course-media/course-WPWyAH5eDjP_/videos');
-const OUT = join(ROOT, 'docs/gs2026/deliver');
 
-const chapters = {
-  2: {
-    id: 'LINUX-M2-CH02',
-    title: '第2章 用户、权限与文件访问控制',
-    videos: [
-      ['2.1 用户与组管理.mp4', 'LINUX-M2-CH02-VIDEO-2.1-用户与组管理.mp4'],
-      ['2.2 文件权限、ACL 与特殊权限.mp4', 'LINUX-M2-CH02-VIDEO-2.2-文件权限、ACL 与特殊权限.mp4'],
-      ['2.3 sudo 细粒度授权与 PAM AppArmor.mp4', 'LINUX-M2-CH02-VIDEO-2.3-sudo与PAM-AppArmor.mp4'],
-      ['2.4-用户权限与sudo实操.mp4', 'LINUX-M2-CH02-LAB-2.4-用户权限与sudo实操.mp4'],
-    ],
-    docs: [
-      ['2-用户权限与文件访问控制-培训手册.docx', '01-教学资源包/手册/LINUX-M2-CH02-MANUAL-V1.0.docx'],
-      ['2-用户权限与文件访问控制-培训手册.pdf', '01-教学资源包/手册/LINUX-M2-CH02-MANUAL-V1.0.pdf'],
-      ['2-用户权限与文件访问控制-实训任务书.docx', '02-实训资源包/任务书/LINUX-M2-CH02-TASKBOOK-V1.0.docx'],
-      ['2-用户权限与文件访问控制-实训任务书.pdf', '02-实训资源包/任务书/LINUX-M2-CH02-TASKBOOK-V1.0.pdf'],
-      ['2-用户权限与文件访问控制-试题册.docx', '02-实训资源包/试题册/LINUX-M2-CH02-EXAM-V1.0.docx'],
-      ['2-用户权限与文件访问控制-试题册.pdf', '02-实训资源包/试题册/LINUX-M2-CH02-EXAM-V1.0.pdf'],
-      ['2-用户权限与文件访问控制-题库.xlsx', '02-实训资源包/题库/LINUX-M2-CH02-QUIZ-V1.0.xlsx'],
-      ['2-用户权限与文件访问控制-评分细则.xlsx', '02-实训资源包/评分细则/LINUX-M2-CH02-SCORING-V1.0.xlsx'],
-    ],
-    env: [
-      ['env/gs2026-linux-lab-V1.0.tar.gz', '03-在线实验环境/LINUX-M2-CH02-LAB-ENV-V1.0.tar.gz'],
-      ['env/gs2026-linux-lab-V1.0.tar.gz.sha256', '03-在线实验环境/LINUX-M2-CH02-LAB-ENV-V1.0.tar.gz.sha256'],
-    ],
-    envDocs: [
-      ['scripts/gs2026/env/deploy.md', '03-在线实验环境/deploy.md'],
-      ['scripts/gs2026/env/network.md', '03-在线实验环境/network.md'],
-      ['scripts/gs2026/env/reset.sh', '03-在线实验环境/reset.sh'],
-    ],
-  },
-};
+const registry = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'chapters.json'), 'utf8'));
+const chapters = registry.chapters;
+const chaptersDir = join(ROOT, 'docs/gs2026/deliver');
+
+if (process.argv.includes('--list')) {
+  for (const [no, spec] of Object.entries(chapters)) console.log(`${no}\t${spec.id}\t${spec.title}\t${spec.docs.length} docs, ${spec.videos.length} videos`);
+  process.exit(0);
+}
 
 const chapter = Number(process.argv[2] ?? 2);
-const spec = chapters[chapter];
-if (!spec) { console.error(`unknown chapter ${chapter}`); process.exit(1); }
-const packDir = join(OUT, `GS2026-${spec.id}-V1.0`);
+const spec = chapters[String(chapter)];
+if (!spec) {
+  console.error(`unknown chapter ${chapter}; registered: ${Object.keys(chapters).join(', ')} (see scripts/gs2026/pack/chapters.json)`);
+  process.exit(1);
+}
+const V = join(ROOT, '.course-media', spec.courseId ?? 'course-WPWyAH5eDjP_', 'videos');
+const packDir = join(chaptersDir, `GS2026-${spec.id}-V1.0`);
 rmSync(packDir, { recursive: true, force: true });
 mkdirSync(packDir, { recursive: true });
 

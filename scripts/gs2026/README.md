@@ -157,3 +157,25 @@ node scripts/gs2026/factory/scaffold.mjs --spec scripts/gs2026/chapters/linux-m2
 7. `pack/manifest.mjs` 刷新交付清单与 SHA-256。
 
 Windows / Cisco / 华为模块复用同一模板，只需新增 `chapters/<module>.json`。
+
+## 十一、单章交付包与覆盖检查
+
+单章的可交付实物（视频 + DOCX/PDF + XLSX + 环境包 + 清单/校验）由登记表驱动：
+
+```bash
+node scripts/gs2026/pack/sample-pack.mjs --list      # 看已登记的章
+node scripts/gs2026/pack/sample-pack.mjs 2           # 生成第 2 章交付包目录
+(cd docs/gs2026/deliver && zip -qr9 GS2026-LINUX-M2-CH02-V1.0.zip GS2026-LINUX-M2-CH02-V1.0)
+```
+
+换章只改 `scripts/gs2026/pack/chapters.json` 里的条目（章 id、标题、视频/文档/环境映射），packer 不写死章号。
+包结构固定为 `00-清单与校验 / 01-教学资源包 / 02-实训资源包 / 03-在线实验环境`，`sha256sum -c 00-清单与校验/SHA256SUMS` 自校验。
+
+覆盖检查（只读，不触发生成）：
+
+```bash
+node scripts/gs2026/factory/check-chapter.mjs          # Markdown 表
+node scripts/gs2026/factory/check-chapter.mjs --json   # 机读
+```
+
+输出每章的「条目 / 操作片 / 手册 / 任务书 / 试题册 / 题库 / 评分 / 交付包」齐备情况；环境列是六章共用的 Linux 实验镜像。
