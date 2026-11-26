@@ -6,10 +6,21 @@
 //     --spec scripts/gs2026/terminal-video/chapter2-lab.json \
 //     --out docs/gs2026/samples/2.4-lab.mp4
 //
-// 流程：docker exec 逐条执行命令 → Playwright 截终端画面 → 百炼 TTS 旁白 →
+// 两种执行模式：
+//   docker（默认）：docker exec 进 gs2026-lab 容器
+//   ssh：--host root@192.168.90.45 直接 ssh 到实机执行（15048 Linux 实验机）
+//
+// 流程：逐条执行命令（docker exec 或 ssh）→ Playwright 截终端画面 → 百炼 TTS 旁白 →
 //       ffmpeg 每步合成 → concat 成片。
 //
-// 约定：spec.steps[].cmd 是真实命令；narration 是旁白。容器默认 gs2026-lab（Debian 12）。
+// 用法（ssh 模式）：
+//   node scripts/gs2026/terminal-video/render.mjs \
+//     --spec scripts/gs2026/terminal-video/chapter1-lab.json \
+//     --host root@192.168.90.45 --label root@debian13 --badge 'Debian 13 · 真实命令回放' \
+//     --out docs/gs2026/samples/M2-1-lab-ssh.mp4
+//
+// 约定：spec.steps[].cmd 是真实命令；narration 是旁白；spec.prepare 可选（录制前准备，
+//       如安装本章所需软件包）；spec.reset 是录制前清理，均允许失败。
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -21,9 +32,22 @@ const WORK = resolve(ROOT, '.tmp/gs2026-terminal');
 
 function parseArgs(argv) {
   const out = {};
-  for (let i = 0; i < argv.length; i += 2) {
-    const key = argv[i].replace(/^--/, '');
-    out[key] = argv[i + 1];
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (!token.startsWith('--')) continue;
+    const eq = token.indexOf('=');
+    if (eq > 0) {
+      out[token.slice(2, eq)] = token.slice(eq + 1);
+      continue;
+    }
+    const key = token.slice(2);
+    const next = argv[i + 1];
+    if (next === undefined || next.startsWith('--')) {
+      out[key] = true;
+      continue;
+    }
+    out[key] = next;
+    i++;
   }
   return out;
 }
@@ -48,6 +72,56 @@ function sh(cmd, args, opts = {}) {
   });
 }
 
+function quotePosix(value) {
+  return `'${String(value).replaceAll("'", "'\\''")}'`;
+}
+
+/** 远端执行的包裹：LANG 固定、cd 到工作目录、stderr 合并进 stdout，与 docker 模式一致。 */
+function wrapCommand(cmd, cwd) {
+  const dir = cwd && String(cwd).trim() ? String(cwd).trim() : null;
+  const cd = dir ? `cd ${quotePosix(dir)} 2>/dev/null || { echo "[无法进入目录 ${dir}]"; exit 90; }; ` : '';
+  return `export LANG=C.UTF-8 LC_ALL=C.UTF-8; ${cd}{ ${cmd} ; } 2>&1`;
+}
+
+function runDocker(container, cmd, cwd) {
+  return sh('docker', ['exec', '-w', cwd ?? '/root', container, 'bash', '-lc', wrapCommand(cmd, null)]);
+}
+
+function runSsh(host, cmd, cwd, timeoutMs) {
+  const sshArgs = [
+    '-o',
+    'BatchMode=yes',
+    '-o',
+    'ConnectTimeout=10',
+    '-o',
+    'LogLevel=ERROR',
+    host,
+    'bash',
+    '-lc',
+    quotePosix(wrapCommand(cmd, cwd)),
+  ];
+  try {
+    return { output: sh('ssh', sshArgs, { timeout: timeoutMs, stdio: ['ignore', 'pipe', 'pipe'] }), ok: true };
+  } catch (error) {
+    const stdout = error.stdout ? String(error.stdout) : '';
+    const stderr = error.stderr ? String(error.stderr) : '';
+    const merged = `${stdout}${stderr}`;
+    if (error.code === 'ETIMEDOUT' || error.signal) {
+      return {
+        output: `${merged}\n[超时：${Math.round(timeoutMs / 1000)} 秒未完成，已中止]`,
+        ok: false,
+      };
+    }
+    if (error.status === 255) {
+      return {
+        output: `${merged}\n[ssh 执行失败：无法连接 ${host}（BatchMode 下需免密密钥）或远端 ssh 返回 255]`,
+        ok: false,
+      };
+    }
+    return { output: merged || `[命令失败：exit ${error.status ?? '?'}]`, ok: false };
+  }
+}
+
 function escapeHtml(text) {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
@@ -59,12 +133,12 @@ function trimOutput(text) {
   return [...lines.slice(0, 14), '…', ...lines.slice(-4)];
 }
 
-function frameHtml({ title, chapter, step, total, command, output, cwd, note }) {
+function frameHtml({ title, chapter, step, total, command, output, cwd, note, label, badge }) {
   const cmdLine = escapeHtml(command).replace(/\n/g, '<br/>');
   const out = trimOutput(output)
     .map((line) => {
       const safe = escapeHtml(line);
-      if (/^[^\s@]+@[^\s@]+:.*\$/.test(line) || line.startsWith('root@debian'))
+      if (/^[^\s@]+@[^\s@]+:.*[#$]/.test(line) || line.startsWith('root@'))
         return `<div class="line prompt">${safe}</div>`;
       return `<div class="line">${safe || '&nbsp;'}</div>`;
     })
@@ -121,11 +195,11 @@ function frameHtml({ title, chapter, step, total, command, output, cwd, note }) 
   <div class="win">
     <div class="bar">
       <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-      <span>root@debian12 — ${escapeHtml(cwd)}</span>
+      <span>${escapeHtml(label)} — ${escapeHtml(cwd)}</span>
       <span class="spacer"></span><span>bash · 1920×1080 · 录制中</span>
     </div>
     <div class="term">
-      <div class="cmdwrap"><span class="cmdline">root@debian12:${escapeHtml(cwd)}#</span> <span class="cmd">${cmdLine}</span></div>
+      <div class="cmdwrap"><span class="cmdline">${escapeHtml(label)}:${escapeHtml(cwd)}#</span> <span class="cmd">${cmdLine}</span></div>
       <div class="out">${out}</div>
       ${note ? `<div class="note">${escapeHtml(note)}</div>` : ''}
     </div>
@@ -133,7 +207,7 @@ function frameHtml({ title, chapter, step, total, command, output, cwd, note }) 
   <div class="foot">
     <div>${escapeHtml(title)}</div>
     <div>步骤 ${step} / ${total}</div>
-    <div class="badge">Debian 12 · 真实命令回放</div>
+    <div class="badge">${escapeHtml(badge)}</div>
   </div>
 </body></html>`;
 }
@@ -181,21 +255,40 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const specPath = resolve(ROOT, args.spec ?? 'scripts/gs2026/terminal-video/chapter2-lab.json');
   const outPath = resolve(ROOT, args.out ?? 'docs/gs2026/samples/2.4-lab.mp4');
+  const host = typeof args.host === 'string' ? args.host : typeof args.ssh === 'string' ? args.ssh : null;
+  const timeoutMs = Math.max(5, Number(args.timeout ?? 180)) * 1000;
   const container = process.env.TERM_CONTAINER ?? 'gs2026-lab';
+  const label = typeof args.label === 'string' ? args.label : 'root@debian12';
+  const badge = typeof args.badge === 'string' ? args.badge : 'Debian 12 · 真实命令回放';
   const env = readEnvLocal();
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
+  const mode = host ? `ssh ${host}` : `docker exec ${container}`;
+  process.stdout.write(`[mode] ${mode}（单条超时 ${timeoutMs / 1000}s）\n`);
+
+  const run = (cmd, cwd) => {
+    if (host) return runSsh(host, cmd, cwd, timeoutMs);
+    try {
+      return { output: runDocker(container, cmd, cwd), ok: true };
+    } catch (error) {
+      const merged = `${error.stdout ?? ''}${error.stderr ?? ''}`;
+      return { output: merged || String(error.message), ok: false };
+    }
+  };
 
   rmSync(WORK, { recursive: true, force: true });
   mkdirSync(WORK, { recursive: true });
   mkdirSync(dirname(outPath), { recursive: true });
 
+  if (Array.isArray(spec.prepare)) {
+    for (const cmd of spec.prepare) {
+      const result = run(cmd, '/root');
+      process.stdout.write(`[prepare] ${cmd.split('\n')[0].slice(0, 70)} → ${result.ok ? 'ok' : '失败（忽略）'}\n`);
+    }
+  }
+
   if (Array.isArray(spec.reset)) {
     for (const cmd of spec.reset) {
-      try {
-        sh('docker', ['exec', '-w', '/root', container, 'bash', '-lc', cmd], { stdio: 'ignore' });
-      } catch {
-        /* reset 命令允许失败：首次运行时对象本就不存在 */
-      }
+      run(cmd, '/root');
     }
     process.stdout.write(`[reset] ${spec.reset.length} 条清理命令\n`);
   }
@@ -205,22 +298,12 @@ async function main() {
   for (let i = 0; i < spec.steps.length; i++) {
     const step = spec.steps[i];
     const cmd = step.cmd.trim();
-    let output = '';
-    try {
-      output = sh('docker', [
-        'exec',
-        '-w',
-        step.cwd ?? '/root',
-        container,
-        'bash',
-        '-lc',
-        `export LANG=C.UTF-8 LC_ALL=C.UTF-8; { ${cmd} ; } 2>&1`,
-      ]);
-    } catch (error) {
-      output = `${error.stdout ?? ''}${error.stderr ?? ''}` || String(error.message);
-    }
+    const result = run(cmd, step.cwd ?? '/root');
+    const output = result.output;
     steps.push({ ...step, output });
-    process.stdout.write(`[run ${i + 1}/${spec.steps.length}] ${cmd.split('\n')[0]}\n`);
+    process.stdout.write(
+      `[run ${i + 1}/${spec.steps.length}]${result.ok ? '' : ' (非零退出)'} ${cmd.split('\n')[0]}\n`,
+    );
   }
 
   // 2) 截图 + TTS
@@ -242,6 +325,8 @@ async function main() {
       output: step.output,
       cwd: step.cwd ?? '/root',
       note: step.note,
+      label,
+      badge,
     });
     const framePath = resolve(WORK, `frame-${String(i + 1).padStart(2, '0')}.png`);
     await page.setContent(html, { waitUntil: 'load' });
@@ -280,6 +365,9 @@ async function main() {
     const segPath = resolve(WORK, `seg-${String(i + 1).padStart(2, '0')}.mp4`);
     const ffArgs = ['-y', '-loop', '1', '-framerate', '30', '-i', seg.framePath];
     if (seg.audioPath) ffArgs.push('-i', seg.audioPath);
+    // 无旁白时补一条静音音轨；输入必须写在输出参数之前
+    else ffArgs.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
+    if (seg.audioPath) ffArgs.push('-af', 'apad');
     ffArgs.push(
       '-t',
       seg.duration.toFixed(2),
@@ -302,8 +390,6 @@ async function main() {
       '-ac',
       '2',
     );
-    if (seg.audioPath) ffArgs.push('-af', 'apad', '-shortest');
-    else ffArgs.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
     ffArgs.push(segPath);
     sh('ffmpeg', ffArgs, { stdio: 'ignore' });
     lines.push(`file '${segPath}'`);
