@@ -1,0 +1,59 @@
+{
+  "title": "5.x DNS 与邮件",
+  "chapter": "第5章 DNS 与邮件服务",
+  "steps": [
+    {
+      "cmd": "named -v; systemctl start named >/dev/null 2>&1; systemctl is-active named || true",
+      "cwd": "/root",
+      "narration": "确认 bind9 版本与运行状态；Debian 12 自带 bind 9.18。"
+    },
+    {
+      "cmd": "printf '$TTL 600\\n@ IN SOA ns1.example.lab. root.example.lab. (2026112601 3600 600 86400 600)\\n IN NS ns1.example.lab.\\nns1 IN A 127.0.0.1\\nwww IN A 10.0.0.10\\n' > /etc/bind/db.example.lab; named-checkzone example.lab /etc/bind/db.example.lab",
+      "cwd": "/root",
+      "narration": "写正向区域文件，注意 SOA 的序列号与括号换行；named-checkzone 先做语法校验。"
+    },
+    {
+      "cmd": "printf 'zone \"example.lab\" { type master; file \"/etc/bind/db.example.lab\"; };\\n' > /etc/bind/named.conf.local; named-checkconf && systemctl restart named",
+      "cwd": "/root",
+      "narration": "把区域登记到 named.conf.local，named-checkconf 通过后重启服务。"
+    },
+    {
+      "cmd": "dig @127.0.0.1 www.example.lab +short; dig @127.0.0.1 example.lab NS +short",
+      "cwd": "/root",
+      "narration": "用 dig 直接向本机查询 A 记录与 NS 记录，验证解析生效。"
+    },
+    {
+      "cmd": "printf '$TTL 600\\n@ IN SOA ns1.example.lab. root.example.lab. (2026112602 3600 600 86400 600)\\n IN NS ns1.example.lab.\\n10 IN PTR www.example.lab.\\n' > /etc/bind/db.10.0.0; printf 'zone \"0.0.10.in-addr.arpa\" { type master; file \"/etc/bind/db.10.0.0\"; };\\n' >> /etc/bind/named.conf.local; named-checkconf && systemctl restart named; dig -x 10.0.0.10 @127.0.0.1 +short",
+      "cwd": "/root",
+      "narration": "配置反向区域并验证 PTR：正向和反向都要能查，才算 DNS 配完整。"
+    },
+    {
+      "cmd": "rndc status | head -5",
+      "cwd": "/root",
+      "narration": "rndc 是 bind 的管理通道，这里确认服务状态与版本。"
+    },
+    {
+      "cmd": "systemctl is-active postfix; postconf -n | head -8",
+      "cwd": "/root",
+      "narration": "邮件先看 Postfix：postconf -n 只打印非默认配置，便于核对基线。"
+    },
+    {
+      "cmd": "systemctl is-active dovecot; doveadm service status 2>/dev/null | head -5",
+      "cwd": "/root",
+      "narration": "Dovecot 提供 IMAP/POP3，doveadm 用来看服务与连接状态。"
+    },
+    {
+      "cmd": "ss -lntp | grep -E ':53|:25|:587|:993' ",
+      "cwd": "/root",
+      "narration": "用 ss 看关键端口监听：53 DNS、25/587 SMTP、993 IMAPS。"
+    },
+    {
+      "cmd": "journalctl -u named -u postfix -n 6 --no-pager",
+      "cwd": "/root",
+      "narration": "最后按服务看日志，确认没有启动错误。"
+    }
+  ],
+  "reset": [
+    "rm -f /etc/bind/db.example.lab /etc/bind/db.10.0.0 /etc/bind/named.conf.local; systemctl restart named 2>/dev/null || true"
+  ]
+}

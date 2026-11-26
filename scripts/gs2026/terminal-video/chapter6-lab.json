@@ -1,0 +1,59 @@
+{
+  "title": "6.x 防火墙与 Shell 自动化",
+  "chapter": "第6章 防火墙安全与 Shell 自动化",
+  "steps": [
+    {
+      "cmd": "nft list ruleset; nft add table inet filter; nft add chain inet filter input '{ type filter hook input priority 0; policy accept; }'",
+      "cwd": "/root",
+      "narration": "从空规则集开始：建表 inet filter，再建 input 链。先 accept 策略，避免把自己锁在外面。"
+    },
+    {
+      "cmd": "nft add rule inet filter input ct state established,related accept; nft add rule inet filter input tcp dport 22 accept; nft add rule inet filter input tcp dport 8080 accept; nft list chain inet filter input",
+      "cwd": "/root",
+      "narration": "先放行已建立连接、SSH 和 8080，再追加默认拒绝。顺序在 nftables 里很重要。"
+    },
+    {
+      "cmd": "nft add set inet filter bad_hosts '{ type ipv4_addr; flags timeout; }'; nft add element inet filter bad_hosts { 203.0.113.10 timeout 1h }; nft list set inet filter bad_hosts",
+      "cwd": "/root",
+      "narration": "集合可以把一批地址装进一条规则，timeout 适合临时封禁。"
+    },
+    {
+      "cmd": "nft add rule inet filter input ip saddr @bad_hosts drop; nft -a list chain inet filter input | tail -3",
+      "cwd": "/root",
+      "narration": "把集合接进规则：来自集合内地址的流量直接丢弃。"
+    },
+    {
+      "cmd": "nft list ruleset > /etc/nftables.conf; systemctl enable --now nftables; systemctl is-active nftables",
+      "cwd": "/root",
+      "narration": "规则要持久化到 /etc/nftables.conf，否则重启就丢；nftables.service 负责开机加载。"
+    },
+    {
+      "cmd": "printf '#!/bin/bash\\nset -euo pipefail\\nfor svc in nginx mariadb; do systemctl is-active \"$svc\" >/dev/null && echo \"$svc ok\" || echo \"$svc down\"; done\\n' > /usr/local/bin/health.sh; chmod +x /usr/local/bin/health.sh; /usr/local/bin/health.sh",
+      "cwd": "/root",
+      "narration": "Shell 基础：set -euo pipefail 加循环，写一个服务巡检脚本并直接执行。"
+    },
+    {
+      "cmd": "bash -n /usr/local/bin/health.sh && echo syntax-ok; systemctl is-active nginx",
+      "cwd": "/root",
+      "narration": "用 bash -n 做语法检查，比直接运行更安全。"
+    },
+    {
+      "cmd": "printf '#!/bin/bash\\nset -euo pipefail\\nLIMIT=80\\ndf -h | awk -v l=\"$LIMIT\" '\\''NR>1 && $5+0>l {print $6, $5}'\\'' || true\\n' > /usr/local/bin/disk.sh; bash /usr/local/bin/disk.sh; echo done",
+      "cwd": "/root",
+      "narration": "把磁盘告警写成脚本：awk 提取使用率超过 80% 的挂载点。"
+    },
+    {
+      "cmd": "printf '0 2 * * * root /usr/local/bin/health.sh >> /var/log/health.log 2>&1\\n' > /etc/cron.d/health; cat /etc/cron.d/health",
+      "cwd": "/root",
+      "narration": "最后把巡检接进 cron，每天凌晨 2 点执行并留下日志。"
+    },
+    {
+      "cmd": "tail -3 /var/log/health.log 2>/dev/null || echo 日志将在次日生成",
+      "cwd": "/root",
+      "narration": "说明第一次执行后的日志位置，验收时看这一行。"
+    }
+  ],
+  "reset": [
+    "nft delete table inet filter 2>/dev/null; systemctl disable --now nftables 2>/dev/null; rm -f /etc/nftables.conf /usr/local/bin/health.sh /usr/local/bin/disk.sh /etc/cron.d/health"
+  ]
+}

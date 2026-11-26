@@ -1,0 +1,59 @@
+{
+  "title": "4.x 应用服务部署",
+  "chapter": "第4章 常见应用服务",
+  "steps": [
+    {
+      "cmd": "nginx -v; systemctl is-active nginx",
+      "cwd": "/root",
+      "narration": "确认 nginx 已安装并在运行，版本信息会输出到 stderr。"
+    },
+    {
+      "cmd": "printf 'server {\\n listen 8080;\\n root /var/www/html;\\n index index.html;\\n}\\n' > /etc/nginx/conf.d/lab.conf; nginx -t; systemctl reload nginx",
+      "cwd": "/root",
+      "narration": "新增一个 8080 端口的虚拟主机，先 nginx -t 校验配置，再平滑 reload。"
+    },
+    {
+      "cmd": "curl -sI http://127.0.0.1:8080 | head -3",
+      "cwd": "/root",
+      "narration": "用 curl 验证新虚拟主机返回 200 和正确的 Server 头。"
+    },
+    {
+      "cmd": "openssl req -x509 -nodes -days 365 -subj '/CN=lab.local' -newkey rsa:2048 -keyout /etc/ssl/private/lab.key -out /etc/ssl/certs/lab.crt >/dev/null 2>&1; ls -l /etc/ssl/certs/lab.crt",
+      "cwd": "/root",
+      "narration": "生成自签名证书，为 HTTPS 与 FTPS 共用。"
+    },
+    {
+      "cmd": "systemctl start vsftpd; systemctl is-active vsftpd; grep -E '^(listen|anonymous_enable|local_enable|chroot_local_user)' /etc/vsftpd.conf",
+      "cwd": "/root",
+      "narration": "启动 vsftpd 并检查关键配置项：是否启用本地用户、是否 chroot。"
+    },
+    {
+      "cmd": "systemctl start smbd; testparm -s 2>/dev/null | head -12",
+      "cwd": "/root",
+      "narration": "Samba 启动后用 testparm 打印生效配置，比读 smb.conf 更可信。"
+    },
+    {
+      "cmd": "mariadb -e \"CREATE DATABASE IF NOT EXISTS app; CREATE USER IF NOT EXISTS 'app'@'localhost' IDENTIFIED BY 'App#2026'; GRANT SELECT ON app.* TO 'app'@'localhost'; SHOW GRANTS FOR 'app'@'localhost';\"",
+      "cwd": "/root",
+      "narration": "MariaDB：建库、建用户、只授 SELECT，用 SHOW GRANTS 验证最小权限。"
+    },
+    {
+      "cmd": "mysqldump --single-transaction app > /root/app.sql; ls -l /root/app.sql",
+      "cwd": "/root",
+      "narration": "用 mysqldump 做逻辑备份，--single-transaction 保证 InnoDB 一致性。"
+    },
+    {
+      "cmd": "systemctl status nginx mariadb --no-pager | grep -E 'Active|●' | head -6",
+      "cwd": "/root",
+      "narration": "最后确认两个核心服务的运行状态，作为本章验收。"
+    },
+    {
+      "cmd": "awk '{print $1}' /var/log/nginx/access.log 2>/dev/null | sort | uniq -c | sort -rn | head -3",
+      "cwd": "/root",
+      "narration": "顺手做一次日志分析：访问量最高的客户端地址。"
+    }
+  ],
+  "reset": [
+    "rm -f /etc/nginx/conf.d/lab.conf /root/app.sql; systemctl reload nginx; mariadb -e 'DROP DATABASE IF EXISTS app; DROP USER IF EXISTS \\'app\\'@\\'localhost\\';' 2>/dev/null || true"
+  ]
+}

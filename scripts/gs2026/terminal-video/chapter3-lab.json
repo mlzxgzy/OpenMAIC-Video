@@ -1,0 +1,59 @@
+{
+  "title": "3.x systemd 与日志实操",
+  "chapter": "第3章 系统运行管理与日志",
+  "steps": [
+    {
+      "cmd": "systemctl is-system-running; systemctl list-units --type=service --state=running --no-pager | head -6",
+      "cwd": "/root",
+      "narration": "先看 systemd 是否处于 running，再列出正在运行的服务。"
+    },
+    {
+      "cmd": "printf '#!/bin/bash\\necho \"check $(date +%%F_%%T)\"\\n' > /usr/local/bin/check.sh; chmod +x /usr/local/bin/check.sh",
+      "cwd": "/root",
+      "narration": "写一个最小巡检脚本，作为后面自定义服务的执行体。"
+    },
+    {
+      "cmd": "printf '[Unit]\\nDescription=Lab check\\n[Service]\\nType=oneshot\\nExecStart=/usr/local/bin/check.sh\\n[Install]\\nWantedBy=multi-user.target\\n' > /etc/systemd/system/check.service; systemd-analyze verify /etc/systemd/system/check.service",
+      "cwd": "/root",
+      "narration": "写一个 oneshot 类型的 unit 文件，先让 systemd-analyze verify 做语法校验。"
+    },
+    {
+      "cmd": "systemctl daemon-reload; systemctl enable --now check.service; systemctl status check.service --no-pager | head -8",
+      "cwd": "/root",
+      "narration": "daemon-reload 重新读盘，enable --now 一步完成开机自启和立即启动，再用 status 看结果。"
+    },
+    {
+      "cmd": "journalctl -u check.service --no-pager -n 6",
+      "cwd": "/root",
+      "narration": "unit 的标准输出会进 journal，用 journalctl -u 按服务过滤。"
+    },
+    {
+      "cmd": "apt-cache policy nginx | head -5; apt-mark showhold",
+      "cwd": "/root",
+      "narration": "包管理：看候选版本与已 hold 的包。hold 用来锁定关键版本。"
+    },
+    {
+      "cmd": "cat /etc/logrotate.d/nginx; logrotate -d /etc/logrotate.conf 2>&1 | tail -6",
+      "cwd": "/root",
+      "narration": "日志轮转：看 nginx 的轮转规则，再用 -d 做一次演练，不真正切割。"
+    },
+    {
+      "cmd": "printf '*/5 * * * * root /usr/local/bin/check.sh\\n' > /etc/cron.d/lab-check; cat /etc/cron.d/lab-check",
+      "cwd": "/root",
+      "narration": "cron 的 /etc/cron.d 写法比 crontab -e 更适合交付，格式是 分 时 日 月 周 用户 命令。"
+    },
+    {
+      "cmd": "systemctl list-timers --all --no-pager | head -6",
+      "cwd": "/root",
+      "narration": "对照 systemd timer：list-timers 能看到下次触发时间，是 cron 的现代替代。"
+    },
+    {
+      "cmd": "journalctl --disk-usage; echo '---'; systemd-analyze blame | head -5",
+      "cwd": "/root",
+      "narration": "最后看日志占用的磁盘和开机耗时排行，这两项直接影响交付验收。"
+    }
+  ],
+  "reset": [
+    "systemctl disable --now check.service 2>/dev/null; rm -f /etc/systemd/system/check.service /usr/local/bin/check.sh /etc/cron.d/lab-check; systemctl daemon-reload"
+  ]
+}
