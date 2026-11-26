@@ -12,6 +12,7 @@ import {
   Clapperboard,
   ExternalLink,
   FilePlus2,
+  FileText,
   FileUp,
   Film,
   ListChecks,
@@ -74,6 +75,7 @@ import {
   type OwnerMaterialView,
 } from './client';
 import { ImportItemsDialog } from './import-items-dialog';
+import { DocumentsDialog } from './documents-dialog';
 import { VoiceDialog, voiceLabel } from './voice-dialog';
 import { RegisterVideoDialog, type RegisterVideoResult } from './register-video-dialog';
 
@@ -819,6 +821,7 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
   const [voiceOpen, setVoiceOpen] = useState(false);
+  const [documentsOpen, setDocumentsOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
   const [videoItemId, setVideoItemId] = useState<string | null>(null);
   const [playing, setPlaying] = useState<CourseDeskItemView | null>(null);
@@ -1215,6 +1218,15 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
               <Mic className="size-4" />
               音色 · {voiceLabel(course.narrationVoice)}
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setDocumentsOpen(true)}
+              title="培训手册、任务书、试题册、题库与评分细则"
+            >
+              <FileText className="size-4" />
+              文档
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setMaterialsOpen(true)}>
               <Paperclip className="size-4" />
               素材{course.materialIds.length > 0 ? `（${course.materialIds.length}）` : ''}
@@ -1391,7 +1403,12 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
                         <Pencil className="size-3.5" />
                       </Button>
                       {item.stageId ? (
-                        <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 gap-1 px-2 text-xs"
+                          asChild
+                        >
                           <a href={`/classroom/${item.stageId}`} target="_blank" rel="noreferrer">
                             <ExternalLink className="size-3.5" />
                             课件
@@ -1476,6 +1493,7 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
         onOpenChange={setMaterialsOpen}
         onSaved={load}
       />
+      <DocumentsDialog courseId={courseId} open={documentsOpen} onOpenChange={setDocumentsOpen} />
       <VoiceDialog
         courseId={courseId}
         current={course.narrationVoice}

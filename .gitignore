@@ -128,3 +128,4 @@ eval/orchestration/results-child-failure/
 /.course-media/
 # 本地验收脚本与截图
 /.tmp/
+/.course-docs/

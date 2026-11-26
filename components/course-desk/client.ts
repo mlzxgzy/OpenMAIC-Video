@@ -116,6 +116,18 @@ export function courseVideoUrl(courseId: string, fileName: string): string {
   return `/api/courses/${encodeURIComponent(courseId)}/videos/${encodeURIComponent(fileName)}`;
 }
 
+/** 课程交付文档（DOCX / PDF / XLSX / ZIP）。 */
+export interface CourseDocumentFile {
+  fileName: string;
+  sizeBytes: number;
+  updatedAt: string;
+}
+
+/** 文档的打开/下载地址：PDF 直接预览，其余按附件下载。 */
+export function courseDocumentUrl(courseId: string, fileName: string): string {
+  return `/api/courses/${encodeURIComponent(courseId)}/documents/${encodeURIComponent(fileName)}`;
+}
+
 /** 内容库里可被排进课程的 stage（`GET /api/stages` 的行）。 */
 export interface LibraryStage {
   id: string;
@@ -313,6 +325,57 @@ export const courseDeskApi = {
       { method: 'PATCH', body: JSON.stringify(body) },
     );
     return data.job;
+  },
+
+  async listCourseDocuments(id: string): Promise<CourseDocumentFile[]> {
+    const data = await requestJson<{ documents: CourseDocumentFile[] }>(
+      `/api/courses/${encodeURIComponent(id)}/documents`,
+    );
+    return data.documents;
+  },
+
+  /** 上传一份文档（裸二进制流）。同名文件直接覆盖，便于重新生成后回传。 */
+  async uploadCourseDocument(
+    id: string,
+    file: File,
+    onProgress?: (percent: number) => void,
+  ): Promise<CourseDocumentFile> {
+    const params = new URLSearchParams({ fileName: file.name });
+    const url = `/api/courses/${encodeURIComponent(id)}/documents?${params.toString()}`;
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.setRequestHeader('content-type', file.type || 'application/octet-stream');
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress?.(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onerror = () => reject(new CourseDeskRequestError('上传失败：网络中断', 0));
+      xhr.onload = () => {
+        let payload: {
+          document?: CourseDocumentFile;
+          error?: { code?: string; message?: string };
+        } = {};
+        try {
+          payload = JSON.parse(xhr.responseText) as typeof payload;
+        } catch {
+          // 非 JSON 错误页，按状态码兜底。
+        }
+        if (xhr.status < 200 || xhr.status >= 300 || !payload.document) {
+          reject(
+            new CourseDeskRequestError(
+              payload?.error?.message ?? `上传失败：HTTP ${xhr.status}`,
+              xhr.status,
+              payload?.error?.code,
+            ),
+          );
+          return;
+        }
+        resolve(payload.document);
+      };
+      xhr.send(file);
+    });
   },
 
   async listLibraryStages(): Promise<LibraryStage[]> {
