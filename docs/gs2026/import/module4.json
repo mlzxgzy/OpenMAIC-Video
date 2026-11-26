@@ -1,0 +1,169 @@
+{
+ "version": 1,
+ "course": {
+  "title": "模块4 网络排错（VRP 平台）",
+  "goal": "面向华为 VRP 平台的实训课程，基于 GNS3 2.2 + VRP 镜像：VRP 基础、交换、OSPF/BGP、MPLS VPN、高可靠性、网络自动化与网络排错。学完能独立完成跨域网络的配置与故障定位。"
+ },
+ "items": [
+  {
+   "chapter": "第1章 VRP 基础与 GNS3 环境",
+   "title": "1.1 GNS3 2.2 + 华为 VRP 镜像 环境搭建与基础 IP 网络",
+   "brief": "内容要点：GNS3 2.2 + 华为 VRP 镜像 安装、现役型号（AR6120/S5735）、cloud 与虚拟网卡、基础 IP 与抓包。制作说明：GNS3 升级到 Pro 版、设备型号改现役；99 三条理论（互联网概念/网络组件/LAN-WAN-Internet）并入本节。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第1章 VRP 基础与 GNS3 环境",
+   "title": "1.2 VRP 基础配置与配置文件管理",
+   "brief": "内容要点：视图体系、帮助与补全、sysname/时钟、Console 与 SSH 登录、save/备份/恢复。制作说明：A4 实验2-1 扩写；补配置文件 FTP/TFTP 备份与恢复（A4 未覆盖）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第2章 交换技术",
+   "title": "2.1 VLAN：Access/Trunk/Hybrid",
+   "brief": "内容要点：vlan batch、端口类型、Hybrid 端口（华为特色）、GVRP 一句带过。制作说明：A4 实验1-2 扩写；补 Hybrid 实验（A4 仅文字提及）；GVRP 删为一句（D4-02）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第2章 交换技术",
+   "title": "2.3 STP/RSTP/MSTP 与环路防护",
+   "brief": "内容要点：根桥、端口角色与状态、RSTP 快速收敛、MSTP 多实例、边缘端口/BPDU 保护/根保护。制作说明：A4 实验3-1 与 3-2 合并；补 MSTP 与防护（A4 未覆盖），补收敛时间测量。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第3章 路由基础与高级路由（OSPF/BGP）",
+   "title": "3.1 静态路由、缺省路由与浮动静态",
+   "brief": "内容要点：ip route-static、优先级、递归查询、路由策略过滤入门。制作说明：A4 实验4-1 扩写；补浮动静态与路由递归（A4 未覆盖）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第3章 路由基础与高级路由（OSPF/BGP）",
+   "title": "3.2 OSPF 单区域与 DR/BDR",
+   "brief": "内容要点：ospf/router-id/area、邻居状态、DR 选举、开销、display ospf peer、hello/dead 调整。制作说明：A4 实验4-4；补 display ospf peer 观察与 hello/dead 调整。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第3章 路由基础与高级路由（OSPF/BGP）",
+   "title": "3.3 OSPF 多区域、汇总与区域类型",
+   "brief": "内容要点：ABR/ASBR、LSA 类型、Stub/NSSA、虚连接、路由汇总、OSPF 认证。制作说明：★A4 仅单区域（G4-05）：新出 1 条×22 分钟，配多区域拓扑工程。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第3章 路由基础与高级路由（OSPF/BGP）",
+   "title": "3.4 路由重分发与 route-policy",
+   "brief": "内容要点：重分发引入、route-policy 匹配、filter-policy、路由控制案例。制作说明：新增（A4 中 route-policy 0 命中）：1 条×20 分钟，讲清「引入-过滤-验证」三段。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第3章 路由基础与高级路由（OSPF/BGP）",
+   "title": "3.5 BGP 邻居、AS 与路由通告",
+   "brief": "内容要点：BGP 基础概念、IBGP/EBGP、network/import-route、邻居状态、验证。制作说明：★BGP 在 A4 中 0 命中：新出 1 条×22 分钟，GNS3 下建 3 台 AS 拓扑。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第4章 MPLS VPN（新增）",
+   "title": "4.1 MPLS 基础与 LDP 标签分发",
+   "brief": "内容要点：标签栈、LER/LSR/LSP、FEC、LDP 会话与标签绑定、display mpls lsp。制作说明：★MPLS 关键词 0 命中（G4-02）：新出，先讲标签转发原理再上 GNS3 验证 LDP（2 条×20 分钟）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第4章 MPLS VPN（新增）",
+   "title": "4.2 VRF、RD/RT 与 MP-BGP",
+   "brief": "内容要点：VPN 实例、接口绑定、RD/RT 设计、MP-BGP VPNv4 路由传递。制作说明：新出 1 条×22 分钟；须先验证 GNS3 2.2 + 华为 VRP 镜像 对 MPLS VPN 的支持度（风险点，见 §6.4）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第4章 MPLS VPN（新增）",
+   "title": "4.3 BGP/MPLS IP VPN 端到端配置",
+   "brief": "内容要点：PE-CE（静态/OSPF）、跨域方案概览、端到端连通与验证。制作说明：新出 1 条×25 分钟；配 1 个完整 .gns3project 工程（3 PE + 2 CE）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第5章 高可靠性（新增）",
+   "title": "5.1 VRRP 主备、负载分担与上行跟踪",
+   "brief": "内容要点：VRRP 组、优先级与抢占、track 上行接口、多组负载分担。制作说明：★VRRP 0 命中（G4-03）：新出 1 条×20 分钟，含主备切换实测。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第5章 高可靠性（新增）",
+   "title": "5.2 BFD 会话与协议联动",
+   "brief": "内容要点：BFD 报文与检测时间、静态 BFD、与 VRRP/OSPF/静态路由联动。制作说明：新出 1 条×20 分钟；BFD 与 OSPF 联动为世赛高频考点。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第6章 网络安全与网络自动化（新增）",
+   "title": "6.1 基本/高级 ACL 与流量过滤",
+   "brief": "内容要点：acl 2000/3000、rule、traffic-filter、时间范围、基于用户的 ACL 概念。制作说明：A4 实验3-1 扩写；补 ACL 与 NAT/策略路由的组合场景。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第6章 网络安全与网络自动化（新增）",
+   "title": "6.2 NAT 与本地 AAA/RADIUS",
+   "brief": "内容要点：NAT Server/Easy IP、NAT ALG、aaa/local-user、RADIUS 对接、SSH 密钥认证。制作说明：A4 实验3-2 与 3-3 合并；补 RADIUS 与 SSH 密钥（A4 未覆盖）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第6章 网络安全与网络自动化（新增）",
+   "title": "6.3 Python 自动化：netmiko/paramiko 批量配置",
+   "brief": "内容要点：Python 基础、SSH 库、批量下发与采集、配置备份与 diff、异常处理。制作说明：★Python/NETCONF 0 命中（G4-04）：新出，以「10 台设备批量改 SNMP/备份配置」为案例（2 条×20 分钟）。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第7章 网络排错",
+   "title": "7.1 华为排错命令体系与分层方法",
+   "brief": "内容要点：display 族、debugging、tracert、ping -a、日志与告警、故障记录表。制作说明：★A4 无排错专题（G4-06）：新出 1 条×18 分钟，与模块3 8.1 共用方法论、分厂商实现。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第7章 网络排错",
+   "title": "7.2 交换与路由典型故障场景库",
+   "brief": "内容要点：VLAN 不通、STP 环路、Eth-Trunk 不 up、OSPF 邻居不建立、路由缺失（10 场景）。制作说明：新出 1 条×22 分钟，配 5 个预置故障 .gns3project 工程。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  },
+  {
+   "chapter": "第7章 网络排错",
+   "title": "7.3 综合故障定位与修复演练",
+   "brief": "内容要点：端到端 10 故障点演练、时间控制、修复验证与排错报告。制作说明：新出 2 条×22 分钟（方法讲解 + 全流程演示），与综合项目 P4 共用拓扑。",
+   "kind": "explain",
+   "videoIndex": 1,
+   "videoTotal": 1
+  }
+ ]
+}
