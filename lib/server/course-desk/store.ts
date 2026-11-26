@@ -1282,12 +1282,36 @@ export async function getCourseExport(
   return row ? mapExportJob(row) : null;
 }
 
+/**
+ * 回收浏览器断线留下的僵尸任务：渲染/打包中的任务超过 15 分钟没有任何进度更新，
+ * 说明认领它的标签页已经不在了。标记失败后，队列里的下一条才能被认领。
+ */
+export async function reclaimStaleExports(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<number> {
+  const result = await tx.query<{ id: string }>(
+    `UPDATE course_desk_export_job
+        SET status = 'failed',
+            error = '导出中断（浏览器标签页已关闭），已自动回收',
+            updated_at = now()
+      WHERE owner_id = $1 AND course_id = $2
+        AND status IN ('building', 'uploading', 'rendering')
+        AND updated_at < now() - interval '15 minutes'
+      RETURNING id`,
+    [ownerId, courseId],
+  );
+  return result.rows.length;
+}
+
 /** 认领本课程最早的一条排队任务（`SKIP LOCKED` 防两个标签页抢同一条）。 */
 export async function claimCourseExport(
   tx: Queryable,
   ownerId: string,
   courseId: string,
 ): Promise<CourseDeskExportJobRecord | null> {
+  await reclaimStaleExports(tx, ownerId, courseId);
   const result = await tx.query<ExportJobRow>(
     `UPDATE course_desk_export_job
         SET status = 'building', attempts = attempts + 1, progress = 0.05, updated_at = now()
@@ -1401,7 +1425,8 @@ interface ChapterDocRow extends Record<string, unknown> {
   updated_at: Date | string;
 }
 
-const CHAPTER_DOC_COLUMNS = 'id, course_id, chapter_key, group_label, markdown, created_at, updated_at';
+const CHAPTER_DOC_COLUMNS =
+  'id, course_id, chapter_key, group_label, markdown, created_at, updated_at';
 
 function mapChapterDoc(row: ChapterDocRow): CourseDeskChapterDocRecord {
   return {
