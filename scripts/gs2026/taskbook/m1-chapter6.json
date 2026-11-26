@@ -1,0 +1,261 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第6章 PowerShell 自动化运维",
+  "code": "GS-2026-WIN-M1-C6-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块一 Windows Server 系统管理",
+  "chapter": "第6章 PowerShell 自动化运维"
+ },
+ "background": "作为企业IT运维工程师，你接手了包含域控DC01和成员服务器SRV01的Windows Server 2016环境。当前面临服务状态监控缺失、远程批量配置效率低下及合规性漂移风险。你需要利用PowerShell编写自动化脚本实现本地服务巡检与报告生成，配置WinRM以支持跨主机远程执行，建立基于DSC的最小化配置基线以确保持续合规，并通过计划任务实现无人值守运维，最终交付一套可复用、可审计的自动化运维方案。",
+ "objectives": [
+  "掌握PowerShell对象管道机制，能使用Where-Object筛选并格式化输出服务状态",
+  "熟练运用变量、数组、哈希表及流程控制语句编写结构化巡检脚本",
+  "理解函数封装与参数校验，能编写具备错误处理（try-catch）的可复用函数",
+  "配置WinRM信任关系，能通过Invoke-Command在远程主机执行脚本块",
+  "部署并应用最小化DSC配置，验证节点状态符合预期且无漂移",
+  "创建计划任务调用PowerShell脚本，实现定时自动巡检与日志留痕"
+ ],
+ "environment": {
+  "image": "gs2026-winsrv2016（Windows Server 2016 实机，图形界面）",
+  "host": "在 Windows Server 2016 实机桌面操作（服务器管理器 / PowerShell），实验前后用 init 快照复位",
+  "network": "实验网 192.168.10.0/24，域 gs2026.local，主机 DC01（域控）、SRV01（成员服务器）、CL01（客户端）",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "Administrator",
+    "password": "实机口令",
+    "role": "本地管理员"
+   }
+  ],
+  "notes": [
+   "所有PowerShell命令需在管理员权限下运行，否则可能因权限不足导致WinRM或DSC配置失败。",
+   "实验涉及远程连接，请确保防火墙已放行WinRM端口（5985/5986）或临时关闭防火墙进行测试。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "PowerShell基础与服务巡检脚本编写",
+   "brief": "在DC01上编写一个PowerShell脚本，获取当前系统中所有正在运行的服务，按名称排序，并将结果导出为CSV文件。要求使用对象管道而非文本流处理，体现对Cmdlet和格式化的理解。",
+   "designMinutes": 15,
+   "deliverable": "service_report.csv 文件及脚本截图",
+   "steps": [
+    {
+     "text": "打开PowerShell ISE或管理员PowerShell窗口",
+     "command": "powershell_ise.exe"
+    },
+    {
+     "text": "获取运行中的服务并筛选特定属性",
+     "command": "$services = Get-Service | Where-Object {$_.Status -eq 'Running'} | Select-Object Name, DisplayName, Status"
+    },
+    {
+     "text": "将结果导出为CSV文件到C:\\Temp目录",
+     "command": "New-Item -Path C:\\Temp -ItemType Directory -Force; $services | Export-Csv -Path C:\\Temp\\service_report.csv -NoTypeInformation -Encoding UTF8"
+    },
+    {
+     "text": "验证CSV内容是否包含预期数据",
+     "command": "Get-Content C:\\Temp\\service_report.csv -Head 5"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "高级脚本逻辑与函数封装",
+   "brief": "重构任务一的脚本，将其封装为一个名为Get-ServerHealthReport的函数。函数需接受一个参数指定输出路径，内部包含try-catch错误处理，若目标路径不存在则自动创建，若写入失败则记录错误信息。",
+   "designMinutes": 20,
+   "deliverable": "health_report.ps1 脚本文件",
+   "steps": [
+    {
+     "text": "定义函数结构及参数",
+     "command": "function Get-ServerHealthReport { param([string]$OutputPath) ... }"
+    },
+    {
+     "text": "在函数体内添加路径检查与创建逻辑",
+     "command": "if (-not (Test-Path $OutputPath)) { New-Item -Path $OutputPath -ItemType Directory -Force }"
+    },
+    {
+     "text": "实现核心业务逻辑并包裹在try块中",
+     "command": "try { Get-Service | Where-Object {$_.Status -eq 'Running'} | Export-Csv -Path \"$OutputPath\\report.csv\" -NoTypeInformation } catch { Write-Error \"导出失败: $_\" }"
+    },
+    {
+     "text": "保存脚本并测试调用",
+     "command": ". .\\health_report.ps1; Get-ServerHealthReport -OutputPath C:\\Temp\\Test"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "WinRM配置与远程会话建立",
+   "brief": "在DC01上启用WinRM服务，配置本地计算机信任SRV01，并从DC01发起对SRV01的远程连接，获取SRV01上的磁盘空间信息。此任务重点在于理解远程执行的前提条件与安全配置。",
+   "designMinutes": 15,
+   "deliverable": "远程执行成功的屏幕截图",
+   "steps": [
+    {
+     "text": "在DC01上启用WinRM并跳过网络配置文件检查",
+     "command": "Enable-PSRemoting -SkipNetworkProfileCheck -Force"
+    },
+    {
+     "text": "添加SRV01到受信任主机列表",
+     "command": "Set-Item WSMan:\\localhost\\Client\\TrustedHosts -Value \"SRV01\" -Concatenate -Force"
+    },
+    {
+     "text": "测试WSMan连通性",
+     "command": "Test-WSMan -ComputerName SRV01"
+    },
+    {
+     "text": "远程执行命令获取磁盘信息",
+     "command": "Invoke-Command -ComputerName SRV01 -ScriptBlock { Get-Volume | Select-Object DriveLetter, SizeRemaining }"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "批量远程管理与PSSession优化",
+   "brief": "创建一个持久化的PSSession连接到SRV01，在该会话中执行多个命令（如查看进程、重启某个非关键服务），最后清理会话。对比Invoke-Command一次性执行与PSSession交互式执行的差异。",
+   "designMinutes": 15,
+   "deliverable": "PSSession操作记录",
+   "steps": [
+    {
+     "text": "创建新的PSSession",
+     "command": "$session = New-PSSession -ComputerName SRV01"
+    },
+    {
+     "text": "在会话中执行第一个命令",
+     "command": "Invoke-Command -Session $session -ScriptBlock { Get-Process | Sort-Object CPU -Descending | Select-Object -First 3 }"
+    },
+    {
+     "text": "在会话中执行第二个命令",
+     "command": "Invoke-Command -Session $session -ScriptBlock { Restart-Service Spooler -PassThru }"
+    },
+    {
+     "text": "移除会话释放资源",
+     "command": "Remove-PSSession $session"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "DSC最小化配置部署",
+   "brief": "编写一个简单的DSC配置，确保SRV01上存在名为'Data'的文件夹且其权限正确。编译MOF文件，推送到SRV01并应用配置。随后手动删除该文件夹，再次应用配置以验证DSC的纠偏能力。",
+   "designMinutes": 25,
+   "deliverable": "DSC配置脚本及纠偏验证截图",
+   "steps": [
+    {
+     "text": "编写DSC配置脚本",
+     "command": "Configuration EnsureFolder { Node SRV01 { File DataFolder { DestinationPath = 'C:\\Data'; Ensure = 'Present'; Type = 'Directory' } } }"
+    },
+    {
+     "text": "编译生成MOF文件",
+     "command": "EnsureFolder -OutputPath C:\\DSCConfig"
+    },
+    {
+     "text": "推送并应用配置到SRV01",
+     "command": "Start-DscConfiguration -Path C:\\DSCConfig -Wait -Verbose"
+    },
+    {
+     "text": "模拟漂移：删除文件夹后重新检查状态",
+     "command": "Remove-Item C:\\Data -Recurse -Force; Test-DscConfiguration -ComputerName SRV01"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：自动化巡检与计划任务",
+   "brief": "结合前述知识，编写一个综合巡检脚本，收集CPU、内存、磁盘及服务状态，生成HTML报告。配置Windows计划任务，每天凌晨2点自动运行该脚本并将结果保存到共享目录。验证计划任务触发成功。",
+   "designMinutes": 30,
+   "deliverable": "综合巡检脚本、计划任务配置截图、生成的HTML报告",
+   "steps": [
+    {
+     "text": "编写综合巡检脚本collect_info.ps1",
+     "command": "Get-Counter '\\Processor(_Total)\\% Processor Time', '\\Memory\\Available MBytes' | ConvertTo-Html > C:\\Reports\\daily.html"
+    },
+    {
+     "text": "创建计划任务动作",
+     "command": "$action = New-ScheduledTaskAction -Execute 'PowerShell.exe' -Argument '-File C:\\Scripts\\collect_info.ps1'"
+    },
+    {
+     "text": "创建计划任务触发器",
+     "command": "$trigger = New-ScheduledTaskTrigger -Daily -At 2am"
+    },
+    {
+     "text": "注册计划任务",
+     "command": "Register-ScheduledTask -TaskName 'DailyHealthCheck' -Action $action -Trigger $trigger -User 'SYSTEM' -RunLevel Highest"
+    },
+    {
+     "text": "立即运行任务以验证功能",
+     "command": "Start-ScheduledTask -TaskName 'DailyHealthCheck'"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "检查服务报告CSV是否存在且非空",
+   "command": "Test-Path C:\\Temp\\service_report.csv",
+   "expected": "True"
+  },
+  {
+   "no": 2,
+   "check": "检查自定义函数是否加载成功",
+   "command": "Get-Command Get-ServerHealthReport",
+   "expected": "返回函数定义信息"
+  },
+  {
+   "no": 3,
+   "check": "检查WinRM服务状态",
+   "command": "Get-Service WinRM | Select-Object Status",
+   "expected": "Running"
+  },
+  {
+   "no": 4,
+   "check": "检查受信任主机列表是否包含SRV01",
+   "command": "Get-Item WSMan:\\localhost\\Client\\TrustedHosts",
+   "expected": "Value中包含SRV01"
+  },
+  {
+   "no": 5,
+   "check": "检查远程磁盘信息获取是否成功",
+   "command": "(Invoke-Command -ComputerName SRV01 -ScriptBlock { Get-Volume }).Count",
+   "expected": "大于0"
+  },
+  {
+   "no": 6,
+   "check": "检查DSC配置文件夹是否存在",
+   "command": "Test-Path C:\\Data",
+   "expected": "True"
+  },
+  {
+   "no": 7,
+   "check": "检查计划任务是否注册",
+   "command": "Get-ScheduledTask -TaskName 'DailyHealthCheck'",
+   "expected": "返回任务对象"
+  },
+  {
+   "no": 8,
+   "check": "检查HTML报告是否生成",
+   "command": "Test-Path C:\\Reports\\daily.html",
+   "expected": "True"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据各任务交付物及验证命令结果打分，代码规范与注释计入安全与规范性。"
+ },
+ "submit": [
+  "service_report.csv 文件副本",
+  "health_report.ps1 脚本源代码",
+  "WinRM配置及远程执行成功的截图",
+  "DSC配置脚本及Test-DscConfiguration结果截图",
+  "综合巡检脚本 collect_info.ps1",
+  "计划任务 DailyHealthCheck 的配置详情截图"
+ ]
+}

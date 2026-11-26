@@ -1,0 +1,249 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第4章 组策略与集中管理",
+  "code": "GS-2026-WIN-M1-C4-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块一 Windows Server 系统管理",
+  "chapter": "第4章 组策略与集中管理"
+ },
+ "background": "作为企业IT运维工程师，你接手了gs2026.local域环境。当前域控DC01运行Windows Server 2016，需对教学部OU下的成员服务器SRV01及客户端CL01实施统一的安全基线管控。你需要创建并链接GPO以强制密码复杂度、禁用USB存储设备、映射共享驱动器，并通过软件分发策略安装指定MSI应用。所有配置必须遵循LSDOU处理顺序原则，确保策略正确继承且无冲突，最终通过gpresult验证生效状态，完成从策略制定到审计的全流程闭环。",
+ "objectives": [
+  "能使用PowerShell或GUI在AD中创建GPO并链接至特定OU",
+  "理解并验证LSDOU（本地-站点-域-OU）策略处理顺序及继承规则",
+  "配置安全设置中的密码策略与账户锁定阈值",
+  "利用组策略首选项（GPP）实现驱动器映射与注册表项下发",
+  "通过软件安装策略将MSI包部署至目标计算机",
+  "使用gpresult和RSOP工具进行策略应用结果的取证与分析"
+ ],
+ "environment": {
+  "image": "gs2026-winsrv2016（Windows Server 2016 实机，图形界面）",
+  "host": "在 Windows Server 2016 实机桌面操作（服务器管理器 / PowerShell），实验前后用 init 快照复位",
+  "network": "实验网 192.168.10.0/24，域 gs2026.local，主机 DC01（域控）、SRV01（成员服务器）、CL01（客户端）",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "Administrator",
+    "password": "实机口令",
+    "role": "本地管理员"
+   }
+  ],
+  "notes": [
+   "确保DC01上的Group Policy Management控制台已安装",
+   "测试客户端CL01必须已加入域且能正常通信",
+   "执行gpupdate时需注意刷新间隔，避免频繁请求导致延迟"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "GPO创建与链接基础",
+   "brief": "在DC01上创建一个名为“基线-密码策略”的新GPO，并将其链接到“OU=教学部,DC=gs2026,DC=local”。验证该GPO是否出现在OU的链接列表中，并检查其默认状态为启用。",
+   "designMinutes": 15,
+   "deliverable": "GPMC截图显示GPO已链接至教学部OU",
+   "steps": [
+    {
+     "text": "打开组策略管理控制台，右键点击域gs2026.local选择“在这个域中创建GPO并在此处链接”",
+     "command": "New-GPO -Name \"基线-密码策略\""
+    },
+    {
+     "text": "将新创建的GPO链接到指定的组织单位",
+     "command": "New-GPLink -Name \"基线-密码策略\" -Target \"OU=教学部,DC=gs2026,DC=local\""
+    },
+    {
+     "text": "查看链接状态确认成功",
+     "command": "Get-GPLink -Name \"基线-密码策略\" -Target \"OU=教学部,DC=gs2026,DC=local\""
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "安全基线配置：密码策略",
+   "brief": "编辑“基线-密码策略”GPO，在计算机配置中启用“密码必须符合复杂性要求”，设置最短密码长度为8位，最长使用期限为30天。保存后在客户端强制更新策略并验证。",
+   "designMinutes": 20,
+   "deliverable": "gpresult报告片段显示密码策略已应用",
+   "steps": [
+    {
+     "text": "进入GPO编辑器，导航至计算机配置->策略->Windows设置->安全设置->账户策略->密码策略",
+     "command": "Edit-GPO -Name \"基线-密码策略\""
+    },
+    {
+     "text": "启用“密码必须符合复杂性要求”并设置为“已启用”",
+     "command": ""
+    },
+    {
+     "text": "设置“最小密码长度”为8，“最大密码使用期限”为30天",
+     "command": ""
+    },
+    {
+     "text": "在客户端CL01执行策略刷新并检查结果",
+     "command": "gpupdate /force; gpresult /r | findstr \"密码\""
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "组策略首选项：驱动器映射",
+   "brief": "创建一个新的GPO“用户偏好-驱动器映射”，链接至教学部OU。在用户配置中使用组策略首选项映射网络驱动器Z:指向\\\\SRV01\\ShareData。确保仅针对域用户生效。",
+   "designMinutes": 20,
+   "deliverable": "客户端登录后的“此电脑”截图显示Z盘存在",
+   "steps": [
+    {
+     "text": "创建并链接新GPO",
+     "command": "New-GPO -Name \"用户偏好-驱动器映射\"; New-GPLink -Name \"用户偏好-驱动器映射\" -Target \"OU=教学部,DC=gs2026,DC=local\""
+    },
+    {
+     "text": "编辑GPO，导航至用户配置->首选项->Windows设置->驱动器映射",
+     "command": "Edit-GPO -Name \"用户偏好-驱动器映射\""
+    },
+    {
+     "text": "新建映射驱动器，位置填\\\\SRV01\\ShareData，驱动器号选Z:",
+     "command": ""
+    },
+    {
+     "text": "注销并重新登录客户端验证",
+     "command": "net use Z: \\\\SRV01\\ShareData"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "注册表项下发与安全加固",
+   "brief": "在“基线-密码策略”GPO中，通过组策略首选项向HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System添加注册表值DisableLockWorkstation=0（允许锁屏）。同时禁用Guest账户。",
+   "designMinutes": 15,
+   "deliverable": "regedit导出截图及lusrmgr.msc截图",
+   "steps": [
+    {
+     "text": "编辑GPO，导航至计算机配置->首选项->Windows设置->注册表",
+     "command": "Edit-GPO -Name \"基线-密码策略\""
+    },
+    {
+     "text": "新建注册表项，路径HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System，名称DisableLockWorkstation，类型DWORD，数值0",
+     "command": "Set-GPRegistryValue -Name \"基线-密码策略\" -Key \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\" -ValueName \"DisableLockWorkstation\" -Type DWord -Value 0"
+    },
+    {
+     "text": "在本地用户和组中禁用Guest账户",
+     "command": "Disable-LocalUser -Name \"Guest\""
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "软件分发：MSI安装",
+   "brief": "准备一个标准的MSI安装包（如Notepad++或自定义测试包），放置在共享目录\\\\DC01\\Software。在GPO中配置软件安装策略，将其分配给计算机，确保重启后自动安装。",
+   "designMinutes": 25,
+   "deliverable": "控制面板程序列表截图显示软件已安装",
+   "steps": [
+    {
+     "text": "创建共享文件夹并赋予读取权限",
+     "command": "New-SmbShare -Name \"Software\" -Path \"C:\\Software\" -ReadAccess \"Domain Users\""
+    },
+    {
+     "text": "编辑GPO，导航至计算机配置->策略->软件设置->软件安装",
+     "command": "Edit-GPO -Name \"基线-密码策略\""
+    },
+    {
+     "text": "新建软件包，浏览至\\\\DC01\\Software\\app.msi，选择“已分配”",
+     "command": ""
+    },
+    {
+     "text": "重启客户端触发安装",
+     "command": "shutdown /r /t 0"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：策略审计与故障排查",
+   "brief": "模拟场景：某台客户端未应用预期策略。使用gpresult生成HTML报告，分析LSDOU处理顺序，检查是否有“阻止继承”或“强制”标志干扰。修正错误后重新验证。",
+   "designMinutes": 25,
+   "deliverable": "gpresult HTML报告文件及问题分析文档",
+   "steps": [
+    {
+     "text": "在问题客户端生成详细策略报告",
+     "command": "gpresult /h C:\\temp\\report.html /f"
+    },
+    {
+     "text": "打开报告，检查“被拒绝的策略”部分，定位原因（如WMI筛选失败或链接被禁用）",
+     "command": ""
+    },
+    {
+     "text": "若发现继承被阻止，在GPMC中移除“阻止继承”标志",
+     "command": "Remove-GPInheritance -Target \"OU=教学部,DC=gs2026,DC=local\""
+    },
+    {
+     "text": "再次刷新策略并确认应用成功",
+     "command": "gpupdate /force; gpresult /scope computer /v"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "GPO是否存在于域中",
+   "command": "Get-GPO -Name \"基线-密码策略\"",
+   "expected": "返回GPO对象信息，State为Enabled"
+  },
+  {
+   "no": 2,
+   "check": "GPO是否链接到教学部OU",
+   "command": "Get-GPLink -Name \"基线-密码策略\" -Target \"OU=教学部,DC=gs2026,DC=local\"",
+   "expected": "返回链接对象，Enforced为False"
+  },
+  {
+   "no": 3,
+   "check": "密码策略是否生效",
+   "command": "secedit /export /cfg C:\\temp\\sec.cfg; type C:\\temp\\sec.cfg | findstr \"MinimumPasswordLength\"",
+   "expected": "输出包含 MinimumPasswordLength = 8"
+  },
+  {
+   "no": 4,
+   "check": "驱动器映射是否成功",
+   "command": "net use",
+   "expected": "列出Z:盘连接至\\\\SRV01\\ShareData"
+  },
+  {
+   "no": 5,
+   "check": "注册表项是否写入",
+   "command": "reg query \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\" /v DisableLockWorkstation",
+   "expected": "返回 DWORD 0x0"
+  },
+  {
+   "no": 6,
+   "check": "Guest账户状态",
+   "command": "Get-LocalUser -Name \"Guest\" | Select-Object Enabled",
+   "expected": "Enabled属性为False"
+  },
+  {
+   "no": 7,
+   "check": "软件是否安装",
+   "command": "Get-WmiObject Win32_Product | Where-Object {$_.Name -like \"*Notepad++*\"}",
+   "expected": "返回产品实例信息"
+  },
+  {
+   "no": 8,
+   "check": "策略应用结果汇总",
+   "command": "gpresult /r",
+   "expected": "Applied Group Policy Objects列表中包含“基线-密码策略”"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：每个任务按步骤扣分，关键命令缺失或参数错误扣5分；交付物不完整扣2分；策略未生效但配置正确扣功能分。"
+ },
+ "submit": [
+  "GPMC控制台截图（显示GPO链接结构）",
+  "gpresult /r 命令输出文本文件",
+  "客户端注册表导出文件(.reg)",
+  "软件安装成功截图",
+  "综合演练问题分析报告（PDF格式）"
+ ]
+}

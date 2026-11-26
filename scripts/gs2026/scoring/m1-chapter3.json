@@ -1,0 +1,274 @@
+{
+ "meta": {
+  "title": "评分细则：AD DS 域环境部署与管理",
+  "code": "GS-2026-WIN-M1-C3-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "AD DS 角色安装与域控提升",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务二",
+   "title": "OU 规划与委派控制",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "批量创建用户与组",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务四",
+   "title": "AGDLP 权限模型与文件共享",
+   "points": 20,
+   "minutes": 25
+  },
+  {
+   "no": "任务五",
+   "title": "域加入与信任关系维护",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "FSMO 角色检查与 AD 回收站启用",
+   "points": 15,
+   "minutes": 15
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "成功安装 AD DS 和 DNS 角色",
+   "check": "Get-WindowsFeature AD-Domain-Services,DNS",
+   "expected": "Installed: True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "域控提升成功，SYSVOL/NETLOGON 共享存在",
+   "check": "dir \\\\localhost\\SYSVOL",
+   "expected": "列出 domain 文件夹",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "DNS 正向查找区域自动创建",
+   "check": "Get-DnsServerZone",
+   "expected": "包含 gs2026.local",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-4",
+   "task": "任务一",
+   "point": "提供清晰的安装过程截图或日志",
+   "check": "人工审查",
+   "expected": "截图清晰，无报错",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "正确创建“教学部”和“行政部”OU",
+   "check": "Get-ADOrganizationalUnit",
+   "expected": "两个 OU 均存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "创建 TeachAdmins 安全组",
+   "check": "Get-ADGroup TeachAdmins",
+   "expected": "组存在且类型为 Security",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "委派权限生效，TeachAdmins 可重置密码",
+   "check": "GUI 验证或 ACL 检查",
+   "expected": "权限位正确",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "CSV 格式正确，字段映射无误",
+   "check": "Import-Csv",
+   "expected": "无解析错误",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "5 个用户成功创建于指定 OU",
+   "check": "Get-ADUser -SearchBase ...",
+   "expected": "Count = 5",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "UPN 后缀正确 (@gs2026.local)",
+   "check": "Get-ADUser ... | Select UserPrincipalName",
+   "expected": "格式符合规范",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "共享文件夹 ShareData 创建成功",
+   "check": "Get-SmbShare",
+   "expected": "路径正确",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "NTFS 权限仅授予 DL_ShareRW，移除 Everyone",
+   "check": "Get-Acl C:\\ShareData",
+   "expected": "ACL 列表中无 Everyone",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "全局组 G_Teachers 加入域本地组 DL_ShareRW",
+   "check": "Get-ADGroupMember DL_ShareRW",
+   "expected": "包含 G_Teachers",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-4",
+   "task": "任务四",
+   "point": "AGDLP 模型逻辑清晰，注释说明权限流向",
+   "check": "代码审查",
+   "expected": "有明确注释",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "SRV01 成功加入域",
+   "check": "Get-ADComputer SRV01",
+   "expected": "对象存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "CL01 加入域并移动到“行政部”OU",
+   "check": "Get-ADComputer CL01 | Select DistinguishedName",
+   "expected": "DN 包含 OU=行政部",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "安全通道测试通过",
+   "check": "Test-ComputerSecureChannel",
+   "expected": "返回 True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "FSMO 角色查询结果准确",
+   "check": "netdom query fsmo",
+   "expected": "输出完整",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "AD 回收站成功启用",
+   "check": "Get-ADOptionalFeature 'Recycle Bin Feature'",
+   "expected": "EnabledScopes 非空",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "删除用户后可通过回收站恢复",
+   "check": "Restore-ADObject",
+   "expected": "用户重新出现",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  }
+ ],
+ "notes": [
+  "所有 PowerShell 命令必须在管理员权限下执行，否则因权限不足扣分。",
+  "若域控提升过程中 DNS 未自动集成，需手动创建反向查找区域，否则扣除配置正确性分数。",
+  "AGDLP 模型中，严禁直接将用户添加到域本地组，必须通过全局组嵌套，违反此原则扣除安全规范性分数。",
+  "提交物中的截图必须包含完整的命令窗口或 MMC 界面，裁剪过多导致无法判断上下文视为无效证据。"
+ ]
+}

@@ -1,0 +1,314 @@
+{
+ "meta": {
+  "title": "评分细则：账户、权限与文件安全",
+  "code": "GS-2026-WIN-M1-C2-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "本地账户与组策略配置",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "NTFS权限与共享权限设计",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务三",
+   "title": "所有权管理与有效访问验证",
+   "points": 10,
+   "minutes": 15
+  },
+  {
+   "no": "任务四",
+   "title": "审核策略与事件日志取证",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "EFS加密与证书备份",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "系统备份与恢复演练",
+   "points": 20,
+   "minutes": 20
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "成功创建本地用户alice和bob，且属性完整",
+   "check": "Get-LocalUser",
+   "expected": "用户存在",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "正确创建本地组并将用户加入",
+   "check": "Get-LocalGroupMember",
+   "expected": "组成员关系正确",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "密码策略配置正确（复杂度、期限）",
+   "check": "secedit /export",
+   "expected": "参数值符合要求",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-4",
+   "task": "任务一",
+   "point": "账户锁定策略配置正确",
+   "check": "secedit /export",
+   "expected": "阈值和时间符合",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-5",
+   "task": "任务一",
+   "point": "RunAs切换用户成功且无报错",
+   "check": "手动测试",
+   "expected": "程序正常启动",
+   "points": 2,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "SMB共享创建成功，权限分配合理",
+   "check": "Get-SmbShare",
+   "expected": "共享存在且权限正确",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "NTFS权限继承已正确阻断",
+   "check": "icacls",
+   "expected": "无(I)标记",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "FinanceTeam对Private拥有完全控制权",
+   "check": "icacls",
+   "expected": "包含(F)权限",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-4",
+   "task": "任务二",
+   "point": "Bob对Private拥有显式拒绝写入权限",
+   "check": "icacls",
+   "expected": "包含(DENY)(W)",
+   "points": 3,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-5",
+   "task": "任务二",
+   "point": "Users组对Public拥有读取执行权限",
+   "check": "icacls",
+   "expected": "包含(RX)",
+   "points": 2,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "成功获取文件所有权",
+   "check": "takeown /a",
+   "expected": "所有者变更为Admin",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "有效访问检查结果与分析一致",
+   "check": "GUI验证",
+   "expected": "结论正确",
+   "points": 3,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "权限调整后文件可正常访问",
+   "check": "open file",
+   "expected": "无访问拒绝错误",
+   "points": 3,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "审核策略命令执行无误",
+   "check": "auditpol /get",
+   "expected": "状态为Enabled",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "成功触发并捕获4663事件",
+   "check": "Get-WinEvent",
+   "expected": "事件存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "事件日志关键字段提取准确",
+   "check": "Report",
+   "expected": "字段值正确",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "EFS加密命令执行成功",
+   "check": "cipher /c",
+   "expected": "显示E标志",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "证书导出包含私钥且受密码保护",
+   "check": "File Check",
+   "expected": ".pfx文件存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "证书指纹记录完整",
+   "check": "Report",
+   "expected": "指纹匹配",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T5-4",
+   "task": "任务五",
+   "point": "加密文件在非授权用户下不可读",
+   "check": "Test Access",
+   "expected": "访问被拒",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "Windows Server Backup角色安装成功",
+   "check": "Get-WindowsFeature",
+   "expected": "Installed状态",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "备份作业执行完成且无错误",
+   "check": "wbadmin get versions",
+   "expected": "版本列表非空",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "单文件恢复成功",
+   "check": "File Existence",
+   "expected": "文件重新出现",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "备份目标路径配置符合规范",
+   "check": "Config Review",
+   "expected": "路径正确",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  }
+ ],
+ "notes": [
+  "若icacls命令执行报错但未修正，该项得分为0。",
+  "EFS证书未导出或密码为空，视为重大安全缺陷，扣除任务五全部分数。",
+  "备份恢复后文件内容损坏或未恢复至原路径，恢复项不得分。",
+  "所有截图必须清晰可见时间戳或上下文，否则不予认可。"
+ ]
+}

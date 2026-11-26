@@ -1,0 +1,274 @@
+{
+ "meta": {
+  "title": "评分细则：组策略与集中管理",
+  "code": "GS-2026-WIN-M1-C4-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "GPO创建与链接基础",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "安全基线配置：密码策略",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务三",
+   "title": "组策略首选项：驱动器映射",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务四",
+   "title": "注册表项下发与安全加固",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "软件分发：MSI安装",
+   "points": 20,
+   "minutes": 25
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：策略审计与故障排查",
+   "points": 15,
+   "minutes": 25
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "成功创建名为“基线-密码策略”的GPO",
+   "check": "Get-GPO -Name \"基线-密码策略\"",
+   "expected": "返回有效GPO对象",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "GPO正确链接至教学部OU",
+   "check": "Get-GPLink -Name \"基线-密码策略\" -Target \"OU=教学部,DC=gs2026,DC=local\"",
+   "expected": "链接存在且启用",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "提交GPMC截图证据",
+   "check": "人工审核截图",
+   "expected": "清晰显示链接关系",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "密码复杂性要求已启用",
+   "check": "secedit /export /cfg ... | findstr PasswordComplexity",
+   "expected": "PasswordComplexity = 1",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "最小密码长度设置为8",
+   "check": "secedit /export /cfg ... | findstr MinimumPasswordLength",
+   "expected": "MinimumPasswordLength = 8",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "客户端策略刷新成功",
+   "check": "gpupdate /force",
+   "expected": "提示策略更新成功",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-4",
+   "task": "任务二",
+   "point": "gpresult验证策略应用",
+   "check": "gpresult /r",
+   "expected": "包含“基线-密码策略”",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "创建并链接“用户偏好-驱动器映射”GPO",
+   "check": "Get-GPLink -Name \"用户偏好-驱动器映射\"",
+   "expected": "链接存在",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "驱动器映射配置正确（Z: -> ShareData）",
+   "check": "检查GPO首选项设置",
+   "expected": "路径与盘符匹配",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "客户端实际挂载Z盘",
+   "check": "net use",
+   "expected": "显示Z:连接",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "注册表项DisableLockWorkstation写入成功",
+   "check": "reg query HKLM\\...\\System /v DisableLockWorkstation",
+   "expected": "值为0",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "Guest账户被禁用",
+   "check": "Get-LocalUser Guest",
+   "expected": "Enabled=False",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "注册表操作符合规范（使用GPP而非脚本）",
+   "check": "检查GPO来源",
+   "expected": "来自组策略首选项",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "共享目录Software权限配置正确",
+   "check": "Get-SmbShareAccess Software",
+   "expected": "Domain Users有读取权限",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "MSI包已分配至计算机",
+   "check": "检查GPO软件安装节点",
+   "expected": "状态为已分配",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "软件在客户端安装成功",
+   "check": "Get-WmiObject Win32_Product",
+   "expected": "找到对应软件",
+   "points": 9,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "生成gpresult HTML报告",
+   "check": "文件存在且非空",
+   "expected": "report.html",
+   "points": 4,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "准确识别策略未生效原因",
+   "check": "分析报告内容",
+   "expected": "指出继承/筛选/链接问题",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "修复后策略重新生效",
+   "check": "gpresult /r",
+   "expected": "无拒绝项，应用成功",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "ALL-1",
+   "task": "全局",
+   "point": "实验环境清理与快照复位",
+   "check": "人工观察",
+   "expected": "无残留临时文件",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  }
+ ],
+ "notes": [
+  "所有PowerShell命令必须在管理员权限下运行，否则报Access Denied直接扣配置分。",
+  "gpresult /r 输出中若出现“Denied”字样，需结合事件查看器日志判断是权限不足还是WMI筛选失败，误判原因扣分析分。",
+  "软件分发依赖网络连通性，若因防火墙阻断SMB端口导致失败，需先解决网络问题再重试，不单独计网络分。",
+  "提交物命名需规范，如 report_学号.html，不符合命名规范扣记录分。"
+ ]
+}

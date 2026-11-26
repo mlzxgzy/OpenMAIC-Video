@@ -1,0 +1,280 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：账户、权限与文件安全综合演练",
+  "code": "GS-2026-WIN-M1-C2-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块一 Windows Server 系统管理",
+  "chapter": "第2章 账户、权限与文件安全"
+ },
+ "background": "作为企业IT运维工程师，你接手了一台运行Windows Server 2016的SRV01服务器。该服务器需为财务部和研发部提供共享文件服务。当前环境存在账户策略宽松、NTFS权限继承混乱、缺乏审计日志及数据未加密等安全隐患。你需要在限定时间内完成本地账户生命周期管理、精细化权限模型构建（NTFS+共享）、启用高级审核策略以追踪异常访问、配置EFS/BitLocker保护静态数据，并执行一次可验证的系统备份。所有操作必须在生产模拟环境中真实落地，确保符合最小权限原则与安全合规要求。",
+ "objectives": [
+  "掌握使用PowerShell和CMD创建、修改、禁用本地用户及组，并配置密码复杂度与账户锁定策略。",
+  "能够设计并实施基于NTFS继承与显式权限的文件共享模型，正确理解共享权限与NTFS权限的叠加规则。",
+  "熟练使用icacls命令调整ACL，并能通过有效访问检查工具验证最终权限结果。",
+  "配置高级审核策略，利用事件查看器或Get-WinEvent定位登录失败及文件访问违规事件。",
+  "掌握Windows Server Backup角色安装及wbadmin命令行备份恢复流程，确保数据可还原性。",
+  "应用EFS对敏感目录进行加密，并理解证书备份与恢复代理的重要性；了解BitLocker基础配置。"
+ ],
+ "environment": {
+  "image": "gs2026-winsrv2016（Windows Server 2016 实机，图形界面）",
+  "host": "在 Windows Server 2016 实机桌面操作（服务器管理器 / PowerShell），实验前后用 init 快照复位",
+  "network": "实验网 192.168.10.0/24，域 gs2026.local，主机 DC01（域控）、SRV01（成员服务器）、CL01（客户端）",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "Administrator",
+    "password": "实机口令",
+    "role": "本地管理员"
+   }
+  ],
+  "notes": [
+   "所有PowerShell命令需在管理员身份运行的窗口中执行。",
+   "操作NTFS权限前务必确认当前用户拥有所有权或具备更改权限的能力，避免锁死自己。",
+   "EFS加密后若丢失证书将导致数据永久不可读，必须严格执行证书导出步骤。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "本地账户与组策略配置",
+   "brief": "创建两个本地用户alice和bob，分别加入不同的本地组。配置本地安全策略，强制密码复杂度、设置最长使用期限为30天，并启用账户锁定阈值（5次尝试）。验证RunAs切换用户功能。",
+   "designMinutes": 15,
+   "deliverable": "截图显示用户属性、secpol.msc策略配置页面及RunAs成功切换提示。",
+   "steps": [
+    {
+     "text": "使用PowerShell创建用户alice，设置初始密码并强制下次登录更改。",
+     "command": "$pwd = ConvertTo-SecureString \"P@ssw0rd!\" -AsPlainText -Force; New-LocalUser -Name alice -Password $pwd -FullName \"Alice Wang\" -Description \"Finance User\""
+    },
+    {
+     "text": "创建本地组FinanceTeam并将alice加入该组。",
+     "command": "New-LocalGroup -Name FinanceTeam; Add-LocalGroupMember -Group \"FinanceTeam\" -Member \"alice\""
+    },
+    {
+     "text": "打开本地安全策略(secpol.msc)，在“账户策略”->“密码策略”中启用“密码必须符合复杂性要求”，设置“密码最长使用期限”为30天。",
+     "command": "secpol.msc"
+    },
+    {
+     "text": "在“账户锁定策略”中设置“账户锁定阈值”为5次无效登录尝试，“账户锁定时间”为30分钟。",
+     "command": "secpol.msc"
+    },
+    {
+     "text": "使用runas命令以alice身份启动记事本，验证凭据有效性。",
+     "command": "runas /user:alice notepad.exe"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "NTFS权限与共享权限设计",
+   "brief": "在C盘创建ShareRoot文件夹，建立子目录Public和Private。配置共享权限为Everyone读取，但通过NTFS权限限制Private仅FinanceTeam可读写，Public所有人可读。移除继承并添加显式拒绝权限测试。",
+   "designMinutes": 20,
+   "deliverable": "icacls输出结果截图，展示不同用户对不同目录的有效权限差异。",
+   "steps": [
+    {
+     "text": "创建目录结构并初始化共享。",
+     "command": "mkdir C:\\ShareRoot\\Public; mkdir C:\\ShareRoot\\Private; New-SmbShare -Name ShareRoot -Path C:\\ShareRoot -FullAccess \"Administrators\" -ReadAccess \"Everyone\""
+    },
+    {
+     "text": "重置Private目录的NTFS权限，移除继承，仅允许FinanceTeam完全控制，其他用户无权限。",
+     "command": "icacls C:\\ShareRoot\\Private /inheritance:r; icacls C:\\ShareRoot\\Private /grant \"FinanceTeam:(OI)(CI)F\""
+    },
+    {
+     "text": "配置Public目录，允许Users组读取和执行，但禁止删除。",
+     "command": "icacls C:\\ShareRoot\\Public /grant \"Users:(OI)(CI)RX\""
+    },
+    {
+     "text": "为bob用户单独添加对Private目录的显式拒绝写入权限，验证拒绝优先于允许。",
+     "command": "icacls C:\\ShareRoot\\Private /deny \"bob:(OI)(CI)W\""
+    },
+    {
+     "text": "使用icacls查看当前权限列表，确认配置生效。",
+     "command": "icacls C:\\ShareRoot\\Private"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "所有权管理与有效访问验证",
+   "brief": "模拟管理员接管一个被错误权限封锁的文件的所有权。使用“有效访问”工具验证alice对Private目录的实际访问能力，确保权限叠加逻辑正确（共享权限与NTFS权限取交集）。",
+   "designMinutes": 15,
+   "deliverable": "所有权变更后的属性截图，以及有效访问检查结果截图。",
+   "steps": [
+    {
+     "text": "创建一个测试文件test.txt在Private下，先将其所有者改为SYSTEM以模拟失联状态。",
+     "command": "echo test > C:\\ShareRoot\\Private\\test.txt; takeown /f C:\\ShareRoot\\Private\\test.txt /u SYSTEM"
+    },
+    {
+     "text": "以管理员身份获取该文件所有权。",
+     "command": "takeown /f C:\\ShareRoot\\Private\\test.txt"
+    },
+    {
+     "text": "授予Administrators对该文件的完全控制权。",
+     "command": "icacls C:\\ShareRoot\\Private\\test.txt /grant Administrators:F"
+    },
+    {
+     "text": "右键点击Private文件夹，选择“属性”->“安全”->“高级”->“有效访问”，选择用户alice，查看其实际权限。",
+     "command": "GUI操作：文件夹属性 -> 安全 -> 高级 -> 有效访问"
+    },
+    {
+     "text": "记录alice是否拥有写入权限，并与任务二的配置对比分析。",
+     "command": "无（人工记录）"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "审核策略与事件日志取证",
+   "brief": "启用“对象访问”中的“文件系统”审核（成功和失败）。以alice身份尝试访问无权目录触发失败事件，然后查看安全日志中的4663事件ID，提取关键信息。",
+   "designMinutes": 15,
+   "deliverable": "auditpol配置截图，事件查看器中筛选出的4663事件详情截图。",
+   "steps": [
+    {
+     "text": "启用文件系统审核策略，记录成功和失败的访问尝试。",
+     "command": "auditpol /set /subcategory:\"File System\" /success:enable /failure:enable"
+    },
+    {
+     "text": "切换到alice用户，尝试向Private目录写入文件（预期失败，因之前可能未授权或受限）。",
+     "command": "runas /user:alice \"cmd /c echo fail_test > C:\\ShareRoot\\Private\\hack.txt\""
+    },
+    {
+     "text": "打开事件查看器，导航到Windows日志->安全，筛选事件ID 4663。",
+     "command": "eventvwr.msc"
+    },
+    {
+     "text": "使用PowerShell快速查询最近的4663事件，确认审核生效。",
+     "command": "Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4663} -MaxEvents 1 | Format-List TimeCreated, Message"
+    },
+    {
+     "text": "记录事件中的“访问者”、“对象名称”和“访问掩码”字段。",
+     "command": "无（人工记录）"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "EFS加密与证书备份",
+   "brief": "对C:\\Secret目录启用EFS加密。导出当前用户的EFS证书及私钥到本地磁盘，并设置强密码保护。模拟删除原证书后，验证能否通过导入证书解密文件。",
+   "designMinutes": 20,
+   "deliverable": "cipher命令输出截图，证书导出向导完成截图，解密成功验证截图。",
+   "steps": [
+    {
+     "text": "创建秘密目录并放入测试文件。",
+     "command": "mkdir C:\\Secret; echo \"Top Secret Data\" > C:\\Secret\\data.txt"
+    },
+    {
+     "text": "使用cipher命令对目录及其内容启用EFS加密。",
+     "command": "cipher /e /s:C:\\Secret"
+    },
+    {
+     "text": "打开证书管理器(certmgr.msc)，找到个人证书下的EFS证书，右键导出，包含私钥，格式选.pfx，设置复杂密码。",
+     "command": "certmgr.msc"
+    },
+    {
+     "text": "验证加密状态，查看文件属性中的“加密”标记。",
+     "command": "cipher /c C:\\Secret\\data.txt"
+    },
+    {
+     "text": "记录证书指纹，以便后续恢复代理配置参考。",
+     "command": "Get-ChildItem Cert:\\CurrentUser\\My | Where-Object {$_.FriendlyName -like '*EFS*'} | Select-Object Thumbprint"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "系统备份与恢复演练",
+   "brief": "安装Windows Server Backup角色。配置一次性备份，目标位置为D:\\Backup（假设存在此分区或挂载卷）。执行备份后，验证备份版本存在。模拟误删文件，从备份中恢复单个文件。",
+   "designMinutes": 20,
+   "deliverable": "wbadmin备份进度截图，恢复操作成功提示截图。",
+   "steps": [
+    {
+     "text": "安装Windows Server Backup功能。",
+     "command": "Install-WindowsFeature -Name Windows-Server-Backup"
+    },
+    {
+     "text": "执行系统状态和卷C的一次性备份到D:\\Backup。",
+     "command": "wbadmin start backup -backupTarget:D: -include:C: -allCritical -quiet"
+    },
+    {
+     "text": "列出可用的备份版本，确认备份成功生成。",
+     "command": "wbadmin get versions -backupTarget:D:"
+    },
+    {
+     "text": "删除C:\\ShareRoot\\Public中的一个测试文件，准备恢复。",
+     "command": "del C:\\ShareRoot\\Public\\sample.txt"
+    },
+    {
+     "text": "从备份中恢复指定文件到原始位置。",
+     "command": "wbadmin start recovery -itemtype:file -items:C:\\ShareRoot\\Public\\sample.txt -recoverytarget:C: -backupTarget:D: -notransferlogs"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "验证alice用户是否存在且属于FinanceTeam组",
+   "command": "Get-LocalUser -Name alice; Get-LocalGroupMember -Group FinanceTeam",
+   "expected": "显示alice用户信息及组成员列表中包含alice"
+  },
+  {
+   "no": 2,
+   "check": "验证密码策略已启用复杂性要求",
+   "command": "secedit /export /cfg C:\\temp\\sec.cfg; findstr \"Complexity\" C:\\temp\\sec.cfg",
+   "expected": "输出包含 PasswordComplexity = 1"
+  },
+  {
+   "no": 3,
+   "check": "验证Private目录权限已移除继承并授予FinanceTeam完全控制",
+   "command": "icacls C:\\ShareRoot\\Private",
+   "expected": "输出显示 (I) 标记消失，且包含 FinanceTeam:(OI)(CI)(F)"
+  },
+  {
+   "no": 4,
+   "check": "验证bob对Private目录有显式拒绝写入权限",
+   "command": "icacls C:\\ShareRoot\\Private",
+   "expected": "输出包含 bob:(OI)(CI)(DENY)(W)"
+  },
+  {
+   "no": 5,
+   "check": "验证文件系统审核策略已开启",
+   "command": "auditpol /get /category:\"Detailed Tracking\"",
+   "expected": "显示 File System 的成功和失败均为 Enabled"
+  },
+  {
+   "no": 6,
+   "check": "验证最近有4663安全事件记录",
+   "command": "Get-WinEvent -FilterHashtable @{LogName='Security'; ID=4663} -MaxEvents 1",
+   "expected": "返回至少一条事件记录，包含访问者SID和对象路径"
+  },
+  {
+   "no": 7,
+   "check": "验证C:\\Secret目录已加密",
+   "command": "cipher /c C:\\Secret\\data.txt",
+   "expected": "输出显示 E (Encrypted) 标志"
+  },
+  {
+   "no": 8,
+   "check": "验证备份版本存在",
+   "command": "wbadmin get versions -backupTarget:D:",
+   "expected": "列出一个或多个有效的备份版本标识符"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：每个判分点独立评分，部分正确按比例给分。严重违反安全规范（如明文存储密码、关闭必要审核）直接扣除对应维度分数。"
+ },
+ "submit": [
+  "实训报告PDF文档，包含所有任务的截图证据及简要分析。",
+  "导出的EFS证书文件(.pfx)及对应的密码文本文件（用于教师验证恢复能力）。",
+  "PowerShell脚本文件，包含所有执行的命令序列，便于复现。",
+  "事件日志导出文件(.evtx)，包含筛选后的4663相关事件。"
+ ]
+}

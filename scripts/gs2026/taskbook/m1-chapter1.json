@@ -1,0 +1,259 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第1章 系统部署与基础环境",
+  "code": "GS-2026-WIN-M1-C1-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块一 Windows Server 系统管理",
+  "chapter": "第1章 系统部署与基础环境"
+ },
+ "background": "作为新入职的系统管理员，你接手了一台未配置的 Windows Server 2016 物理主机。你需要完成从操作系统安装、磁盘分区规划到初始网络配置的全流程工作。随后，在虚拟化环境中构建包含域控制器（DC01）、成员服务器（SRV01）和客户端（CL01）的标准三机拓扑。重点在于掌握静态 IP 配置、远程管理通道（RDP/WinRM）的打通以及虚拟交换机的隔离策略，确保环境具备可回滚基线，为后续 Active Directory 域服务部署奠定坚实基础。所有操作需符合企业安全规范，严禁使用默认弱口令或开放不必要的端口。",
+ "objectives": [
+  "能独立完成 Windows Server 2016 全新安装及 UEFI+GPT 分区规划",
+  "能通过 PowerShell 正确配置静态 IP、网关及 DNS 并验证连通性",
+  "能启用并测试远程桌面（RDP）与 WinRM 远程管理功能",
+  "能在 Hyper-V 中创建外部、内部及专用虚拟交换机并绑定网卡",
+  "能搭建 DC01/SRV01/CL01 三机虚拟化拓扑并设置检查点",
+  "能使用 Test-NetConnection 等工具排查网络与服务端口故障"
+ ],
+ "environment": {
+  "image": "gs2026-winsrv2016（Windows Server 2016 实机，图形界面）",
+  "host": "在 Windows Server 2016 实机桌面操作（服务器管理器 / PowerShell），实验前后用 init 快照复位",
+  "network": "实验网 192.168.10.0/24，域 gs2026.local，主机 DC01（域控）、SRV01（成员服务器）、CL01（客户端）",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "Administrator",
+    "password": "实机口令",
+    "role": "本地管理员"
+   }
+  ],
+  "notes": [
+   "操作前务必确认当前身份为 Administrator 且已关闭用户账户控制(UAC)干扰",
+   "修改网络配置后若断开连接，请通过控制台重新登录以应用更改"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "系统安装与初始配置",
+   "brief": "在虚拟机或裸机上完成 Windows Server 2016 的安装，选择带桌面体验版本。安装过程中规划 UEFI+GPT 分区结构，安装完成后立即修改计算机名、时区，并通过 sconfig 或 PowerShell 完成激活状态检查与基本补丁更新准备。",
+   "designMinutes": 30,
+   "deliverable": "安装过程截图、Get-ComputerInfo 输出结果",
+   "steps": [
+    {
+     "text": "启动安装介质，进入自定义安装界面，删除现有分区并新建 EFI 系统分区、MSR 保留分区及主分区（NTFS）。",
+     "command": ""
+    },
+    {
+     "text": "安装完成后首次登录，打开 PowerShell，查看系统基本信息以确认安装选项。",
+     "command": "Get-ComputerInfo | Select-Object OsName, OsVersion, WindowsInstallationType"
+    },
+    {
+     "text": "将计算机名修改为 SRV01，重启生效。",
+     "command": "Rename-Computer -NewName \"SRV01\" -Restart"
+    },
+    {
+     "text": "设置时区为中国标准时间，并检查 Windows Update 服务状态。",
+     "command": "Set-TimeZone -Id \"China Standard Time\"; Get-Service wuauserv"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "静态网络配置与连通性测试",
+   "brief": "识别当前网卡名称，配置静态 IPv4 地址（192.168.10.10/24）、默认网关（192.168.10.1）及首选 DNS（192.168.10.1）。配置完成后，使用命令行工具验证本机网络栈状态及与网关的连通性。",
+   "designMinutes": 20,
+   "deliverable": "ipconfig 输出截图、Test-NetConnection 测试结果",
+   "steps": [
+    {
+     "text": "列出所有网络适配器及其状态，确定目标网卡名称（如 Ethernet0）。",
+     "command": "Get-NetAdapter | Format-Table Name, Status, LinkSpeed"
+    },
+    {
+     "text": "移除 DHCP 自动获取，设置静态 IP 地址、子网掩码长度及默认网关。",
+     "command": "New-NetIPAddress -InterfaceAlias \"Ethernet0\" -IPAddress 192.168.10.10 -PrefixLength 24 -DefaultGateway 192.168.10.1"
+    },
+    {
+     "text": "配置 DNS 服务器地址。",
+     "command": "Set-DnsClientServerAddress -InterfaceAlias \"Ethernet0\" -ServerAddresses 192.168.10.1"
+    },
+    {
+     "text": "测试与网关的 ICMP 连通性及 DNS 解析能力。",
+     "command": "Test-NetConnection -ComputerName 192.168.10.1 -CommonTCPPort HTTP"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "远程管理通道启用",
+   "brief": "为了便于后续集中管理，需启用远程桌面协议（RDP）和 Windows 远程管理（WinRM）。配置防火墙规则允许相应流量，并验证远程监听器是否正常运行。注意区分公用与专用网络配置文件对防火墙的影响。",
+   "designMinutes": 25,
+   "deliverable": "WinRM 服务状态截图、RDP 连接成功截图",
+   "steps": [
+    {
+     "text": "启用远程桌面，允许用户通过 RDP 连接。",
+     "command": "Set-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server' -Name \"fDenyTSConnections\" -Value 0"
+    },
+    {
+     "text": "启用 WinRM 快速配置，开启 HTTP 监听器。",
+     "command": "Enable-PSRemoting -Force"
+    },
+    {
+     "text": "检查 WinRM 服务运行状态及监听器详情。",
+     "command": "Get-Service WinRM; Get-WSManInstance winrm/config/Listener -SelectorSet @{Address=\"*\";Transport=\"HTTP\"}"
+    },
+    {
+     "text": "验证防火墙是否放行远程桌面入站规则。",
+     "command": "Get-NetFirewallRule -DisplayGroup \"Remote Desktop\" | Where-Object Enabled -eq True"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "Hyper-V 角色安装与虚拟交换机配置",
+   "brief": "在宿主机上安装 Hyper-V 角色。创建三种类型的虚拟交换机：外部（用于虚拟机访问外网）、内部（仅主机间通信）和专用（完全隔离）。验证虚拟交换机与物理网卡的绑定关系。",
+   "designMinutes": 30,
+   "deliverable": "Hyper-V 管理器截图、Get-VMSwitch 输出",
+   "steps": [
+    {
+     "text": "安装 Hyper-V 角色及其管理工具。",
+     "command": "Install-WindowsFeature -Name Hyper-V -IncludeManagementTools -Restart"
+    },
+    {
+     "text": "重启后，创建名为 vSwitch-External 的外部虚拟交换机，绑定物理网卡 Ethernet0。",
+     "command": "New-VMSwitch -Name \"vSwitch-External\" -NetAdapterName \"Ethernet0\" -AllowManagementOS $true"
+    },
+    {
+     "text": "创建名为 vSwitch-Internal 的内部虚拟交换机。",
+     "command": "New-VMSwitch -Name \"vSwitch-Internal\" -SwitchType Internal"
+    },
+    {
+     "text": "列出所有虚拟交换机以确认配置成功。",
+     "command": "Get-VMSwitch | Format-Table Name, SwitchType, NetAdapterInterfaceDescription"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "三机拓扑搭建与资源分配",
+   "brief": "基于已创建的虚拟交换机，创建三台虚拟机：DC01（域控）、SRV01（成员服务器）、CL01（客户端）。合理分配 CPU 核心数、内存大小及硬盘空间，并将它们连接到正确的虚拟交换机以实现网络隔离或互通。",
+   "designMinutes": 40,
+   "deliverable": "虚拟机列表截图、资源分配详情",
+   "steps": [
+    {
+     "text": "创建 DC01 虚拟机，分配 2 核 CPU、4GB 内存，连接至 vSwitch-Internal。",
+     "command": "New-VM -Name \"DC01\" -MemoryStartupBytes 4GB -Generation 2 -SwitchName \"vSwitch-Internal\" -NewVHDPath \"C:\\VMs\\DC01.vhdx\" -NewVHDSizeBytes 60GB"
+    },
+    {
+     "text": "创建 SRV01 虚拟机，分配 2 核 CPU、4GB 内存，连接至 vSwitch-Internal。",
+     "command": "New-VM -Name \"SRV01\" -MemoryStartupBytes 4GB -Generation 2 -SwitchName \"vSwitch-Internal\" -NewVHDPath \"C:\\VMs\\SRV01.vhdx\" -NewVHDSizeBytes 60GB"
+    },
+    {
+     "text": "创建 CL01 虚拟机，分配 1 核 CPU、2GB 内存，连接至 vSwitch-Internal。",
+     "command": "New-VM -Name \"CL01\" -MemoryStartupBytes 2GB -Generation 2 -SwitchName \"vSwitch-Internal\" -NewVHDPath \"C:\\VMs\\CL01.vhdx\" -NewVHDSizeBytes 40GB"
+    },
+    {
+     "text": "查看所有虚拟机状态及资源配置。",
+     "command": "Get-VM | Format-Table Name, State, CPUUsage, MemoryAssigned"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "基线建立与综合演练",
+   "brief": "在完成上述配置后，为关键虚拟机创建“生产就绪”检查点，以便随时回滚。模拟一次简单的网络故障（如禁用网卡），利用 Test-NetConnection 进行排错，最后恢复环境并导出配置报告。",
+   "designMinutes": 35,
+   "deliverable": "检查点列表、排错过程记录、最终环境截图",
+   "steps": [
+    {
+     "text": "为 DC01 和 SRV01 创建名为 Baseline 的检查点。",
+     "command": "Checkpoint-VM -Name \"DC01\" -SnapshotName \"Baseline\"; Checkpoint-VM -Name \"SRV01\" -SnapshotName \"Baseline\""
+    },
+    {
+     "text": "模拟故障：暂时禁用 SRV01 的虚拟网卡。",
+     "command": "Disable-NetAdapter -Name \"Ethernet0\" -Confirm:$false"
+    },
+    {
+     "text": "执行连通性测试，观察失败现象。",
+     "command": "Test-NetConnection -ComputerName 192.168.10.10"
+    },
+    {
+     "text": "恢复网卡并验证连通性。",
+     "command": "Enable-NetAdapter -Name \"Ethernet0\"; Test-NetConnection -ComputerName 192.168.10.10"
+    },
+    {
+     "text": "列出所有检查点以确认可回滚性。",
+     "command": "Get-VMSnapshot -VMName \"DC01\", \"SRV01\" | Format-Table VMName, Name, CreationTime"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "计算机名是否为 SRV01",
+   "command": "$env:COMPUTERNAME",
+   "expected": "SRV01"
+  },
+  {
+   "no": 2,
+   "check": "IP 地址是否为 192.168.10.10",
+   "command": "(Get-NetIPAddress -InterfaceAlias \"Ethernet0\").IPAddress",
+   "expected": "192.168.10.10"
+  },
+  {
+   "no": 3,
+   "check": "WinRM 服务是否正在运行",
+   "command": "(Get-Service WinRM).Status",
+   "expected": "Running"
+  },
+  {
+   "no": 4,
+   "check": "是否存在名为 vSwitch-Internal 的虚拟交换机",
+   "command": "Get-VMSwitch -Name \"vSwitch-Internal\"",
+   "expected": "存在且类型为 Internal"
+  },
+  {
+   "no": 5,
+   "check": "DC01 虚拟机是否处于运行或已创建状态",
+   "command": "Get-VM -Name \"DC01\"",
+   "expected": "返回对象信息"
+  },
+  {
+   "no": 6,
+   "check": "SRV01 是否有 Baseline 检查点",
+   "command": "Get-VMSnapshot -VMName \"SRV01\" -Name \"Baseline\"",
+   "expected": "返回快照对象"
+  },
+  {
+   "no": 7,
+   "check": "远程桌面注册表项是否已启用",
+   "command": "(Get-ItemProperty -Path 'HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server').fDenyTSConnections",
+   "expected": "0"
+  },
+  {
+   "no": 8,
+   "check": "DNS 服务器配置是否正确",
+   "command": "(Get-DnsClientServerAddress -InterfaceAlias \"Ethernet0\").ServerAddresses",
+   "expected": "包含 192.168.10.1"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：每个任务独立评分，汇总得出总分。客观题依据命令返回值判定，主观题依据截图清晰度与操作步骤合理性判定。"
+ },
+ "submit": [
+  "PowerShell 脚本文件 (.ps1)，包含所有配置命令",
+  "关键步骤的执行结果截图（至少 5 张）",
+  "虚拟机拓扑结构示意图（手绘或软件绘制）",
+  "实验心得与问题排查记录文档 (.docx)"
+ ]
+}

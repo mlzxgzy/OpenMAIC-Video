@@ -1,0 +1,255 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第3章 AD DS 域环境部署与管理",
+  "code": "GS-2026-WIN-M1-C3-LAB",
+  "version": "V1.0",
+  "date": "2026-16-26",
+  "module": "模块一 Windows Server 系统管理",
+  "chapter": "第3章 AD DS 域环境部署与管理"
+ },
+ "background": "作为学校信息中心的新任系统管理员，你接手了基于 Windows Server 2016 的校园网基础设施。当前网络处于工作组模式，缺乏统一身份认证与资源管控能力。你需要从零构建 Active Directory 域服务（AD DS）环境，规划名为 gs2026.local 的单林单域架构。核心目标包括：部署首台域控制器并集成 DNS，通过 PowerShell 批量创建符合 OU 结构的用户与组对象，实施 AGDLP 权限模型，将成员服务器与客户端加入域并验证信任关系，最后进行 FSMO 角色检查与 AD 回收站配置，确保域环境的健康、安全与可维护性。",
+ "objectives": [
+  "能使用 PowerShell 安装 AD DS 和 DNS 角色，并将服务器提升为域控，完成新林/新域初始化。",
+  "能规划 OU 结构，使用 New-ADUser/New-ADGroup 命令批量创建用户和组，并正确设置属性。",
+  "能理解并应用 AGDLP 授权模型，通过嵌套组实现文件共享资源的权限分配。",
+  "能将成员服务器和客户端计算机成功加入域，并使用 Test-ComputerSecureChannel 修复信任关系。",
+  "能查询 FSMO 五种操作主机角色位置，并启用 AD 回收站功能以支持误删恢复。",
+  "能使用 dcdiag 和 repadmin 工具对域控制器健康状况及复制状态进行全面诊断。"
+ ],
+ "environment": {
+  "image": "gs2026-winsrv2016（Windows Server 2016 实机，图形界面）",
+  "host": "在 Windows Server 2016 实机桌面操作（服务器管理器 / PowerShell），实验前后用 init 快照复位",
+  "network": "实验网 192.168.10.0/24，域 gs2026.local，主机 DC01（域控）、SRV01（成员服务器）、CL01（客户端）",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "Administrator",
+    "password": "实机口令",
+    "role": "本地管理员"
+   }
+  ],
+  "notes": [
+   "所有 PowerShell 命令需在管理员权限下运行，建议先执行 Set-ExecutionPolicy RemoteSigned -Force。",
+   "DC01 的静态 IP 必须指向自身或备用 DNS，否则无法解析 _msdcs 区域导致加域失败。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "AD DS 角色安装与域控提升",
+   "brief": "在 DC01 上安装 AD DS 和 DNS 角色，将其提升为 gs2026.local 域的首台域控制器。需确认 SYSVOL 和 NETLOGON 共享正常，DNS 区域集成无误。",
+   "designMinutes": 20,
+   "deliverable": "截图显示 Install-ADDSDomainController 执行成功日志及 DCDIAG 初始检查结果。",
+   "steps": [
+    {
+     "text": "安装 AD DS 和 DNS 角色及管理工具",
+     "command": "Install-WindowsFeature AD-Domain-Services,DNS -IncludeManagementTools"
+    },
+    {
+     "text": "导入 ADDS 部署模块并准备新林参数",
+     "command": "Import-Module ADDSDeployment; $cred = Get-Credential"
+    },
+    {
+     "text": "执行新林部署，指定域名、DSRM 密码及 NetBIOS 名",
+     "command": "Install-ADDSForest -DomainName \"gs2026.local\" -NetBiosDomainName \"GS2026\" -SafeModeAdministratorPassword (Read-Host \"DSRM Password\") -InstallDns:$true -Confirm:$false"
+    },
+    {
+     "text": "重启后验证域控状态",
+     "command": "Get-ADDomainController -Filter * | Select Name,IPv4Address,IsGlobalCatalog"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "OU 规划与委派控制",
+   "brief": "在默认域下创建“教学部”和“行政部”两个 OU。将“教学部”OU 的管理权限委派给一个新建的安全组“TeachAdmins”，允许其重置密码和管理组成员。",
+   "designMinutes": 15,
+   "deliverable": "AD 用户和计算机 MMC 控制台截图，显示 OU 结构及委派向导完成页面。",
+   "steps": [
+    {
+     "text": "创建两个组织单位",
+     "command": "New-ADOrganizationalUnit -Name \"教学部\" -Path \"DC=gs2026,DC=local\"; New-ADOrganizationalUnit -Name \"行政部\" -Path \"DC=gs2026,DC=local\""
+    },
+    {
+     "text": "创建用于委派的管理组",
+     "command": "New-ADGroup -Name \"TeachAdmins\" -GroupScope Global -Path \"CN=Users,DC=gs2026,DC=local\""
+    },
+    {
+     "text": "使用 GUI 启动委派控制向导",
+     "command": "dsa.msc"
+    },
+    {
+     "text": "在“教学部”OU 上右键选择“委派控制”，添加 TeachAdmins 组，勾选“重置用户密码”等常见任务",
+     "command": ""
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "批量创建用户与组",
+   "brief": "使用 CSV 文件批量创建 5 个教师账号到“教学部”OU，并创建对应的全局组和域本地组。确保 UPN 后缀正确，初始密码策略符合要求。",
+   "designMinutes": 20,
+   "deliverable": "PowerShell 输出列表，显示创建的 User 和 Group 对象及其属性。",
+   "steps": [
+    {
+     "text": "准备 users.csv 文件（包含 Name, SamAccountName, Title）",
+     "command": "Set-Content -Path C:\\users.csv -Value \"Name,SamAccountName,Title`n张三,zhangsan,Professor`n李四,lisi,Lecturer`n王五,wangwu,Lecturer`n赵六,zhaoliu,Assistant`n孙七,sunqi,Assistant\""
+    },
+    {
+     "text": "读取 CSV 并循环创建用户",
+     "command": "Import-Csv C:\\users.csv | ForEach-Object { New-ADUser -Name $_.Name -SamAccountName $_.SamAccountName -UserPrincipalName \"$($_.SamAccountName)@gs2026.local\" -Path \"OU=教学部,DC=gs2026,DC=local\" -Enabled $true -ChangePasswordAtLogon $true }"
+    },
+    {
+     "text": "创建教师全局组",
+     "command": "New-ADGroup -Name \"G_Teachers\" -GroupScope Global -Path \"OU=教学部,DC=gs2026,DC=local\""
+    },
+    {
+     "text": "将所有新用户加入全局组",
+     "command": "Get-ADUser -Filter * -SearchBase \"OU=教学部,DC=gs2026,DC=local\" | Add-ADGroupMember -Identity \"G_Teachers\""
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "AGDLP 权限模型与文件共享",
+   "brief": "在 SRV01 上创建一个共享文件夹 ShareData。创建域本地组 DL_ShareRW，赋予修改权限；将全局组 G_Teachers 加入 DL_ShareRW。验证从 CL01 访问时的权限继承。",
+   "designMinutes": 25,
+   "deliverable": "共享文件夹高级安全设置截图，显示 NTFS 权限中 DL_ShareRW 拥有 Modify 权限。",
+   "steps": [
+    {
+     "text": "在 SRV01 创建目录并共享",
+     "command": "New-Item -Path C:\\ShareData -ItemType Directory; New-SmbShare -Name \"ShareData\" -Path \"C:\\ShareData\" -FullAccess \"GS2026\\Administrator\""
+    },
+    {
+     "text": "创建域本地组",
+     "command": "New-ADGroup -Name \"DL_ShareRW\" -GroupScope DomainLocal -Path \"DC=gs2026,DC=local\""
+    },
+    {
+     "text": "设置 NTFS 权限，移除 Everyone，添加 DL_ShareRW 并授予修改权限",
+     "command": "$acl = Get-Acl C:\\ShareData; $rule = New-Object System.Security.AccessControl.FileSystemRule(\"GS2026\\DL_ShareRW\",\"Modify\",\"ContainerInherit,ObjectInherit\",\"None\"); $acl.SetAccessRule($rule); Set-Acl C:\\ShareData $acl"
+    },
+    {
+     "text": "将全局组加入域本地组",
+     "command": "Add-ADGroupMember -Identity \"DL_ShareRW\" -Members \"G_Teachers\""
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "域加入与信任关系维护",
+   "brief": "将 SRV01 和 CL01 加入 gs2026.local 域。模拟 CL01 脱域故障，使用命令行修复安全通道，并移动计算机对象到指定 OU。",
+   "designMinutes": 20,
+   "deliverable": "Test-ComputerSecureChannel 返回 True 的截图，以及计算机对象位于正确 OU 的视图。",
+   "steps": [
+    {
+     "text": "在 SRV01 上执行加域命令",
+     "command": "Add-Computer -DomainName \"gs2026.local\" -Credential (Get-Credential) -Restart"
+    },
+    {
+     "text": "在 CL01 上执行加域命令",
+     "command": "Add-Computer -DomainName \"gs2026.local\" -Credential (Get-Credential) -OUPath \"OU=行政部,DC=gs2026,DC=local\" -Restart"
+    },
+    {
+     "text": "验证计算机对象位置",
+     "command": "Get-ADComputer -Identity \"CL01\" | Select Name,DistinguishedName"
+    },
+    {
+     "text": "测试并修复安全通道（若断开则重连）",
+     "command": "Test-ComputerSecureChannel -Verbose -Repair -Credential (Get-Credential)"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "FSMO 角色检查与 AD 回收站启用",
+   "brief": "查询当前域的五种 FSMO 角色持有者。启用 AD 回收站功能，删除一个测试用户，验证能否通过回收站恢复该对象。",
+   "designMinutes": 15,
+   "deliverable": "Get-ADOptionalFeature 显示 EnabledScopes 包含 Forest 的截图，以及 Restore-ADObject 成功的记录。",
+   "steps": [
+    {
+     "text": "查看 FSMO 角色分布",
+     "command": "netdom query fsmo"
+    },
+    {
+     "text": "获取 AD 回收站可选功能对象",
+     "command": "$feature = Get-ADOptionalFeature 'Recycle Bin Feature'"
+    },
+    {
+     "text": "启用 AD 回收站",
+     "command": "Enable-ADOptionalFeature -Identity $feature -Scope ForestOrConfigurationSet -Target 'gs2026.local' -Confirm:$false"
+    },
+    {
+     "text": "删除测试用户并尝试恢复",
+     "command": "Remove-ADUser -Identity zhangsan -Confirm:$false; Get-ADObject -Filter 'isDeleted -eq $true -and name -like \"zhangsan*\"' -IncludeDeletedObjects | Restore-ADObject"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "域控角色安装状态",
+   "command": "Get-WindowsFeature AD-Domain-Services,DNS | Select Name,Installed",
+   "expected": "Installed 列均为 True"
+  },
+  {
+   "no": 2,
+   "check": "DNS 区域存在性",
+   "command": "Get-DnsServerZone | Where-Object {$_.ZoneName -eq 'gs2026.local'}",
+   "expected": "返回 ZoneName 为 gs2026.local 的记录"
+  },
+  {
+   "no": 3,
+   "check": "OU 结构完整性",
+   "command": "Get-ADOrganizationalUnit -Filter * | Select Name",
+   "expected": "包含 教学部 和 行政部"
+  },
+  {
+   "no": 4,
+   "check": "用户批量创建数量",
+   "command": "(Get-ADUser -Filter * -SearchBase 'OU=教学部,DC=gs2026,DC=local').Count",
+   "expected": "结果为 5"
+  },
+  {
+   "no": 5,
+   "check": "组嵌套关系验证",
+   "command": "Get-ADGroupMember -Identity 'DL_ShareRW' | Select ObjectClass,Name",
+   "expected": "包含 G_Teachers 且 ObjectClass 为 group"
+  },
+  {
+   "no": 6,
+   "check": "SRV01 域成员状态",
+   "command": "Get-ADComputer -Identity SRV01 -Properties MemberOf",
+   "expected": "返回非空结果，表明存在于 AD 数据库中"
+  },
+  {
+   "no": 7,
+   "check": "FSMO 角色一致性",
+   "command": "netdom query fsmo",
+   "expected": "所有角色均指向 DC01"
+  },
+  {
+   "no": 8,
+   "check": "AD 回收站启用状态",
+   "command": "Get-ADOptionalFeature 'Recycle Bin Feature' | Select EnabledScopes",
+   "expected": "EnabledScopes 不为空"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据评分细则逐条核对，命令执行报错扣对应分值，交付物缺失不得分。"
+ },
+ "submit": [
+  "完整执行的 PowerShell 脚本文件 (.ps1)",
+  "关键步骤的屏幕截图（含时间戳或窗口标题）",
+  "DCDIAG 最终健康检查报告文本",
+  "实验总结文档（遇到的问题及解决方案）"
+ ]
+}

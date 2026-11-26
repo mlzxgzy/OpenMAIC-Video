@@ -1,0 +1,284 @@
+{
+ "meta": {
+  "title": "评分细则：PowerShell 自动化运维",
+  "code": "GS-2026-WIN-M1-C6-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "PowerShell基础与服务巡检脚本编写",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "高级脚本逻辑与函数封装",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务三",
+   "title": "WinRM配置与远程会话建立",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务四",
+   "title": "批量远程管理与PSSession优化",
+   "points": 10,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "DSC最小化配置部署",
+   "points": 20,
+   "minutes": 25
+  },
+  {
+   "no": "任务六",
+   "title": "综合演练：自动化巡检与计划任务",
+   "points": 25,
+   "minutes": 30
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "正确使用Get-Service和Where-Object筛选运行中服务",
+   "check": "脚本逻辑审查",
+   "expected": "使用了对象管道而非文本匹配",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "CSV文件生成成功且编码正确",
+   "check": "Test-Path C:\\Temp\\service_report.csv",
+   "expected": "True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "Select-Object正确选取了Name, DisplayName, Status字段",
+   "check": "Get-Content C:\\Temp\\service_report.csv -Head 1",
+   "expected": "表头包含指定字段",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "函数定义语法正确，包含param块",
+   "check": "Get-Command Get-ServerHealthReport",
+   "expected": "返回Function类型",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "实现了try-catch错误处理机制",
+   "check": "代码审查",
+   "expected": "存在catch块并处理异常",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "函数调用后能正确生成报告文件",
+   "check": "Test-Path C:\\Temp\\Test\\report.csv",
+   "expected": "True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "WinRM服务已启用且监听正常",
+   "check": "Get-Service WinRM",
+   "expected": "Status为Running",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "TrustedHosts配置正确",
+   "check": "Get-Item WSMan:\\localhost\\Client\\TrustedHosts",
+   "expected": "包含SRV01",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "远程执行命令返回有效数据",
+   "check": "Invoke-Command -ComputerName SRV01 -ScriptBlock { hostname }",
+   "expected": "返回SRV01主机名",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "PSSession创建成功",
+   "check": "Get-PSSession",
+   "expected": "存在活动会话",
+   "points": 3,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "在同一会话中连续执行命令",
+   "check": "操作过程记录",
+   "expected": "未重复建立连接",
+   "points": 4,
+   "kind": "主观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "会话结束后正确清理资源",
+   "check": "Get-PSSession",
+   "expected": "无残留会话",
+   "points": 3,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "DSC配置脚本语法无误",
+   "check": "编译过程无报错",
+   "expected": "生成.mof文件",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "配置成功应用到远程节点",
+   "check": "Test-DscConfiguration -ComputerName SRV01",
+   "expected": "True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "文件夹C:\\Data被正确创建",
+   "check": "Test-Path C:\\Data",
+   "expected": "True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-4",
+   "task": "任务五",
+   "point": "演示了DSC的纠偏能力（删除后恢复）",
+   "check": "操作视频或截图序列",
+   "expected": "显示删除后再次应用恢复",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "综合脚本包含多类信息采集",
+   "check": "代码审查",
+   "expected": "包含CPU、内存、服务信息",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "HTML报告格式美观且可读",
+   "check": "打开daily.html",
+   "expected": "表格清晰，无乱码",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "计划任务注册成功且触发器设置正确",
+   "check": "Get-ScheduledTask -TaskName 'DailyHealthCheck'",
+   "expected": "State为Ready，触发时间为2AM",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "计划任务能实际执行并生成文件",
+   "check": "Start-ScheduledTask后检查文件时间戳",
+   "expected": "文件更新时间为最近",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-5",
+   "task": "任务六",
+   "point": "提交材料完整，包含所有要求的截图和文件",
+   "check": "文件清单核对",
+   "expected": "齐全",
+   "points": 5,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "所有PowerShell命令必须在管理员权限下执行，否则部分WinRM和DSC操作将失败。",
+  "代码规范性包括变量命名遵循驼峰式或帕斯卡式，关键步骤有注释说明。",
+  "若远程连接失败，需检查防火墙规则及DNS解析是否正常，这是常见扣分点。",
+  "DSC配置必须经过编译（Compile）步骤才能应用，直接运行配置脚本无效。"
+ ]
+}

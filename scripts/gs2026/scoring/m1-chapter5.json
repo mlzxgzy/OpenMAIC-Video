@@ -1,0 +1,284 @@
+{
+ "meta": {
+  "title": "评分细则：网络服务部署",
+  "code": "GS-2026-WIN-M1-C5-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "DHCP角色安装与授权",
+   "points": 15,
+   "minutes": 10
+  },
+  {
+   "no": "任务二",
+   "title": "DHCP作用域与选项配置",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "DHCP故障转移配置",
+   "points": 10,
+   "minutes": 10
+  },
+  {
+   "no": "任务四",
+   "title": "DNS角色安装与区域创建",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "DNS记录管理与条件转发",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务六",
+   "title": "IIS Web与FTP over SSL部署",
+   "points": 30,
+   "minutes": 25
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "DHCP角色安装成功",
+   "check": "Get-WindowsFeature DHCP",
+   "expected": "Installed: True",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "DHCP服务正在运行",
+   "check": "Get-Service DHCPServer",
+   "expected": "Status: Running",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "DHCP已在AD中授权",
+   "check": "Get-DhcpServerInDC",
+   "expected": "包含本机信息",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "作用域LabScope创建正确",
+   "check": "Get-DhcpServerv4Scope -Name LabScope",
+   "expected": "范围100-200",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "排除范围配置正确",
+   "check": "Get-DhcpServerv4ExclusionRange",
+   "expected": "包含192.168.10.1",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "选项003配置正确",
+   "check": "Get-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -OptionId 3",
+   "expected": "Value: 192.168.10.1",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "故障转移配置命令执行无误",
+   "check": "Get-DhcpServerv4Failover",
+   "expected": "无错误输出或显示配置项",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "共享密钥安全性",
+   "check": "人工审查",
+   "expected": "使用了复杂密码而非明文弱口令",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "正向区域training.local存在",
+   "check": "Get-DnsServerZone -Name training.local",
+   "expected": "ZoneType: Primary",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "反向区域存在",
+   "check": "Get-DnsServerZone -Name 10.168.192.in-addr.arpa",
+   "expected": "ZoneType: Primary",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "动态更新设置为Secure",
+   "check": "Get-DnsServerZone -Name training.local | Select DynamicUpdate",
+   "expected": "Secure",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "A记录web解析正确",
+   "check": "Resolve-DnsName web.training.local",
+   "expected": "192.168.10.50",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "CNAME记录www解析正确",
+   "check": "Resolve-DnsName www.training.local",
+   "expected": "指向web.training.local",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "条件转发器配置正确",
+   "check": "Get-DnsServerConditionalForwarderZone -Name example.com",
+   "expected": "MasterServers: 8.8.8.8",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "IIS组件安装完整",
+   "check": "Get-WindowsFeature Web-Server,Web-Ftp-Server",
+   "expected": "Installed: True",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "Web站点TestSite启动",
+   "check": "Get-IISSite -Name TestSite",
+   "expected": "State: Started",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "自签名证书生成成功",
+   "check": "Get-ChildItem Cert:\\LocalMachine\\My",
+   "expected": "包含srv01.gs2026.local证书",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "FTP SSL策略强制启用",
+   "check": "Get-WebConfiguration ... ssl",
+   "expected": "SslRequire",
+   "points": 9,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-5",
+   "task": "任务六",
+   "point": "端口8080监听正常",
+   "check": "netstat -ano | findstr :8080",
+   "expected": "LISTENING",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "G-1",
+   "task": "全局",
+   "point": "提交物完整性",
+   "check": "人工检查",
+   "expected": "包含所有要求的截图和日志",
+   "points": 4,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "G-2",
+   "task": "全局",
+   "point": "命名规范一致性",
+   "check": "人工检查",
+   "expected": "主机名、区域名大小写统一",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  }
+ ],
+ "notes": [
+  "若DHCP未授权导致客户端无法获取IP，任务一得分为0",
+  "DNS解析失败扣减相应功能分，但配置正确仍可得部分分数",
+  "FTP未配置SSL视为严重安全违规，该项不得分",
+  "所有命令必须在PowerShell 5.1环境下执行成功，语法错误不扣分但影响后续步骤"
+ ]
+}

@@ -1,0 +1,244 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第5章 网络服务部署",
+  "code": "GS-2026-WIN-M1-C5-LAB",
+  "version": "V1.0",
+  "date": "2026-11-26",
+  "module": "模块一 Windows Server 系统管理",
+  "chapter": "第5章 网络服务部署"
+ },
+ "background": "作为企业IT运维工程师，你需要在Windows Server 2016环境中构建高可用的基础网络服务体系。当前环境包含域控DC01和成员服务器SRV01。你的目标是部署并配置DHCP服务以实现自动IP分配及故障转移，搭建DNS服务以支持内网解析与条件转发，最后部署IIS Web站点及FTP over SSL服务以提供安全的文件传输与网页访问。所有操作需符合安全规范，确保服务在重启后能正常启动，并通过客户端验证连通性。",
+ "objectives": [
+  "能够正确安装DHCP角色并在Active Directory中完成授权",
+  "能够创建DHCP作用域、排除范围、保留地址及配置标准选项（003/006）",
+  "能够配置两台DHCP服务器的故障转移关系（热备或负载均衡模式）",
+  "能够安装DNS角色，创建正向/反向查找区域并配置条件转发器",
+  "能够使用Resolve-DnsName命令验证DNS解析结果并清除缓存",
+  "能够部署IIS Web站点及FTP服务，配置SSL证书并实现HTTPS/FTPS访问"
+ ],
+ "environment": {
+  "image": "gs2026-winsrv2016（Windows Server 2016 实机，图形界面）",
+  "host": "在 Windows Server 2016 实机桌面操作（服务器管理器 / PowerShell），实验前后用 init 快照复位",
+  "network": "实验网 192.168.10.0/24，域 gs2026.local，主机 DC01（域控）、SRV01（成员服务器）、CL01（客户端）",
+  "reset": "实验前恢复 init 快照",
+  "accounts": [
+   {
+    "user": "Administrator",
+    "password": "实机口令",
+    "role": "本地管理员"
+   }
+  ],
+  "notes": [
+   "DHCP授权必须在域控制器上执行，否则客户端无法获取IP",
+   "配置故障转移时，两台DHCP服务器必须处于同一子网且时间同步误差小于1秒"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "DHCP角色安装与授权",
+   "brief": "在SRV01上安装DHCP服务器角色及管理工具，并在域控DC01上对SRV01进行DHCP授权，确保服务状态为Running。",
+   "designMinutes": 10,
+   "deliverable": "截图显示DHCP控制台已打开且服务器图标旁无红色向下箭头",
+   "steps": [
+    {
+     "text": "登录SRV01，打开PowerShell以管理员身份运行，安装DHCP角色",
+     "command": "Install-WindowsFeature DHCP -IncludeManagementTools"
+    },
+    {
+     "text": "登录DC01，打开PowerShell，将SRV01添加到DHCP授权列表",
+     "command": "Add-DhcpServerInDC -DnsName srv01.gs2026.local"
+    },
+    {
+     "text": "返回SRV01，重启DHCP服务使授权生效",
+     "command": "Restart-Service DHCPServer"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "DHCP作用域与选项配置",
+   "brief": "在SRV01上创建名为LabScope的作用域，范围192.168.10.100-200，排除网关地址，配置路由器(003)和DNS服务器(006)选项。",
+   "designMinutes": 15,
+   "deliverable": "DHCP控制台中作用域属性截图，显示正确的范围和选项值",
+   "steps": [
+    {
+     "text": "添加IPv4作用域，名称LabScope，起始IP 192.168.10.100，结束IP 192.168.10.200，子网掩码255.255.255.0",
+     "command": "Add-DhcpServerv4Scope -Name \"LabScope\" -StartRange 192.168.10.100 -EndRange 192.168.10.200 -SubnetMask 255.255.255.0"
+    },
+    {
+     "text": "排除网关地址192.168.10.1",
+     "command": "Add-DhcpServerv4ExclusionRange -ScopeId 192.168.10.0 -StartRange 192.168.10.1 -EndRange 192.168.10.1"
+    },
+    {
+     "text": "设置作用域选项003（路由器）为192.168.10.1",
+     "command": "Set-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -OptionId 3 -Value 192.168.10.1"
+    },
+    {
+     "text": "设置作用域选项006（DNS服务器）为192.168.10.10 (假设DC01 IP)",
+     "command": "Set-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -OptionId 6 -Value 192.168.10.10"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "DHCP故障转移配置",
+   "brief": "假设存在第二台DHCP服务器（此处模拟配置，实际考核可能仅检查单点配置逻辑或要求描述步骤），配置SRV01与其他DHCP服务器的故障转移伙伴，模式为热备。",
+   "designMinutes": 10,
+   "deliverable": "Get-DhcpServerv4Failover 命令输出截图",
+   "steps": [
+    {
+     "text": "检查当前故障转移状态（若未配置则报错，属正常）",
+     "command": "Get-DhcpServerv4Failover"
+    },
+    {
+     "text": "配置故障转移伙伴（示例命令，需根据实际环境调整PartnerName）",
+     "command": "Add-DhcpServerv4Failover -Name \"LabFailover\" -PartnerServer \"srv02.gs2026.local\" -SharedSecret \"P@ssw0rd!\" -Mode HotStandby"
+    },
+    {
+     "text": "验证故障转移配置是否成功加载",
+     "command": "Get-DhcpServerv4Failover | Select-Object Name, Mode, State"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "DNS角色安装与区域创建",
+   "brief": "在DC01上确认DNS角色已安装，创建正向查找区域training.local和反向查找区域192.168.10.x，并启用动态更新。",
+   "designMinutes": 15,
+   "deliverable": "DNS管理器中区域列表截图",
+   "steps": [
+    {
+     "text": "安装DNS角色（若已随AD安装则跳过，此处强制演示）",
+     "command": "Install-WindowsFeature DNS -IncludeManagementTools"
+    },
+    {
+     "text": "创建主要正向区域training.local，允许安全动态更新",
+     "command": "Add-DnsServerPrimaryZone -Name \"training.local\" -ZoneFile \"training.local.dns\" -DynamicUpdate Secure"
+    },
+    {
+     "text": "创建反向查找区域，对应192.168.10.0/24网段",
+     "command": "Add-DnsServerPrimaryZone -NetworkID \"192.168.10.0/24\" -ZoneFile \"10.168.192.in-addr.arpa.dns\""
+    }
+   ]
+  },
+  {
+   "task": "任务五",
+   "no": "任务五",
+   "title": "DNS记录管理与条件转发",
+   "brief": "在training.local中添加A记录和CNAME记录，配置条件转发器将example.com的查询转发至外部DNS服务器，并测试解析。",
+   "designMinutes": 15,
+   "deliverable": "Resolve-DnsName测试结果截图",
+   "steps": [
+    {
+     "text": "在training.local中添加主机记录web，指向192.168.10.50",
+     "command": "Add-DnsServerResourceRecordA -Name \"web\" -ZoneName \"training.local\" -IPv4Address \"192.168.10.50\""
+    },
+    {
+     "text": "添加别名记录www，指向web.training.local",
+     "command": "Add-DnsServerResourceRecordCName -Name \"www\" -HostNameAlias \"web.training.local\" -ZoneName \"training.local\""
+    },
+    {
+     "text": "配置条件转发器，将example.com转发至8.8.8.8",
+     "command": "Add-DnsServerConditionalForwarderZone -Name \"example.com\" -MasterServers 8.8.8.8"
+    },
+    {
+     "text": "清除DNS缓存并测试解析",
+     "command": "Clear-DnsClientCache; Resolve-DnsName www.training.local"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "IIS Web与FTP over SSL部署",
+   "brief": "在SRV01上安装IIS及FTP组件，创建默认网站，生成自签名证书，配置FTP站点并强制使用SSL连接。",
+   "designMinutes": 25,
+   "deliverable": "浏览器访问https://localhost显示默认页，FTP客户端通过TLS连接成功",
+   "steps": [
+    {
+     "text": "安装Web服务器、管理控制台及FTP相关组件",
+     "command": "Install-WindowsFeature Web-Server,Web-Mgmt-Console,Web-Ftp-Server,Web-Ftp-Ext -IncludeManagementTools"
+    },
+    {
+     "text": "创建新的Web站点TestSite，物理路径C:\\inetpub\\testsite",
+     "command": "New-WebSite -Name TestSite -PhysicalPath C:\\inetpub\\testsite -Port 8080"
+    },
+    {
+     "text": "生成自签名证书用于HTTPS绑定",
+     "command": "New-SelfSignedCertificate -DnsName \"srv01.gs2026.local\" -CertStoreLocation \"cert:\\LocalMachine\\My\""
+    },
+    {
+     "text": "配置FTP站点基本设置并启用SSL策略为Require",
+     "command": "Set-WebConfigurationProperty -pspath 'MACHINE/WEBROOT/APPHOST' -filter \"system.applicationHost/sites/site[@name='Default FTP Site']/ftpServer/security/ssl\" -name \"controlChannelPolicy\" -value \"SslRequire\""
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "DHCP服务状态",
+   "command": "Get-Service DHCPServer",
+   "expected": "Status: Running"
+  },
+  {
+   "no": 2,
+   "check": "DHCP授权状态",
+   "command": "Get-DhcpServerInDC",
+   "expected": "列出SRV01的IP和DNS名称"
+  },
+  {
+   "no": 3,
+   "check": "作用域存在性",
+   "command": "Get-DhcpServerv4Scope",
+   "expected": "包含LabScope，状态Active"
+  },
+  {
+   "no": 4,
+   "check": "DNS区域存在性",
+   "command": "Get-DnsServerZone",
+   "expected": "包含training.local和10.168.192.in-addr.arpa"
+  },
+  {
+   "no": 5,
+   "check": "DNS A记录解析",
+   "command": "Resolve-DnsName web.training.local",
+   "expected": "返回IP 192.168.10.50"
+  },
+  {
+   "no": 6,
+   "check": "IIS站点状态",
+   "command": "Get-IISSite",
+   "expected": "TestSite状态为Started"
+  },
+  {
+   "no": 7,
+   "check": "FTP SSL配置",
+   "command": "Get-WebConfiguration -Filter \"system.applicationHost/sites/site[@name='Default FTP Site']/ftpServer/security/ssl\"",
+   "expected": "controlChannelPolicy值为SslRequire"
+  },
+  {
+   "no": 8,
+   "check": "端口监听检查",
+   "command": "netstat -ano | findstr :8080",
+   "expected": "显示TCP LISTENING状态"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据自动化脚本检查结果与人工截图审核综合评分"
+ },
+ "submit": [
+  "DHCP控制台授权与作用域配置截图",
+  "DNS区域列表及Resolve-DnsName测试截图",
+  "IIS管理器中站点绑定与SSL设置截图",
+  "最终验证命令的执行结果文本日志"
+ ]
+}
