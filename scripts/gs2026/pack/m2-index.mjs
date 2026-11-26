@@ -23,7 +23,7 @@ lines.push('# Linux 系统管理（M2 · 全 6 章）交付总清单');
 lines.push('');
 lines.push(`- 课程：${course.course?.title ?? COURSE_ID}（${COURSE_ID}）`);
 lines.push(`- 生成时间：${new Date().toISOString()}`);
-lines.push(`- 说明：视频按成片到位情况统计；手册当前为平台 AI 初稿，标注待扩写；操作视频现存的是短版试录（64–176 秒、1080p），t10 将替换为 3–6 分钟 Debian 13 实机录制版。`);
+lines.push(`- 说明：视频按成片到位情况统计；手册当前为平台 AI 初稿，标注待扩写；讲解视频为渲染修复版（Debian 13.6 课件，1080p）；操作视频为 t10 Debian 13 实机录制版（3–5 分钟、1080p）。`);
 lines.push('');
 lines.push('| 章 | 条目 | ready | 讲解视频 | 操作视频 | 文档 | 打包缺项 |');
 lines.push('|---|---|---|---|---|---|---|');
