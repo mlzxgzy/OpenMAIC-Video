@@ -115,7 +115,9 @@ export async function generateSceneContent(
               content: buildVisionUserContent(userPrompt, resolvedImages),
             },
           ],
-          maxOutputTokens: modelInfo?.outputWindow,
+          // A runaway provider stream is what turns a heavy scene into a
+          // five-minute hang; a single scene's content fits well inside 8k.
+          maxOutputTokens: Math.min(modelInfo?.outputWindow ?? 4096, 8192),
           maxRetries: 0,
         },
         'scene-content',
@@ -131,7 +133,9 @@ export async function generateSceneContent(
         abortSignal: ctx.signal,
         system: systemPrompt,
         prompt: userPrompt,
-        maxOutputTokens: modelInfo?.outputWindow,
+        // A runaway provider stream is what turns a heavy scene into a
+        // five-minute hang; a single scene's content fits well inside 8k.
+        maxOutputTokens: Math.min(modelInfo?.outputWindow ?? 4096, 8192),
         maxRetries: 0,
       },
       'scene-content',
