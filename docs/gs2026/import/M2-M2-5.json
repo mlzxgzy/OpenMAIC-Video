@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "module": "M2-5",
+  "chapter": "第5章 DNS 与邮件服务",
+  "items": [
+    {
+      "title": "5.1 bind9 DNS 服务",
+      "kind": "explain",
+      "groupLabel": "第5章 DNS 与邮件服务",
+      "brief": "第5章 DNS 与邮件服务·5.1 bind9 DNS 服务。目标：部署 bind9 正反向解析、转发与主从。覆盖：区域文件、正反向解析、转发与递归、主从复制、DNSSEC 概念、dig 排错。关键命令：apt -y install bind9 bind9utils；named-checkconf；named-checkzone example.lab /etc/bind/db.example.lab；dig @127.0.0.1 www.example.lab +short；dig -x 10.0.0.10 +short；rndc status。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "5.2 Postfix + Dovecot 邮件系统",
+      "kind": "explain",
+      "groupLabel": "第5章 DNS 与邮件服务",
+      "brief": "第5章 DNS 与邮件服务·5.2 Postfix + Dovecot 邮件系统。目标：部署虚拟域邮件系统并验证收发与认证。覆盖：虚拟域/虚拟用户、SMTP 认证、IMAP/POP3、别名与转发、队列管理。关键命令：apt -y install postfix dovecot-imapd dovecot-pop3d；postconf -n | grep -E 'myhostname|mydestination'；postqueue -p；postmap -q alice@example.lab mysql:/etc/postfix/mysql-virtual.cf；openssl s_client -connect 127.0.0.1:587 -starttls smtp；curl -u alice:pass imap://127.0.0.1/INBOX。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：DNS 与邮件服务综合演练",
+      "kind": "lab",
+      "groupLabel": "第5章 DNS 与邮件服务",
+      "brief": "实操：DNS 与邮件服务综合演练。以真实终端完成本章核心操作（区域文件、正反向解析、转发与递归、主从复制）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}

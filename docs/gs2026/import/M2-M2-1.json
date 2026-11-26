@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "module": "M2-1",
+  "chapter": "第1章 系统部署与基础环境",
+  "items": [
+    {
+      "title": "1.1 Debian 12 安装、分区与镜像基线",
+      "kind": "explain",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "第1章 系统部署与基础环境·1.1 Debian 12 安装、分区与镜像基线。目标：能独立完成 Debian 12 的最小化安装、分区规划与安装后基线检查。覆盖：介质校验、分区方案（/、/home、swap）、软件选择、首次启动、apt 源、虚拟机快照基线。关键命令：sha256sum debian-12.*.iso；lsblk && df -h；cat /etc/debian_version；ip a；apt update && apt -y upgrade；systemctl status ssh。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "1.2 CLI 环境与文件系统基础操作",
+      "kind": "explain",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "第1章 系统部署与基础环境·1.2 CLI 环境与文件系统基础操作。目标：熟练使用 Shell 完成文件、查找、归档、管道与文本处理。覆盖：命令语法与帮助、文件目录操作、查找、归档压缩、管道与重定向、grep/sed/awk 入门。关键命令：man bash；cp -a /etc /tmp/etc-backup；find /var/log -name '*.log' -mtime -7；tar -czf logs.tgz /var/log；grep -R 'error' /var/log | head；awk '{print $1}' /var/log/syslog | sort | uniq -c。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "1.3 网络配置与 SSH 远程管理",
+      "kind": "explain",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "第1章 系统部署与基础环境·1.3 网络配置与 SSH 远程管理。目标：完成 Debian 12 网络配置、sshd 加固与密钥登录。覆盖：/etc/network/interfaces 与 NetworkManager、IP/路由/解析、sshd 加固、密钥登录、SCP/SFTP。关键命令：ip -br a；ip route；resolvectl status；sshd -T | grep -E 'permitrootlogin|passwordauthentication'；ssh-keygen -t ed25519 && ssh-copy-id；scp file user@host:/tmp/。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：系统部署与基础环境综合演练",
+      "kind": "lab",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "实操：系统部署与基础环境综合演练。以真实终端完成本章核心操作（介质校验、分区方案（/、/home、swap）、软件选择、首次启动）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}

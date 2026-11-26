@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "module": "M2-4",
+  "chapter": "第4章 常见应用服务",
+  "items": [
+    {
+      "title": "4.1 vsftpd 与 FTPS",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.1 vsftpd 与 FTPS。目标：部署 vsftpd 并完成用户隔离、被动端口与 TLS 加密。覆盖：匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书、限速与配额。关键命令：apt -y install vsftpd openssl；grep -E 'chroot_local_user|pasv_' /etc/vsftpd.conf；openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/vsftpd.key -out /etc/ssl/certs/vsftpd.crt；systemctl restart vsftpd；openssl s_client -connect 127.0.0.1:21 -starttls ftp；curl -k --ftp-ssl ftp://user:pass@127.0.0.1/file。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "4.2 Samba 共享与权限联动",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.2 Samba 共享与权限联动。目标：配置 Samba 共享并让文件系统 ACL 与共享权限联动。覆盖：smb.conf 结构、共享级与用户级安全、ACL 映射、域集成概念、smbclient 验证。关键命令：apt -y install samba；testparm -s；smbpasswd -a alice；smbclient -L //127.0.0.1 -U alice；smbclient //127.0.0.1/share -U alice -c 'ls'；getfacl /srv/samba/share。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "4.3 Apache/Nginx 虚拟主机与 HTTPS",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.3 Apache/Nginx 虚拟主机与 HTTPS。目标：部署虚拟主机、HTTPS 与反向代理。覆盖：vhost、rewrite、PHP-FPM（PHP8）、自签与 Let's Encrypt、反向代理、日志分析。关键命令：apt -y install nginx；nginx -t；curl -I http://127.0.0.1；openssl req -x509 ... -out /etc/nginx/ssl/site.crt；curl -kI https://127.0.0.1；awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "4.4 MariaDB 部署与备份",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.4 MariaDB 部署与备份。目标：部署 MariaDB、管理授权并完成逻辑与物理备份。覆盖：安装与初始化、用户与授权、字符集、mysqldump 与物理备份、主从概念。关键命令：apt -y install mariadb-server；mariadb -e 'SELECT VERSION()'；mariadb -e \"CREATE USER 'app'@'localhost' IDENTIFIED BY 'Passw0rd!'; GRANT SELECT ON app.* TO 'app'@'localhost';\"；mysqldump --single-transaction app > app.sql；systemctl stop mariadb && cp -a /var/lib/mysql /backup/mysql；mariadb -e 'SHOW MASTER STATUS'。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：常见应用服务综合演练",
+      "kind": "lab",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "实操：常见应用服务综合演练。以真实终端完成本章核心操作（匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}

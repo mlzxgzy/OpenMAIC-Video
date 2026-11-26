@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "module": "M2",
+  "name": "Linux 系统管理",
+  "items": [
+    {
+      "title": "1.1 Debian 12 安装、分区与镜像基线",
+      "kind": "explain",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "第1章 系统部署与基础环境·1.1 Debian 12 安装、分区与镜像基线。目标：能独立完成 Debian 12 的最小化安装、分区规划与安装后基线检查。覆盖：介质校验、分区方案（/、/home、swap）、软件选择、首次启动、apt 源、虚拟机快照基线。关键命令：sha256sum debian-12.*.iso；lsblk && df -h；cat /etc/debian_version；ip a；apt update && apt -y upgrade；systemctl status ssh。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "1.2 CLI 环境与文件系统基础操作",
+      "kind": "explain",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "第1章 系统部署与基础环境·1.2 CLI 环境与文件系统基础操作。目标：熟练使用 Shell 完成文件、查找、归档、管道与文本处理。覆盖：命令语法与帮助、文件目录操作、查找、归档压缩、管道与重定向、grep/sed/awk 入门。关键命令：man bash；cp -a /etc /tmp/etc-backup；find /var/log -name '*.log' -mtime -7；tar -czf logs.tgz /var/log；grep -R 'error' /var/log | head；awk '{print $1}' /var/log/syslog | sort | uniq -c。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "1.3 网络配置与 SSH 远程管理",
+      "kind": "explain",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "第1章 系统部署与基础环境·1.3 网络配置与 SSH 远程管理。目标：完成 Debian 12 网络配置、sshd 加固与密钥登录。覆盖：/etc/network/interfaces 与 NetworkManager、IP/路由/解析、sshd 加固、密钥登录、SCP/SFTP。关键命令：ip -br a；ip route；resolvectl status；sshd -T | grep -E 'permitrootlogin|passwordauthentication'；ssh-keygen -t ed25519 && ssh-copy-id；scp file user@host:/tmp/。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：系统部署与基础环境综合演练",
+      "kind": "lab",
+      "groupLabel": "第1章 系统部署与基础环境",
+      "brief": "实操：系统部署与基础环境综合演练。以真实终端完成本章核心操作（介质校验、分区方案（/、/home、swap）、软件选择、首次启动）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    },
+    {
+      "title": "2.1 用户与组管理",
+      "kind": "explain",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "第2章 用户、权限与文件访问控制·2.1 用户与组管理。目标：掌握账号、组、密码策略、过期与锁定的完整管理。覆盖：useradd/usermod/groupadd、/etc/passwd、shadow、group 字段、pam_pwquality 密码策略、过期与锁定。关键命令：useradd -m -s /bin/bash alice；passwd -S alice；chage -l alice；chage -M 90 alice；usermod -aG devops alice；grep alice /etc/passwd /etc/group。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "2.2 文件权限、ACL 与特殊权限",
+      "kind": "explain",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "第2章 用户、权限与文件访问控制·2.2 文件权限、ACL 与特殊权限。目标：掌握 rwx/umask、ACL、SUID/SGID/Sticky 与不可变属性。覆盖：rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。关键命令：chmod 750 /srv/app；umask 027；setfacl -m u:alice:rwx /srv/app；getfacl -p /srv/app；chmod g+s /srv/shared；chattr +i /srv/app/readme.txt && lsattr。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "2.3 sudo 细粒度授权与 PAM/AppArmor",
+      "kind": "explain",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "第2章 用户、权限与文件访问控制·2.3 sudo 细粒度授权与 PAM/AppArmor。目标：用 sudoers 做最小权限授权，理解 PAM 限制与 AppArmor 配置。覆盖：sudoers 语法与命令别名、最小权限授权、pam_limits/pam_tally2、AppArmor profile。关键命令：visudo -c；echo 'alice ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx' > /etc/sudoers.d/devops；sudo -l -U alice；sudo -u alice systemctl status nginx；aa-status；aa-complain /usr/sbin/named。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：用户、权限与文件访问控制综合演练",
+      "kind": "lab",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "实操：用户、权限与文件访问控制综合演练。以真实终端完成本章核心操作（useradd/usermod/groupadd、/etc/passwd、shadow、group 字段、pam_pwquality 密码策略、过期与锁定）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    },
+    {
+      "title": "3.1 systemd 服务管理与单元文件",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.1 systemd 服务管理与单元文件。目标：能写自定义 unit 并用 systemctl 管理依赖与开机自启。覆盖：unit 类型、systemctl、自定义 .service、依赖与 target、日志联动、开机自启。关键命令：systemctl list-units --type=service；systemctl status nginx；systemd-analyze verify /etc/systemd/system/check.service；systemctl daemon-reload && systemctl enable --now check.service；journalctl -u check.service -n 20；systemctl is-enabled check.service。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "3.2 软件包管理与仓库配置",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.2 软件包管理与仓库配置。目标：掌握 apt/dpkg、deb822 源、pinning 与依赖修复。覆盖：apt/dpkg、源列表（deb822）、优先级 pinning、本地仓库、依赖修复。关键命令：apt list --installed | wc -l；dpkg -l | grep -c '^ii'；cat /etc/apt/sources.list.d/debian.sources；apt-cache policy nginx；apt -y install --reinstall nginx；apt-mark hold nginx。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "3.3 rsyslog 与 journalctl 日志管理",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.3 rsyslog 与 journalctl 日志管理。目标：配置日志采集、远程转发、轮转与检索。覆盖：rsyslog 规则与远程日志、logrotate、journalctl 过滤与持久化、日志安全。关键命令：journalctl -p err --since today；journalctl --disk-usage；systemctl status rsyslog；cat /etc/logrotate.d/nginx；logrotate -d /etc/logrotate.conf；ss -lunp | grep 514。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "3.4 计划任务：cron 与 systemd timer",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.4 计划任务：cron 与 systemd timer。目标：掌握 cron 与 timer 两种调度方式及执行审计。覆盖：crontab 语法、/etc/cron.d、anacron、timer 单元、执行日志审计。关键命令：crontab -l；echo '*/5 * * * * /usr/local/bin/check.sh' > /etc/cron.d/check；systemctl list-timers；journalctl -u check.timer；grep CRON /var/log/syslog | tail。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：系统运行管理与日志综合演练",
+      "kind": "lab",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "实操：系统运行管理与日志综合演练。以真实终端完成本章核心操作（unit 类型、systemctl、自定义 .service、依赖与 target）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    },
+    {
+      "title": "4.1 vsftpd 与 FTPS",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.1 vsftpd 与 FTPS。目标：部署 vsftpd 并完成用户隔离、被动端口与 TLS 加密。覆盖：匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书、限速与配额。关键命令：apt -y install vsftpd openssl；grep -E 'chroot_local_user|pasv_' /etc/vsftpd.conf；openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/vsftpd.key -out /etc/ssl/certs/vsftpd.crt；systemctl restart vsftpd；openssl s_client -connect 127.0.0.1:21 -starttls ftp；curl -k --ftp-ssl ftp://user:pass@127.0.0.1/file。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "4.2 Samba 共享与权限联动",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.2 Samba 共享与权限联动。目标：配置 Samba 共享并让文件系统 ACL 与共享权限联动。覆盖：smb.conf 结构、共享级与用户级安全、ACL 映射、域集成概念、smbclient 验证。关键命令：apt -y install samba；testparm -s；smbpasswd -a alice；smbclient -L //127.0.0.1 -U alice；smbclient //127.0.0.1/share -U alice -c 'ls'；getfacl /srv/samba/share。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "4.3 Apache/Nginx 虚拟主机与 HTTPS",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.3 Apache/Nginx 虚拟主机与 HTTPS。目标：部署虚拟主机、HTTPS 与反向代理。覆盖：vhost、rewrite、PHP-FPM（PHP8）、自签与 Let's Encrypt、反向代理、日志分析。关键命令：apt -y install nginx；nginx -t；curl -I http://127.0.0.1；openssl req -x509 ... -out /etc/nginx/ssl/site.crt；curl -kI https://127.0.0.1；awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "4.4 MariaDB 部署与备份",
+      "kind": "explain",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "第4章 常见应用服务·4.4 MariaDB 部署与备份。目标：部署 MariaDB、管理授权并完成逻辑与物理备份。覆盖：安装与初始化、用户与授权、字符集、mysqldump 与物理备份、主从概念。关键命令：apt -y install mariadb-server；mariadb -e 'SELECT VERSION()'；mariadb -e \"CREATE USER 'app'@'localhost' IDENTIFIED BY 'Passw0rd!'; GRANT SELECT ON app.* TO 'app'@'localhost';\"；mysqldump --single-transaction app > app.sql；systemctl stop mariadb && cp -a /var/lib/mysql /backup/mysql；mariadb -e 'SHOW MASTER STATUS'。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：常见应用服务综合演练",
+      "kind": "lab",
+      "groupLabel": "第4章 常见应用服务",
+      "brief": "实操：常见应用服务综合演练。以真实终端完成本章核心操作（匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    },
+    {
+      "title": "5.1 bind9 DNS 服务",
+      "kind": "explain",
+      "groupLabel": "第5章 DNS 与邮件服务",
+      "brief": "第5章 DNS 与邮件服务·5.1 bind9 DNS 服务。目标：部署 bind9 正反向解析、转发与主从。覆盖：区域文件、正反向解析、转发与递归、主从复制、DNSSEC 概念、dig 排错。关键命令：apt -y install bind9 bind9utils；named-checkconf；named-checkzone example.lab /etc/bind/db.example.lab；dig @127.0.0.1 www.example.lab +short；dig -x 10.0.0.10 +short；rndc status。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "5.2 Postfix + Dovecot 邮件系统",
+      "kind": "explain",
+      "groupLabel": "第5章 DNS 与邮件服务",
+      "brief": "第5章 DNS 与邮件服务·5.2 Postfix + Dovecot 邮件系统。目标：部署虚拟域邮件系统并验证收发与认证。覆盖：虚拟域/虚拟用户、SMTP 认证、IMAP/POP3、别名与转发、队列管理。关键命令：apt -y install postfix dovecot-imapd dovecot-pop3d；postconf -n | grep -E 'myhostname|mydestination'；postqueue -p；postmap -q alice@example.lab mysql:/etc/postfix/mysql-virtual.cf；openssl s_client -connect 127.0.0.1:587 -starttls smtp；curl -u alice:pass imap://127.0.0.1/INBOX。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：DNS 与邮件服务综合演练",
+      "kind": "lab",
+      "groupLabel": "第5章 DNS 与邮件服务",
+      "brief": "实操：DNS 与邮件服务综合演练。以真实终端完成本章核心操作（区域文件、正反向解析、转发与递归、主从复制）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    },
+    {
+      "title": "6.1 nftables 防火墙",
+      "kind": "explain",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "第6章 防火墙安全与 Shell 自动化·6.1 nftables 防火墙。目标：从空规则集写 nftables 规则，完成 NAT 与持久化。覆盖：表/链/规则集、集合与映射、NAT（snat/dnat）、与 iptables 对照、规则持久化。关键命令：nft list ruleset；nft add table inet filter；nft add chain inet filter input '{ type filter hook input priority 0; policy drop; }'；nft add rule inet filter input tcp dport 22 accept；nft add rule inet nat prerouting iif eth0 tcp dport 80 dnat to 10.0.0.20:80；nft list ruleset > /etc/nftables.conf。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "6.2 Shell 脚本基础",
+      "kind": "explain",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "第6章 防火墙安全与 Shell 自动化·6.2 Shell 脚本基础。目标：掌握变量、条件、循环、函数、参数与调试。覆盖：变量与引号、条件与循环、函数与数组、参数处理、退出码、set -x 调试。关键命令：#!/usr/bin/env bash；set -euo pipefail；for f in /var/log/*.log; do echo $f; done；check() { systemctl is-active \"$1\" || return 1; }；if check nginx; then echo ok; fi；bash -x script.sh。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "6.3 Shell 自动化运维实战",
+      "kind": "explain",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "第6章 防火墙安全与 Shell 自动化·6.3 Shell 自动化运维实战。目标：完成巡检、日志分析、备份同步与告警的脚本工程。覆盖：批量巡检、awk 日志分析、定时备份与 rsync 异地同步、邮件告警、脚本工程化。关键命令：rsync -az --delete /srv/data/ backup@host:/backup/data/；awk '{print $1}' access.log | sort | uniq -c | sort -rn | head；df -h | awk 'NR>1 && $5+0>80 {print $6}'；journalctl -p err --since '1 hour ago' | tail；crontab -l；bash -n check.sh && shellcheck check.sh。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：防火墙安全与 Shell 自动化综合演练",
+      "kind": "lab",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "实操：防火墙安全与 Shell 自动化综合演练。以真实终端完成本章核心操作（表/链/规则集、集合与映射、NAT（snat/dnat）、与 iptables 对照）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}

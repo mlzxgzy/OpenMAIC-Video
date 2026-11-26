@@ -122,3 +122,38 @@ DOCX → PDF：
 ```bash
 soffice --headless --convert-to pdf --outdir docs/gs2026/samples "docs/gs2026/samples/<name>.docx"
 ```
+
+## 十、全章模板化（内容工厂）
+
+章节的单一事实源是 `scripts/gs2026/chapters/<module>.json`：
+
+```json
+{
+  "module": "M2",
+  "name": "Linux 系统管理",
+  "chapters": [
+    {"code": "M2-1", "title": "第1章 系统部署与基础环境",
+     "units": [{"title": "1.1 Debian 12 安装", "objective": "...", "topics": ["..."], "commands": ["..."], "lab": "..."}]}
+  ]
+}
+```
+
+由它生成课程台可导入的条目（每单元 1 条讲解 + 每章 1 条实操）：
+
+```bash
+node scripts/gs2026/factory/scaffold.mjs --spec scripts/gs2026/chapters/linux-m2.json --out docs/gs2026/import
+```
+
+产物：`docs/gs2026/import/M2-M2-<n>.json`（单章）与 `docs/gs2026/import/M2.json`（全模块）。
+
+批量出课的顺序（每章一遍）：
+
+1. 在课程台建课，`导入` 本章条目（或 `POST /api/courses/<id>/items`）；
+2. `POST /api/courses/<id>/plan {start:true}` 排产讲解条目（并发 2，其余排队）；
+3. 课程详情页点「出片」批量导出成片（浏览器需保持打开）；
+4. 实验容器里录 `scripts/gs2026/terminal-video/chapterX-lab.json`，用 `render.mjs` 出操作片；
+5. `POST /api/courses/<id>/videos?itemId=...` 上传登记；
+6. 用 `handbook`/`quiz`/`taskbook`/`scoring` 生成器出本章文档；
+7. `pack/manifest.mjs` 刷新交付清单与 SHA-256。
+
+Windows / Cisco / 华为模块复用同一模板，只需新增 `chapters/<module>.json`。

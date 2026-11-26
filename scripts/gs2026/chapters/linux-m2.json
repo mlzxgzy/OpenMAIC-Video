@@ -1,0 +1,425 @@
+{
+  "module": "M2",
+  "name": "Linux 系统管理",
+  "version": "1",
+  "chapters": [
+    {
+      "code": "M2-1",
+      "title": "第1章 系统部署与基础环境",
+      "units": [
+        {
+          "title": "1.1 Debian 12 安装、分区与镜像基线",
+          "objective": "能独立完成 Debian 12 的最小化安装、分区规划与安装后基线检查",
+          "topics": [
+            "介质校验",
+            "分区方案（/、/home、swap）",
+            "软件选择",
+            "首次启动",
+            "apt 源",
+            "虚拟机快照基线"
+          ],
+          "commands": [
+            "sha256sum debian-12.*.iso",
+            "lsblk && df -h",
+            "cat /etc/debian_version",
+            "ip a",
+            "apt update && apt -y upgrade",
+            "systemctl status ssh"
+          ],
+          "lab": "在虚拟机里完成一次全盘安装，记录分区表并做快照。"
+        },
+        {
+          "title": "1.2 CLI 环境与文件系统基础操作",
+          "objective": "熟练使用 Shell 完成文件、查找、归档、管道与文本处理",
+          "topics": [
+            "命令语法与帮助",
+            "文件目录操作",
+            "查找",
+            "归档压缩",
+            "管道与重定向",
+            "grep/sed/awk 入门"
+          ],
+          "commands": [
+            "man bash",
+            "cp -a /etc /tmp/etc-backup",
+            "find /var/log -name '*.log' -mtime -7",
+            "tar -czf logs.tgz /var/log",
+            "grep -R 'error' /var/log | head",
+            "awk '{print $1}' /var/log/syslog | sort | uniq -c"
+          ],
+          "lab": "用一条管道统计 /var/log 下出现最多的日志文件名。"
+        },
+        {
+          "title": "1.3 网络配置与 SSH 远程管理",
+          "objective": "完成 Debian 12 网络配置、sshd 加固与密钥登录",
+          "topics": [
+            "/etc/network/interfaces 与 NetworkManager",
+            "IP/路由/解析",
+            "sshd 加固",
+            "密钥登录",
+            "SCP/SFTP"
+          ],
+          "commands": [
+            "ip -br a",
+            "ip route",
+            "resolvectl status",
+            "sshd -T | grep -E 'permitrootlogin|passwordauthentication'",
+            "ssh-keygen -t ed25519 && ssh-copy-id",
+            "scp file user@host:/tmp/"
+          ],
+          "lab": "禁用密码登录，仅用密钥 SSH 登录并验证。"
+        }
+      ]
+    },
+    {
+      "code": "M2-2",
+      "title": "第2章 用户、权限与文件访问控制",
+      "units": [
+        {
+          "title": "2.1 用户与组管理",
+          "objective": "掌握账号、组、密码策略、过期与锁定的完整管理",
+          "topics": [
+            "useradd/usermod/groupadd",
+            "/etc/passwd、shadow、group 字段",
+            "pam_pwquality 密码策略",
+            "过期与锁定"
+          ],
+          "commands": [
+            "useradd -m -s /bin/bash alice",
+            "passwd -S alice",
+            "chage -l alice",
+            "chage -M 90 alice",
+            "usermod -aG devops alice",
+            "grep alice /etc/passwd /etc/group"
+          ],
+          "lab": "为一个新员工创建账号、加入组、设置 90 天过期与失败锁定。"
+        },
+        {
+          "title": "2.2 文件权限、ACL 与特殊权限",
+          "objective": "掌握 rwx/umask、ACL、SUID/SGID/Sticky 与不可变属性",
+          "topics": [
+            "rwx/ugo",
+            "umask",
+            "SUID/SGID/Sticky",
+            "getfacl/setfacl",
+            "chattr/lsattr"
+          ],
+          "commands": [
+            "chmod 750 /srv/app",
+            "umask 027",
+            "setfacl -m u:alice:rwx /srv/app",
+            "getfacl -p /srv/app",
+            "chmod g+s /srv/shared",
+            "chattr +i /srv/app/readme.txt && lsattr"
+          ],
+          "lab": "用 ACL 给指定用户单独授权，并用 +i 保护一个关键文件。"
+        },
+        {
+          "title": "2.3 sudo 细粒度授权与 PAM/AppArmor",
+          "objective": "用 sudoers 做最小权限授权，理解 PAM 限制与 AppArmor 配置",
+          "topics": [
+            "sudoers 语法与命令别名",
+            "最小权限授权",
+            "pam_limits/pam_tally2",
+            "AppArmor profile"
+          ],
+          "commands": [
+            "visudo -c",
+            "echo 'alice ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx' > /etc/sudoers.d/devops",
+            "sudo -l -U alice",
+            "sudo -u alice systemctl status nginx",
+            "aa-status",
+            "aa-complain /usr/sbin/named"
+          ],
+          "lab": "只允许 alice 重启 nginx，不允许其它 sudo 命令，并验证。"
+        }
+      ]
+    },
+    {
+      "code": "M2-3",
+      "title": "第3章 系统运行管理与日志",
+      "units": [
+        {
+          "title": "3.1 systemd 服务管理与单元文件",
+          "objective": "能写自定义 unit 并用 systemctl 管理依赖与开机自启",
+          "topics": [
+            "unit 类型",
+            "systemctl",
+            "自定义 .service",
+            "依赖与 target",
+            "日志联动",
+            "开机自启"
+          ],
+          "commands": [
+            "systemctl list-units --type=service",
+            "systemctl status nginx",
+            "systemd-analyze verify /etc/systemd/system/check.service",
+            "systemctl daemon-reload && systemctl enable --now check.service",
+            "journalctl -u check.service -n 20",
+            "systemctl is-enabled check.service"
+          ],
+          "lab": "为巡检脚本写一个 oneshot service 并设为开机运行。"
+        },
+        {
+          "title": "3.2 软件包管理与仓库配置",
+          "objective": "掌握 apt/dpkg、deb822 源、pinning 与依赖修复",
+          "topics": [
+            "apt/dpkg",
+            "源列表（deb822）",
+            "优先级 pinning",
+            "本地仓库",
+            "依赖修复"
+          ],
+          "commands": [
+            "apt list --installed | wc -l",
+            "dpkg -l | grep -c '^ii'",
+            "cat /etc/apt/sources.list.d/debian.sources",
+            "apt-cache policy nginx",
+            "apt -y install --reinstall nginx",
+            "apt-mark hold nginx"
+          ],
+          "lab": "用 pinning 让 nginx 固定在一个版本，再模拟依赖破损并修复。"
+        },
+        {
+          "title": "3.3 rsyslog 与 journalctl 日志管理",
+          "objective": "配置日志采集、远程转发、轮转与检索",
+          "topics": [
+            "rsyslog 规则与远程日志",
+            "logrotate",
+            "journalctl 过滤与持久化",
+            "日志安全"
+          ],
+          "commands": [
+            "journalctl -p err --since today",
+            "journalctl --disk-usage",
+            "systemctl status rsyslog",
+            "cat /etc/logrotate.d/nginx",
+            "logrotate -d /etc/logrotate.conf",
+            "ss -lunp | grep 514"
+          ],
+          "lab": "把本机日志转发到另一台主机并用 tcpdump 验证到达。"
+        },
+        {
+          "title": "3.4 计划任务：cron 与 systemd timer",
+          "objective": "掌握 cron 与 timer 两种调度方式及执行审计",
+          "topics": [
+            "crontab 语法",
+            "/etc/cron.d",
+            "anacron",
+            "timer 单元",
+            "执行日志审计"
+          ],
+          "commands": [
+            "crontab -l",
+            "echo '*/5 * * * * /usr/local/bin/check.sh' > /etc/cron.d/check",
+            "systemctl list-timers",
+            "journalctl -u check.timer",
+            "grep CRON /var/log/syslog | tail"
+          ],
+          "lab": "分别用 cron 与 timer 调度同一个备份脚本并对比日志。"
+        }
+      ]
+    },
+    {
+      "code": "M2-4",
+      "title": "第4章 常见应用服务",
+      "units": [
+        {
+          "title": "4.1 vsftpd 与 FTPS",
+          "objective": "部署 vsftpd 并完成用户隔离、被动端口与 TLS 加密",
+          "topics": [
+            "匿名/本地/虚拟用户",
+            "chroot",
+            "被动模式与防火墙放行",
+            "TLS 证书",
+            "限速与配额"
+          ],
+          "commands": [
+            "apt -y install vsftpd openssl",
+            "grep -E 'chroot_local_user|pasv_' /etc/vsftpd.conf",
+            "openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout /etc/ssl/private/vsftpd.key -out /etc/ssl/certs/vsftpd.crt",
+            "systemctl restart vsftpd",
+            "openssl s_client -connect 127.0.0.1:21 -starttls ftp",
+            "curl -k --ftp-ssl ftp://user:pass@127.0.0.1/file"
+          ],
+          "lab": "配置 FTPS 并验证加密登录与限速生效。"
+        },
+        {
+          "title": "4.2 Samba 共享与权限联动",
+          "objective": "配置 Samba 共享并让文件系统 ACL 与共享权限联动",
+          "topics": [
+            "smb.conf 结构",
+            "共享级与用户级安全",
+            "ACL 映射",
+            "域集成概念",
+            "smbclient 验证"
+          ],
+          "commands": [
+            "apt -y install samba",
+            "testparm -s",
+            "smbpasswd -a alice",
+            "smbclient -L //127.0.0.1 -U alice",
+            "smbclient //127.0.0.1/share -U alice -c 'ls'",
+            "getfacl /srv/samba/share"
+          ],
+          "lab": "让 alice 只能写自己的目录、bob 只读，用 smbclient 双向验证。"
+        },
+        {
+          "title": "4.3 Apache/Nginx 虚拟主机与 HTTPS",
+          "objective": "部署虚拟主机、HTTPS 与反向代理",
+          "topics": [
+            "vhost",
+            "rewrite",
+            "PHP-FPM（PHP8）",
+            "自签与 Let's Encrypt",
+            "反向代理",
+            "日志分析"
+          ],
+          "commands": [
+            "apt -y install nginx",
+            "nginx -t",
+            "curl -I http://127.0.0.1",
+            "openssl req -x509 ... -out /etc/nginx/ssl/site.crt",
+            "curl -kI https://127.0.0.1",
+            "awk '{print $1}' /var/log/nginx/access.log | sort | uniq -c | sort -rn | head"
+          ],
+          "lab": "配置两个域名虚拟主机 + 自签 HTTPS + 反向代理到上游。"
+        },
+        {
+          "title": "4.4 MariaDB 部署与备份",
+          "objective": "部署 MariaDB、管理授权并完成逻辑与物理备份",
+          "topics": [
+            "安装与初始化",
+            "用户与授权",
+            "字符集",
+            "mysqldump 与物理备份",
+            "主从概念"
+          ],
+          "commands": [
+            "apt -y install mariadb-server",
+            "mariadb -e 'SELECT VERSION()'",
+            "mariadb -e \"CREATE USER 'app'@'localhost' IDENTIFIED BY 'Passw0rd!'; GRANT SELECT ON app.* TO 'app'@'localhost';\"",
+            "mysqldump --single-transaction app > app.sql",
+            "systemctl stop mariadb && cp -a /var/lib/mysql /backup/mysql",
+            "mariadb -e 'SHOW MASTER STATUS'"
+          ],
+          "lab": "做一次全库逻辑备份 + 一次冷备，并验证可恢复。"
+        }
+      ]
+    },
+    {
+      "code": "M2-5",
+      "title": "第5章 DNS 与邮件服务",
+      "units": [
+        {
+          "title": "5.1 bind9 DNS 服务",
+          "objective": "部署 bind9 正反向解析、转发与主从",
+          "topics": [
+            "区域文件",
+            "正反向解析",
+            "转发与递归",
+            "主从复制",
+            "DNSSEC 概念",
+            "dig 排错"
+          ],
+          "commands": [
+            "apt -y install bind9 bind9utils",
+            "named-checkconf",
+            "named-checkzone example.lab /etc/bind/db.example.lab",
+            "dig @127.0.0.1 www.example.lab +short",
+            "dig -x 10.0.0.10 +short",
+            "rndc status"
+          ],
+          "lab": "为主从两台 DNS 配置 example.lab 正反向解析并验证同步。"
+        },
+        {
+          "title": "5.2 Postfix + Dovecot 邮件系统",
+          "objective": "部署虚拟域邮件系统并验证收发与认证",
+          "topics": [
+            "虚拟域/虚拟用户",
+            "SMTP 认证",
+            "IMAP/POP3",
+            "别名与转发",
+            "队列管理"
+          ],
+          "commands": [
+            "apt -y install postfix dovecot-imapd dovecot-pop3d",
+            "postconf -n | grep -E 'myhostname|mydestination'",
+            "postqueue -p",
+            "postmap -q alice@example.lab mysql:/etc/postfix/mysql-virtual.cf",
+            "openssl s_client -connect 127.0.0.1:587 -starttls smtp",
+            "curl -u alice:pass imap://127.0.0.1/INBOX"
+          ],
+          "lab": "创建两个虚拟用户互发邮件，并用 IMAP 客户端拉取成功。"
+        }
+      ]
+    },
+    {
+      "code": "M2-6",
+      "title": "第6章 防火墙安全与 Shell 自动化",
+      "units": [
+        {
+          "title": "6.1 nftables 防火墙",
+          "objective": "从空规则集写 nftables 规则，完成 NAT 与持久化",
+          "topics": [
+            "表/链/规则集",
+            "集合与映射",
+            "NAT（snat/dnat）",
+            "与 iptables 对照",
+            "规则持久化"
+          ],
+          "commands": [
+            "nft list ruleset",
+            "nft add table inet filter",
+            "nft add chain inet filter input '{ type filter hook input priority 0; policy drop; }'",
+            "nft add rule inet filter input tcp dport 22 accept",
+            "nft add rule inet nat prerouting iif eth0 tcp dport 80 dnat to 10.0.0.20:80",
+            "nft list ruleset > /etc/nftables.conf"
+          ],
+          "lab": "写一套默认拒绝、放行 SSH/HTTP 并做 DNAT 的规则集。"
+        },
+        {
+          "title": "6.2 Shell 脚本基础",
+          "objective": "掌握变量、条件、循环、函数、参数与调试",
+          "topics": [
+            "变量与引号",
+            "条件与循环",
+            "函数与数组",
+            "参数处理",
+            "退出码",
+            "set -x 调试"
+          ],
+          "commands": [
+            "#!/usr/bin/env bash",
+            "set -euo pipefail",
+            "for f in /var/log/*.log; do echo $f; done",
+            "check() { systemctl is-active \"$1\" || return 1; }",
+            "if check nginx; then echo ok; fi",
+            "bash -x script.sh"
+          ],
+          "lab": "写一个带参数与退出码的服务巡检函数库。"
+        },
+        {
+          "title": "6.3 Shell 自动化运维实战",
+          "objective": "完成巡检、日志分析、备份同步与告警的脚本工程",
+          "topics": [
+            "批量巡检",
+            "awk 日志分析",
+            "定时备份与 rsync 异地同步",
+            "邮件告警",
+            "脚本工程化"
+          ],
+          "commands": [
+            "rsync -az --delete /srv/data/ backup@host:/backup/data/",
+            "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head",
+            "df -h | awk 'NR>1 && $5+0>80 {print $6}'",
+            "journalctl -p err --since '1 hour ago' | tail",
+            "crontab -l",
+            "bash -n check.sh && shellcheck check.sh"
+          ],
+          "lab": "把巡检/备份/分析/告警四个脚本接到 cron 并留下运行报告。"
+        }
+      ]
+    }
+  ]
+}

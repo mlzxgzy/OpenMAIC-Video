@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "module": "M2-2",
+  "chapter": "第2章 用户、权限与文件访问控制",
+  "items": [
+    {
+      "title": "2.1 用户与组管理",
+      "kind": "explain",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "第2章 用户、权限与文件访问控制·2.1 用户与组管理。目标：掌握账号、组、密码策略、过期与锁定的完整管理。覆盖：useradd/usermod/groupadd、/etc/passwd、shadow、group 字段、pam_pwquality 密码策略、过期与锁定。关键命令：useradd -m -s /bin/bash alice；passwd -S alice；chage -l alice；chage -M 90 alice；usermod -aG devops alice；grep alice /etc/passwd /etc/group。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "2.2 文件权限、ACL 与特殊权限",
+      "kind": "explain",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "第2章 用户、权限与文件访问控制·2.2 文件权限、ACL 与特殊权限。目标：掌握 rwx/umask、ACL、SUID/SGID/Sticky 与不可变属性。覆盖：rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。关键命令：chmod 750 /srv/app；umask 027；setfacl -m u:alice:rwx /srv/app；getfacl -p /srv/app；chmod g+s /srv/shared；chattr +i /srv/app/readme.txt && lsattr。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "2.3 sudo 细粒度授权与 PAM/AppArmor",
+      "kind": "explain",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "第2章 用户、权限与文件访问控制·2.3 sudo 细粒度授权与 PAM/AppArmor。目标：用 sudoers 做最小权限授权，理解 PAM 限制与 AppArmor 配置。覆盖：sudoers 语法与命令别名、最小权限授权、pam_limits/pam_tally2、AppArmor profile。关键命令：visudo -c；echo 'alice ALL=(root) NOPASSWD: /usr/bin/systemctl restart nginx' > /etc/sudoers.d/devops；sudo -l -U alice；sudo -u alice systemctl status nginx；aa-status；aa-complain /usr/sbin/named。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：用户、权限与文件访问控制综合演练",
+      "kind": "lab",
+      "groupLabel": "第2章 用户、权限与文件访问控制",
+      "brief": "实操：用户、权限与文件访问控制综合演练。以真实终端完成本章核心操作（useradd/usermod/groupadd、/etc/passwd、shadow、group 字段、pam_pwquality 密码策略、过期与锁定）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}

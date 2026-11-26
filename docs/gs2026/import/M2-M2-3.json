@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "module": "M2-3",
+  "chapter": "第3章 系统运行管理与日志",
+  "items": [
+    {
+      "title": "3.1 systemd 服务管理与单元文件",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.1 systemd 服务管理与单元文件。目标：能写自定义 unit 并用 systemctl 管理依赖与开机自启。覆盖：unit 类型、systemctl、自定义 .service、依赖与 target、日志联动、开机自启。关键命令：systemctl list-units --type=service；systemctl status nginx；systemd-analyze verify /etc/systemd/system/check.service；systemctl daemon-reload && systemctl enable --now check.service；journalctl -u check.service -n 20；systemctl is-enabled check.service。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "3.2 软件包管理与仓库配置",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.2 软件包管理与仓库配置。目标：掌握 apt/dpkg、deb822 源、pinning 与依赖修复。覆盖：apt/dpkg、源列表（deb822）、优先级 pinning、本地仓库、依赖修复。关键命令：apt list --installed | wc -l；dpkg -l | grep -c '^ii'；cat /etc/apt/sources.list.d/debian.sources；apt-cache policy nginx；apt -y install --reinstall nginx；apt-mark hold nginx。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "3.3 rsyslog 与 journalctl 日志管理",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.3 rsyslog 与 journalctl 日志管理。目标：配置日志采集、远程转发、轮转与检索。覆盖：rsyslog 规则与远程日志、logrotate、journalctl 过滤与持久化、日志安全。关键命令：journalctl -p err --since today；journalctl --disk-usage；systemctl status rsyslog；cat /etc/logrotate.d/nginx；logrotate -d /etc/logrotate.conf；ss -lunp | grep 514。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "3.4 计划任务：cron 与 systemd timer",
+      "kind": "explain",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "第3章 系统运行管理与日志·3.4 计划任务：cron 与 systemd timer。目标：掌握 cron 与 timer 两种调度方式及执行审计。覆盖：crontab 语法、/etc/cron.d、anacron、timer 单元、执行日志审计。关键命令：crontab -l；echo '*/5 * * * * /usr/local/bin/check.sh' > /etc/cron.d/check；systemctl list-timers；journalctl -u check.timer；grep CRON /var/log/syslog | tail。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：系统运行管理与日志综合演练",
+      "kind": "lab",
+      "groupLabel": "第3章 系统运行管理与日志",
+      "brief": "实操：系统运行管理与日志综合演练。以真实终端完成本章核心操作（unit 类型、systemctl、自定义 .service、依赖与 target）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}

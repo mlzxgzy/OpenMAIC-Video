@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "module": "M2-6",
+  "chapter": "第6章 防火墙安全与 Shell 自动化",
+  "items": [
+    {
+      "title": "6.1 nftables 防火墙",
+      "kind": "explain",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "第6章 防火墙安全与 Shell 自动化·6.1 nftables 防火墙。目标：从空规则集写 nftables 规则，完成 NAT 与持久化。覆盖：表/链/规则集、集合与映射、NAT（snat/dnat）、与 iptables 对照、规则持久化。关键命令：nft list ruleset；nft add table inet filter；nft add chain inet filter input '{ type filter hook input priority 0; policy drop; }'；nft add rule inet filter input tcp dport 22 accept；nft add rule inet nat prerouting iif eth0 tcp dport 80 dnat to 10.0.0.20:80；nft list ruleset > /etc/nftables.conf。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "6.2 Shell 脚本基础",
+      "kind": "explain",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "第6章 防火墙安全与 Shell 自动化·6.2 Shell 脚本基础。目标：掌握变量、条件、循环、函数、参数与调试。覆盖：变量与引号、条件与循环、函数与数组、参数处理、退出码、set -x 调试。关键命令：#!/usr/bin/env bash；set -euo pipefail；for f in /var/log/*.log; do echo $f; done；check() { systemctl is-active \"$1\" || return 1; }；if check nginx; then echo ok; fi；bash -x script.sh。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "6.3 Shell 自动化运维实战",
+      "kind": "explain",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "第6章 防火墙安全与 Shell 自动化·6.3 Shell 自动化运维实战。目标：完成巡检、日志分析、备份同步与告警的脚本工程。覆盖：批量巡检、awk 日志分析、定时备份与 rsync 异地同步、邮件告警、脚本工程化。关键命令：rsync -az --delete /srv/data/ backup@host:/backup/data/；awk '{print $1}' access.log | sort | uniq -c | sort -rn | head；df -h | awk 'NR>1 && $5+0>80 {print $6}'；journalctl -p err --since '1 hour ago' | tail；crontab -l；bash -n check.sh && shellcheck check.sh。要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。"
+    },
+    {
+      "title": "实操：防火墙安全与 Shell 自动化综合演练",
+      "kind": "lab",
+      "groupLabel": "第6章 防火墙安全与 Shell 自动化",
+      "brief": "实操：防火墙安全与 Shell 自动化综合演练。以真实终端完成本章核心操作（表/链/规则集、集合与映射、NAT（snat/dnat）、与 iptables 对照）并逐条验证；录制为终端操作视频，命令与输出必须真实。"
+    }
+  ]
+}
