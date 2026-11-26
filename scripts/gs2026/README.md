@@ -12,7 +12,14 @@ scripts/gs2026/handbook/chapter2.json                培训手册内容（结构
 scripts/gs2026/handbook/build.mjs                    手册 docx 生成器
 scripts/gs2026/quiz/chapter2.json                    题库内容（题目 + 答案 + 解析）
 scripts/gs2026/quiz/build.py                         题库 xlsx 生成器
-docs/gs2026/samples/                                 样章产物（视频 / docx / xlsx）
+scripts/gs2026/taskbook/chapter2.json               实训任务书内容
+scripts/gs2026/taskbook/build.mjs                    任务书 docx 生成器
+scripts/gs2026/scoring/chapter2.json                 评分细则内容（任务 / 判分点 / 分值）
+scripts/gs2026/scoring/build.py                      评分细则 xlsx 生成器
+scripts/gs2026/exam/build.mjs                        试题册 docx 生成器（从题库 JSON）
+scripts/gs2026/env/                                  在线实验环境（Dockerfile / 重置 / 打包 / 部署说明）
+scripts/gs2026/pack/manifest.mjs                     交付清单 + SHA-256 + 目录结构说明
+docs/gs2026/samples/                                 样章产物（视频 / docx / xlsx / pdf / 环境包）
 ```
 
 ## 一、建课与导入
@@ -72,3 +79,46 @@ python3 scripts/gs2026/quiz/build.py \
 - `openmaic.yml` 已按百炼配置 LLM / TTS（本地文件，不提交）；
 - 渲染服务 `127.0.0.1:9000` 可用（`/api/export-video/capability` 返回 enabled）；
 - ffmpeg/ffprobe、`/usr/bin/google-chrome-stable`、`@playwright/test` 可用。
+
+## 七、实训任务书与评分细则
+
+```bash
+node scripts/gs2026/taskbook/build.mjs \
+  --content scripts/gs2026/taskbook/chapter2.json \
+  --out "docs/gs2026/samples/2-用户权限与文件访问控制-实训任务书.docx"
+
+python3 scripts/gs2026/scoring/build.py \
+  --content scripts/gs2026/scoring/chapter2.json \
+  --out "docs/gs2026/samples/2-用户权限与文件访问控制-评分细则.xlsx"
+```
+
+任务书覆盖：任务背景、训练目标、环境与账号、6 个任务、验证判据、评分与提交。评分细则含总览、分步得分、判分记录、说明四个 sheet。
+
+## 八、试题册（Word 版）
+
+```bash
+node scripts/gs2026/exam/build.mjs \
+  --content scripts/gs2026/quiz/chapter2.json \
+  --out "docs/gs2026/samples/2-用户权限与文件访问控制-试题册.docx"
+```
+
+试卷前半为题目、后半为答案与解析；与 Excel 题库共用同一份 JSON，避免两处维护。
+
+## 九、在线实验环境与交付清单
+
+```bash
+# 构建 + 启动（Debian 12，含 acl/sudo/pwquality；需 --cap-add LINUX_IMMUTABLE）
+sh scripts/gs2026/env/build.sh
+
+# 打包成可交付镜像 + SHA-256
+sh scripts/gs2026/env/package.sh
+
+# 生成交付清单、校验值与目录结构说明
+node scripts/gs2026/pack/manifest.mjs --root docs/gs2026/samples --module M2 --chapter 2
+```
+
+DOCX → PDF：
+
+```bash
+soffice --headless --convert-to pdf --outdir docs/gs2026/samples "docs/gs2026/samples/<name>.docx"
+```
