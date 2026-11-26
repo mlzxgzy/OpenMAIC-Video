@@ -21,7 +21,7 @@ describe('buildExplainRequirement', () => {
     expect(text).toContain('所属章节：第一章');
     expect(text).toContain('本节：安装 IIS');
     expect(text).toContain('本节要求：用 PowerShell 安装并验证 200');
-    expect(text).toContain('请产出这一节的讲解课件');
+    expect(text).toContain('请按「任务式」课件产出这一节');
   });
 
   it('omits a missing goal and group and marks a missing brief', () => {

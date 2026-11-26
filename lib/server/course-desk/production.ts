@@ -13,6 +13,7 @@ import { generationRunConfig } from '@/lib/server/generation/run/config';
 import { ActiveRunLimitError } from '@/lib/server/generation/run/store';
 import { startGenerationRun } from '@/lib/server/generation/run/start';
 import { buildExplainRequirement } from '@/lib/course-desk/requirement';
+import { buildTaskDeckDesign } from '@/lib/course-desk/deck';
 import { hashBrief } from '@/lib/course-desk/status';
 import { COURSE_DESK_ACTIVE_RUN_STATES, type CourseDeskRunState } from '@/lib/course-desk/types';
 import {
@@ -77,6 +78,12 @@ async function dispatchOne(
     input.ownerId,
     {
       requirement: explainRequirement(item),
+      deckDesign: buildTaskDeckDesign({
+        courseTitle: item.courseTitle,
+        chapterLabel: item.groupLabel,
+        title: item.title,
+        brief: item.brief,
+      }),
       materialIds: item.materialIds,
       interactive: false,
       taskEngine: false,
