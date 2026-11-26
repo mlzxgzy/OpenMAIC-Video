@@ -26,7 +26,7 @@ describe('resource profiles', () => {
       PRODUCER_FORCE_SCREENSHOT: 'false',
       PRODUCER_BROWSER_GPU_MODE: 'software',
       PRODUCER_ENABLE_BROWSER_POOL: 'false',
-      PRODUCER_EXPECTED_CHROMIUM_MAJOR: '151',
+      PRODUCER_EXPECTED_CHROMIUM_MAJOR: '156',
       RENDER_REQUIRE_BEGINFRAME: 'false',
     });
   });
@@ -51,7 +51,7 @@ describe('resource profiles', () => {
       PRODUCER_BROWSER_GPU_MODE: 'software',
       PRODUCER_MAX_WORKERS: '1',
       PRODUCER_ENABLE_BROWSER_POOL: 'false',
-      PRODUCER_EXPECTED_CHROMIUM_MAJOR: '151',
+      PRODUCER_EXPECTED_CHROMIUM_MAJOR: '156',
       RENDER_REQUIRE_BEGINFRAME: 'false',
     });
   });

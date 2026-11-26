@@ -70,7 +70,7 @@ function requiredProducerEnvironment(profile: ResourceProfile): Record<string, s
     // eligible with no host GPU or device passthrough.
     PRODUCER_BROWSER_GPU_MODE: 'software',
     PRODUCER_ENABLE_BROWSER_POOL: 'false',
-    PRODUCER_EXPECTED_CHROMIUM_MAJOR: '151',
+    PRODUCER_EXPECTED_CHROMIUM_MAJOR: '156',
     RENDER_REQUIRE_BEGINFRAME: String(profile.requireBeginFrame),
   };
 }

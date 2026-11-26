@@ -8,52 +8,52 @@
     {
       "cmd": "systemctl is-system-running; systemctl list-units --type=service --state=running --no-pager | head -6",
       "cwd": "/root",
-      "narration": "先看 systemd 是否处于 running，再列出正在运行的服务。"
+      "narration": "先给系统状态定个调：systemctl is-system-running 返回 running，表示所有单元都正常启动；再列正在运行的服务，看 ssh、cron、nginx 这些基础件是否就位。如果返回 degraded，说明有单元失败，用 systemctl --failed 逐个排查，别带着 degraded 往下做实验。"
     },
     {
       "cmd": "printf '#!/bin/bash\\necho \"check $(date +%%F_%%T)\"\\n' > /usr/local/bin/check.sh; chmod +x /usr/local/bin/check.sh",
       "cwd": "/root",
-      "narration": "写一个最小巡检脚本，作为后面自定义服务的执行体。"
+      "narration": "写一个最小可用的检查脚本 /usr/local/bin/check.sh：三行，回显一行带时间戳的 check。chmod +x 给执行权限。脚本本身很简单，重点是后面把它交给 systemd 托管，实现开机自启、失败重启、日志进 journal，比丢进 crontab 更可控。"
     },
     {
       "cmd": "printf '[Unit]\\nDescription=Lab check\\n[Service]\\nType=oneshot\\nExecStart=/usr/local/bin/check.sh\\n[Install]\\nWantedBy=multi-user.target\\n' > /etc/systemd/system/check.service; systemd-analyze verify /etc/systemd/system/check.service",
       "cwd": "/root",
-      "narration": "写一个 oneshot 类型的 unit 文件，先让 systemd-analyze verify 做语法校验。"
+      "narration": "编一个 oneshot 类型的单元：Type=oneshot 表示跑完就退出，ExecStart 指向刚才的脚本。写完先用 systemd-analyze verify 做静态校验，它会把语法错误、路径不存在这类问题提前报出来，比等 enable 失败再排快得多，建议所有自定义单元都先过一遍。"
     },
     {
       "cmd": "systemctl daemon-reload; systemctl enable --now check.service; systemctl status check.service --no-pager | head -8",
       "cwd": "/root",
-      "narration": "daemon-reload 重新读盘，enable --now 一步完成开机自启和立即启动，再用 status 看结果。"
+      "narration": "daemon-reload 让 systemd 重新读单元文件，然后 enable --now 同时做开机自启和立即启动；systemctl status 看到 Active: active (exited) 说明 oneshot 正常跑完。注意改过单元文件之后必须 daemon-reload，否则跑的还是旧定义，这是最常见的坑。"
     },
     {
       "cmd": "journalctl -u check.service --no-pager -n 6",
       "cwd": "/root",
-      "narration": "unit 的标准输出会进 journal，用 journalctl -u 按服务过滤。"
+      "narration": "看这个单元自己的日志：journalctl -u check.service 按单元过滤，-n 6 取最近六行。能看到 Finished check.service 和 Deactivated successfully，说明执行成功。排查服务问题永远先看这一条，比翻 /var/log 里的杂项文件快得多。"
     },
     {
       "cmd": "apt-cache policy nginx | head -5; apt-mark showhold",
       "cwd": "/root",
-      "narration": "包管理：看候选版本与已 hold 的包。hold 用来锁定关键版本。"
+      "narration": "软件包侧：apt-cache policy 看 nginx 的候选版本和来源，apt-mark showhold 列出被 hold 住的包。被 hold 的包 apt upgrade 不会动它，生产环境锁版本常用这招。这里没有 hold，输出为空是正常现象，说明所有包都跟随仓库升级。"
     },
     {
       "cmd": "cat /etc/logrotate.d/nginx; logrotate -d /etc/logrotate.conf 2>&1 | tail -6",
       "cwd": "/root",
-      "narration": "日志轮转：看 nginx 的轮转规则，再用 -d 做一次演练，不真正切割。"
+      "narration": "日志轮转：/etc/logrotate.d/nginx 是 nginx 包自带的轮转配置，按天切分、保留若干份、切完给 nginx 发信号重开日志。logrotate -d 是 dry-run，只打印判断过程不真改文件，适合调参；线上排障先 -d 看清楚再执行，避免误删日志。"
     },
     {
       "cmd": "printf '*/5 * * * * root /usr/local/bin/check.sh\\n' > /etc/cron.d/lab-check; cat /etc/cron.d/lab-check",
       "cwd": "/root",
-      "narration": "cron 的 /etc/cron.d 写法比 crontab -e 更适合交付，格式是 分 时 日 月 周 用户 命令。"
+      "narration": "周期任务不只 cron 一种。这里先在 /etc/cron.d 下写一条每五分钟执行检查脚本的 cron：cron.d 的格式比用户 crontab 多一个用户字段，这里是 root；写完 cat 确认。注意文件的属主必须是 root、权限 644，否则 cron 会静默忽略，不报错。"
     },
     {
       "cmd": "systemctl list-timers --all --no-pager | head -6",
       "cwd": "/root",
-      "narration": "对照 systemd timer：list-timers 能看到下次触发时间，是 cron 的现代替代。"
+      "narration": "systemctl list-timers --all 列出所有 timer 和下次触发时间，能看到 apt-daily、man-db 这类系统自带任务。timer 相比 cron 的好处是能查状态、能设依赖、失败有日志，新系统上更推荐用 timer 替代 cron 做定时任务。"
     },
     {
       "cmd": "journalctl --disk-usage; echo '---'; systemd-analyze blame | head -5",
       "cwd": "/root",
-      "narration": "最后看日志占用的磁盘和开机耗时排行，这两项直接影响交付验收。"
+      "narration": "最后看日志占多少磁盘：journalctl --disk-usage，再用 systemd-analyze blame 看开机各单元耗时。日志暴涨是磁盘写满的头号原因，建议配 SystemMaxUse 限制上限；blame 里排前几名的单元值得优化，尤其是启动慢的第三方服务。"
     }
   ],
   "reset": [

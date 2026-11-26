@@ -2,58 +2,59 @@
   "title": "实验5 DNS 与邮件服务",
   "chapter": "第5章 DNS 与邮件服务",
   "prepare": [
-    "export DEBIAN_FRONTEND=noninteractive; echo 'postfix postfix/main_mailer_type select Internet Site' | debconf-set-selections; echo 'postfix postfix/mailname string lab.local' | debconf-set-selections; apt-get -y install bind9 bind9-utils dnsutils postfix dovecot-core dovecot-imapd >/dev/null 2>&1; systemctl reset-failed named dovecot 2>/dev/null; systemctl enable --now named dovecot >/dev/null 2>&1; true"
+    "export DEBIAN_FRONTEND=noninteractive; echo 'postfix postfix/main_mailer_type select Internet Site' | debconf-set-selections; echo 'postfix postfix/mailname string lab.local' | debconf-set-selections; apt-get -y install bind9 bind9-utils dnsutils postfix dovecot-core dovecot-imapd >/dev/null 2>&1; systemctl reset-failed named dovecot 2>/dev/null; systemctl enable --now named dovecot >/dev/null 2>&1; true",
+    "postconf -e \"myhostname = mail.lab.local\"; postconf -e \"mydomain = lab.local\"; systemctl restart postfix; systemctl is-active postfix"
   ],
   "steps": [
     {
       "cmd": "named -v; systemctl start named >/dev/null 2>&1; systemctl is-active named || true",
       "cwd": "/root",
-      "narration": "确认 bind9 版本与运行状态；Debian 13 自带 bind 9.20。"
+      "narration": "第 5 章做 DNS 和邮件。先看 bind9：named -v 输出 BIND 9.20.30-1~deb13u1，Debian 13 自带这个版本；启动服务后 is-active 返回 active。bind 的配置分三层：named.conf 主入口、named.conf.options 全局选项、named.conf.local 放本地定义的区。"
     },
     {
       "cmd": "printf '$TTL 600\\n@ IN SOA ns1.example.lab. root.example.lab. (2026112601 3600 600 86400 600)\\n IN NS ns1.example.lab.\\nns1 IN A 127.0.0.1\\nwww IN A 10.0.0.10\\n' > /etc/bind/db.example.lab; named-checkzone example.lab /etc/bind/db.example.lab",
       "cwd": "/root",
-      "narration": "写正向区域文件，注意 SOA 的序列号与括号换行；named-checkzone 先做语法校验。"
+      "narration": "写正向区文件 db.example.lab：SOA 行的序列号用日期加序号，方便从库判断更新；NS 指向 ns1；www 的 A 记录指向 10.0.0.10。写完用 named-checkzone 校验，它会检查语法、SOA 完整性、记录类型，比直接重启安全，能避免把服务改挂。"
     },
     {
       "cmd": "printf 'zone \"example.lab\" { type master; file \"/etc/bind/db.example.lab\"; };\\n' > /etc/bind/named.conf.local; named-checkconf && systemctl restart named",
       "cwd": "/root",
-      "narration": "把区域登记到 named.conf.local，named-checkconf 通过后重启服务。"
+      "narration": "把区挂到 named.conf.local：zone 名 example.lab、type master、file 指向刚写的文件。named-checkconf 校验主配置，通过再 systemctl restart named。改 DNS 一定要先 checkconf 再重启，否则一个语法错误会让整个解析服务起不来，远程诊断会很麻烦。"
     },
     {
       "cmd": "dig @127.0.0.1 www.example.lab +short; dig @127.0.0.1 example.lab NS +short",
       "cwd": "/root",
-      "narration": "用 dig 直接向本机查询 A 记录与 NS 记录，验证解析生效。"
+      "narration": "用 dig 验证：dig @127.0.0.1 www.example.lab 拿 A 记录，dig NS 拿权威服务器。@127.0.0.1 指定查本机，避免被上游缓存干扰。看到 ANSWER SECTION 里出现 10.0.0.10 就说明解析链路通了，没有就看区文件加载日志。"
     },
     {
       "cmd": "printf '$TTL 600\\n@ IN SOA ns1.example.lab. root.example.lab. (2026112602 3600 600 86400 600)\\n IN NS ns1.example.lab.\\n10 IN PTR www.example.lab.\\n' > /etc/bind/db.10.0.0; printf 'zone \"0.0.10.in-addr.arpa\" { type master; file \"/etc/bind/db.10.0.0\"; };\\n' >> /etc/bind/named.conf.local; named-checkconf && systemctl restart named; dig -x 10.0.0.10 @127.0.0.1 +short",
       "cwd": "/root",
-      "narration": "配置反向区域并验证 PTR：正向和反向都要能查，才算 DNS 配完整。"
+      "narration": "反向解析：写 db.10.0.0 这个 PTR 区，名字按网段倒序写成 0.0.10.in-addr.arpa，追加到 named.conf.local 后重启，再 dig -x 10.0.0.10 验证。反查在日志审计和邮件反垃圾里都要用，别跳过这一步。"
     },
     {
       "cmd": "rndc status | head -5",
       "cwd": "/root",
-      "narration": "rndc 是 bind 的管理通道，这里确认服务状态与版本。"
+      "narration": "rndc status 看 bind 的运行状态：版本、启动时间、查询统计、递归开关都在里面。rndc 走 953 端口的控制通道并用 key 认证，比 kill -HUP 优雅，重载区、刷新缓存也能用它，是 bind 运维的标准工具。"
     },
     {
       "cmd": "systemctl is-active postfix; postconf -n | head -8",
       "cwd": "/root",
-      "narration": "邮件先看 Postfix：postconf -n 只打印非默认配置，便于核对基线。"
+      "narration": "邮件服务器先看 postfix：is-active 确认在跑，postconf -n 只打印非默认配置项——排查配置错误时这个比 cat main.cf 有效得多，屏幕上 inet_protocols、mailbox_command 这些都是实际生效值。改完配置要 postfix check 再 reload。"
     },
     {
       "cmd": "systemctl is-active dovecot; doveadm service status 2>/dev/null | head -5",
       "cwd": "/root",
-      "narration": "Dovecot 提供 IMAP/POP3，doveadm 用来看服务与连接状态。"
+      "narration": "Dovecot 负责收信：is-active 看状态，doveadm service status 列出 imap、lmtp 等进程和连接数。Dovecot 的进程模型是按需 fork，限制项在 process_limit、client_limit，压测和容量规划主要盯这两个数。"
     },
     {
       "cmd": "ss -lntp | grep -E ':53|:25|:587|:993' ",
       "cwd": "/root",
-      "narration": "用 ss 看关键端口监听：53 DNS、25/587 SMTP、993 IMAPS。"
+      "narration": "用 ss -lntp 一次看全端口：53 是 DNS，25 是 SMTP，993 是 IMAPS；587 提交端口 Debian 默认没开，需要时在 master.cf 里解开 submission 段再重启。服务起没起、监听在哪个地址、由哪个进程持有，一条命令全都有，排查端口冲突就靠它。"
     },
     {
       "cmd": "journalctl -u named -u postfix -n 6 --no-pager",
       "cwd": "/root",
-      "narration": "最后按服务看日志，确认没有启动错误。"
+      "narration": "最后看日志：journalctl -u named -u postfix 同时过滤两个单元，可以写多个 -u。named 的 managed-keys 信任根密钥、postfix 的启动行都在这里；出问题先看日志再改配置，这是运维的基本纪律，也能避免盲改。"
     }
   ],
   "reset": [

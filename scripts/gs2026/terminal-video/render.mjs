@@ -258,8 +258,8 @@ async function main() {
   const host = typeof args.host === 'string' ? args.host : typeof args.ssh === 'string' ? args.ssh : null;
   const timeoutMs = Math.max(5, Number(args.timeout ?? 180)) * 1000;
   const container = process.env.TERM_CONTAINER ?? 'gs2026-lab';
-  const label = typeof args.label === 'string' ? args.label : 'root@debian12';
-  const badge = typeof args.badge === 'string' ? args.badge : 'Debian 12 · 真实命令回放';
+  const label = typeof args.label === 'string' ? args.label : 'root@debian13';
+  const badge = typeof args.badge === 'string' ? args.badge : 'Debian 13 · 真实命令回放';
   const env = readEnvLocal();
   const spec = JSON.parse(readFileSync(specPath, 'utf8'));
   const mode = host ? `ssh ${host}` : `docker exec ${container}`;

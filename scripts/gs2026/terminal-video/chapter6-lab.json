@@ -8,52 +8,52 @@
     {
       "cmd": "nft list ruleset; nft add table inet filter; nft add chain inet filter input '{ type filter hook input priority 0; policy accept; }'",
       "cwd": "/root",
-      "narration": "从空规则集开始：建表 inet filter，再建 input 链。先 accept 策略，避免把自己锁在外面。"
+      "narration": "第 6 章做防火墙和 Shell 自动化。nftables 用表、链、规则三级结构：先 nft list ruleset 看当前规则，再建 inet filter 表，建 input 基链并挂到 input 钩子，policy 先设为 accept 保证不断连——改防火墙最怕把自己踢下线。"
     },
     {
       "cmd": "nft add rule inet filter input ct state established,related accept; nft add rule inet filter input tcp dport 22 accept; nft add rule inet filter input tcp dport 8080 accept; nft list chain inet filter input",
       "cwd": "/root",
-      "narration": "先放行已建立连接、SSH 和 8080，再追加默认拒绝。顺序在 nftables 里很重要。"
+      "narration": "往里加规则：先放行 ct state established,related，保证已建立连接的回包不被丢；再放行 22 和 8080 两个端口。用 nft list chain 看结果，规则顺序就是匹配顺序，放行在前、拒绝在后，写反了会直接断服务。"
     },
     {
       "cmd": "nft add set inet filter bad_hosts '{ type ipv4_addr; flags timeout; }'; nft add element inet filter bad_hosts { 203.0.113.10 timeout 1h }; nft list set inet filter bad_hosts",
       "cwd": "/root",
-      "narration": "集合可以把一批地址装进一条规则，timeout 适合临时封禁。"
+      "narration": "用集合管理恶意地址：建一个带 timeout 标志的 ipv4_addr 集合 bad_hosts，加元素 203.0.113.10 并设一小时超时。到点自动移除，不用写定时任务清理，这是 nftables 比 iptables 好用的一点，适合做临时封禁。"
     },
     {
       "cmd": "nft add rule inet filter input ip saddr @bad_hosts drop; nft -a list chain inet filter input | tail -3",
       "cwd": "/root",
-      "narration": "把集合接进规则：来自集合内地址的流量直接丢弃。"
+      "narration": "把集合挂进规则：ip saddr @bad_hosts drop。nft -a 查看带 handle 编号的规则，方便以后精确删除或插入。注意 drop 规则要放在 accept 之后，否则连 22 都会被切断，所以改之前一定保留控制台或带外通道。"
     },
     {
       "cmd": "nft list ruleset > /etc/nftables.conf; systemctl enable --now nftables; systemctl is-active nftables",
       "cwd": "/root",
-      "narration": "规则要持久化到 /etc/nftables.conf，否则重启就丢；nftables.service 负责开机加载。"
+      "narration": "持久化：nft list ruleset 导出到 /etc/nftables.conf，再 enable --now nftables，开机自动加载。改完记得 systemctl restart nftables 验证一遍，别等重启才发现文件写错——那台机器可能就再也连不上了。"
     },
     {
       "cmd": "printf '#!/bin/bash\\nset -euo pipefail\\nfor svc in nginx mariadb; do systemctl is-active \"$svc\" >/dev/null && echo \"$svc ok\" || echo \"$svc down\"; done\\n' > /usr/local/bin/health.sh; chmod +x /usr/local/bin/health.sh; /usr/local/bin/health.sh",
       "cwd": "/root",
-      "narration": "Shell 基础：set -euo pipefail 加循环，写一个服务巡检脚本并直接执行。"
+      "narration": "写运维脚本 health.sh：for 循环检查 nginx、mariadb 是不是 active，分别输出 ok 或 down。set -euo pipefail 让脚本遇错即停、未定义变量报错、管道失败可捕获，这是生产脚本的标配开头，能避免静默失败。"
     },
     {
       "cmd": "bash -n /usr/local/bin/health.sh && echo syntax-ok; systemctl is-active nginx",
       "cwd": "/root",
-      "narration": "用 bash -n 做语法检查，比直接运行更安全。"
+      "narration": "bash -n 只做语法检查不执行，适合放进 CI 或提交前钩子；再 systemctl is-active nginx 确认检查对象本身是活的。脚本要先能被静态验证，再谈逻辑正确，否则一个拼写错误会在凌晨三点才暴露。"
     },
     {
       "cmd": "printf '#!/bin/bash\\nset -euo pipefail\\nLIMIT=80\\ndf -h | awk -v l=\"$LIMIT\" '\\''NR>1 && $5+0>l {print $6, $5}'\\'' || true\\n' > /usr/local/bin/disk.sh; bash /usr/local/bin/disk.sh; echo done",
       "cwd": "/root",
-      "narration": "把磁盘告警写成脚本：awk 提取使用率超过 80% 的挂载点。"
+      "narration": "第二个脚本 disk.sh：用 df -h 取使用率，awk 把第五列百分比和阈值 80 比较，超了打印挂载点和百分比。awk 的内置变量 NR、$5、$6 在文本统计里最常用，配合 -v 传参可以做成通用阈值脚本。"
     },
     {
       "cmd": "printf '0 2 * * * root /usr/local/bin/health.sh >> /var/log/health.log 2>&1\\n' > /etc/cron.d/health; cat /etc/cron.d/health",
       "cwd": "/root",
-      "narration": "最后把巡检接进 cron，每天凌晨 2 点执行并留下日志。"
+      "narration": "把脚本挂到 cron：/etc/cron.d/health 里写 0 2 星号星号星号，每天凌晨两点跑一次，输出追加到 /var/log/health.log。cron.d 的五个时间字段后面必须跟用户字段，这里是 root；文件权限 644、属主 root。"
     },
     {
       "cmd": "tail -3 /var/log/health.log 2>/dev/null || echo 日志将在次日生成",
       "cwd": "/root",
-      "narration": "说明第一次执行后的日志位置，验收时看这一行。"
+      "narration": "最后 tail 看日志。首次运行后日志可能还没生成，重定向符号会在第一次执行时创建文件；如果没有，用 echo 兜底提示日志将在次日生成。到这里六章的实操链路全部走通，防火墙、脚本、定时任务形成完整的自动化闭环。"
     }
   ],
   "reset": [

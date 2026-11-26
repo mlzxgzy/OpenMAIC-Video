@@ -5,52 +5,52 @@
     {
       "cmd": "cat /etc/os-release | head -3; uname -r; whoami",
       "cwd": "/root",
-      "narration": "装完系统第一件事：确认发行版版本、内核版本和当前身份。三条命令分别读 os-release、内核和当前用户。"
+      "narration": "拿到一台新机器，先确认三件事：发行版、内核、身份。第一条读 /etc/os-release，看到 Debian GNU/Linux 13，代号 trixie；uname -r 给出内核 6.12.100+deb13-amd64，后缀 deb13 说明是 Debian 打包的内核；whoami 返回 root。这三条是后面所有判断的前提，必须写进交付记录。"
     },
     {
       "cmd": "lsblk -f; echo '---'; findmnt /",
       "cwd": "/root",
-      "narration": "看磁盘与分区布局：lsblk -f 带文件系统类型和挂载点；findmnt / 确认根分区来源。"
+      "narration": "接着看存储：lsblk -f 把块设备、文件系统类型、UUID 和挂载点一次列全，这里根盘是 sda、分区 sda1、格式 ext4；findmnt / 只查根分区来源，输出会显示 /dev/sda1 挂在 / 上。云镜像常见的 vda、nvme0n1 命名不同，但字段含义一样。重点确认没有未挂载的大分区被浪费。"
     },
     {
       "cmd": "cat /etc/apt/sources.list.d/debian.sources",
       "cwd": "/root",
-      "narration": "Debian 13 的源改成了 deb822 格式，一个文件里写清楚 URIs、Suites、Components。"
+      "narration": "Debian 13 默认用 deb822 格式的源文件，一个文件里用 URIs、Suites、Components 三段写清楚仓库地址、发行版代号和组件。这台机器已经换成阿里云镜像，Suites 是 trixie 与 trixie-updates，安全更新走 trixie-security。换源是新机第一步，否则 apt update 会卡很久甚至失败。"
     },
     {
       "cmd": "apt-cache policy nginx | head -6",
       "cwd": "/root",
-      "narration": "用 apt-cache policy 看软件包的候选版本与来源，确认源可用。"
+      "narration": "源通不通，用 apt-cache policy 验证最直接：它列出每个软件包的候选版本、安装状态和来源仓库。这里能看到 nginx 候选 1.26.3-3+deb13u11、优先级 500，说明 trixie 仓库可达、索引完整。如果候选版本为空，通常是源地址写错，或者装完系统没执行过 apt update。"
     },
     {
       "cmd": "ip -br a; echo '---'; ip route; echo '---'; cat /etc/resolv.conf | head -6",
       "cwd": "/root",
-      "narration": "网络三件套：地址、路由、DNS。ip 系列取代了 ifconfig。"
+      "narration": "网络三件套：ip -br a 一行一个网卡看地址和状态，ip route 看默认网关，cat /etc/resolv.conf 看 DNS。iproute2 已经全面取代 net-tools，考试和实战都要求用 ip 而不是 ifconfig。注意 Debian 13 的 resolv.conf 是 systemd-resolved 托管的软链，手工改完重启会丢。"
     },
     {
       "cmd": "systemctl is-active ssh; sshd -T | grep -E 'permitrootlogin|passwordauthentication|port'",
       "cwd": "/root",
-      "narration": "确认 SSH 服务在跑，并导出实际生效的配置项，而不是看配置文件里的注释。"
+      "narration": "远程管理靠 SSH。systemctl is-active ssh 只说明服务在跑；sshd -T 才是把配置展开成生效值，再用 grep 过滤 permitrootlogin、passwordauthentication、port 三项。屏幕上 passwordauthentication yes、permitrootlogin yes 是集训环境的设定，生产环境应该换成密钥登录并禁止 root 直连。"
     },
     {
       "cmd": "systemctl list-units --type=service --state=running --no-pager | head -8",
       "cwd": "/root",
-      "narration": "列出正在运行的服务，建立「系统里有什么在跑」的基线印象。"
+      "narration": "建立「系统里有什么在跑」的基线印象：systemctl list-units --type=service --state=running 只列正在运行的服务，head 取前八行。你会看到 ssh、cron 之外还有 qemu-guest-agent、serial-getty 这类和环境相关的服务，交付时要能解释每条为什么在跑，不需要的就关掉。"
     },
     {
       "cmd": "journalctl -p err -b --no-pager | tail -5",
       "cwd": "/root",
-      "narration": "开机以来有没有错误级日志，是交付前必看的一项。"
+      "narration": "交付前必看：journalctl -p err -b 只看本次开机以来 error 及以上级别的日志。这台机器会出现 systemd-ssh-generator 报 AF_VSOCK 的良性错误，原因是虚机没有 vsock 设备，不影响业务。真正要警惕的是磁盘报错、服务启动失败，看到就要当场处理，别留到验收。"
     },
     {
       "cmd": "apt-get -y install vim >/dev/null 2>&1; dpkg -l vim | tail -1",
       "cwd": "/root",
-      "narration": "装一个包来验证 apt 链路，再用 dpkg -l 查安装结果。"
+      "narration": "装一个包把 apt 链路走通：apt-get -y install vim 非交互安装，再用 dpkg -l vim 查状态，第二列 ii 表示已安装且配置完成，这里是 9.1.1230-2+deb13u2。装包慢先回去查源；报依赖错误用 apt-get -f install 修；报 404 一定要先 apt update。"
     },
     {
       "cmd": "echo 基线检查完成: $(date '+%F %T')",
       "cwd": "/root",
-      "narration": "最后留一行带时间的记录，作为交付或实验证据。"
+      "narration": "最后留一行带时间戳的记录，作为交付或实验证据。基线检查的完整套路就是这十步：发行版、内核、身份、存储、源、网络、SSH、服务、日志、包管理，覆盖一台新机器的全部基础面，后面五章的排障都从这里出发。"
     }
   ],
   "reset": [

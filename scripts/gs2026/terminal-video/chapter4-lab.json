@@ -8,52 +8,52 @@
     {
       "cmd": "nginx -v; systemctl is-active nginx",
       "cwd": "/root",
-      "narration": "确认 nginx 已安装并在运行，版本信息会输出到 stderr。"
+      "narration": "第 4 章进入应用服务。先确认 nginx 装好并在跑：nginx -v 输出 1.26.3，systemctl is-active 返回 active。Debian 的 nginx 用 sites-enabled 和 conf.d 两套目录，主配置里 include 了它们，所以加虚拟主机只要往 conf.d 放一个文件，不用改主配置。"
     },
     {
       "cmd": "printf 'server {\\n listen 8080;\\n root /var/www/html;\\n index index.html;\\n}\\n' > /etc/nginx/conf.d/lab.conf; nginx -t; systemctl reload nginx",
       "cwd": "/root",
-      "narration": "新增一个 8080 端口的虚拟主机，先 nginx -t 校验配置，再平滑 reload。"
+      "narration": "写一个监听 8080 的虚拟主机：server 块里 listen 8080、root 指到 /var/www/html。改完必须先 nginx -t 做语法检查，通过再 reload。reload 是平滑重载，老连接不断；restart 会中断请求，生产环境能用 reload 就别 restart。"
     },
     {
       "cmd": "curl -sI http://127.0.0.1:8080 | head -3",
       "cwd": "/root",
-      "narration": "用 curl 验证新虚拟主机返回 200 和正确的 Server 头。"
+      "narration": "用 curl -sI 发 HEAD 请求验证：返回 HTTP/1.1 200 OK、Server: nginx 就说明虚拟主机生效。排障顺序是先 curl 本机 127.0.0.1，再 curl 内网地址，最后查防火墙，从内到外一层层排除，不要一上来就怀疑网络。"
     },
     {
       "cmd": "openssl req -x509 -nodes -days 365 -subj '/CN=lab.local' -newkey rsa:2048 -keyout /etc/ssl/private/lab.key -out /etc/ssl/certs/lab.crt >/dev/null 2>&1; ls -l /etc/ssl/certs/lab.crt",
       "cwd": "/root",
-      "narration": "生成自签名证书，为 HTTPS 与 FTPS 共用。"
+      "narration": "给站点配 HTTPS：openssl req -x509 自签一张 365 天的证书，CN 写 lab.local，私钥放 /etc/ssl/private、证书放 /etc/ssl/certs。自签证书浏览器会告警，生产要换 CA 签发；实验环境够用，重点是掌握路径和权限——私钥必须 600，不能让普通用户读。"
     },
     {
       "cmd": "systemctl start vsftpd; systemctl is-active vsftpd; grep -E '^(listen|anonymous_enable|local_enable|chroot_local_user)' /etc/vsftpd.conf",
       "cwd": "/root",
-      "narration": "启动 vsftpd 并检查关键配置项：是否启用本地用户、是否 chroot。"
+      "narration": "FTP 用 vsftpd：启动服务后 grep 配置看关键项，anonymous_enable=NO 禁止匿名、local_enable=YES 允许本地用户登录。vsftpd 的配置文件极简，默认就够安全，改完要 systemctl restart 才生效；FTPS 需要额外配 rsa_cert_file 和 ssl_enable。"
     },
     {
       "cmd": "systemctl start smbd; testparm -s 2>/dev/null | head -12",
       "cwd": "/root",
-      "narration": "Samba 启动后用 testparm 打印生效配置，比读 smb.conf 更可信。"
+      "narration": "Samba 共享：启动 smbd 后用 testparm -s 打印生效配置，它会顺手检查语法、提示废弃参数。Samba 的坑主要在权限联动——Linux 权限和 SMB 权限取交集，两边都给足才可写，否则客户端只看到拒绝，错误信息还很不直观。"
     },
     {
       "cmd": "mariadb -e \"CREATE DATABASE IF NOT EXISTS app; CREATE USER IF NOT EXISTS 'app'@'localhost' IDENTIFIED BY 'App#2026'; GRANT SELECT ON app.* TO 'app'@'localhost'; SHOW GRANTS FOR 'app'@'localhost';\"",
       "cwd": "/root",
-      "narration": "MariaDB：建库、建用户、只授 SELECT，用 SHOW GRANTS 验证最小权限。"
+      "narration": "MariaDB 建库建用户：创建 app 库、app@localhost 用户，密码 App#2026，只授 SELECT 权限，然后 SHOW GRANTS 复核。最小权限原则在这里最直观：应用账号不该有 DROP、ALTER，生产上还要限制来源主机，不要用 %。这里 MariaDB 是 11.8 版本。"
     },
     {
       "cmd": "mysqldump --single-transaction app > /root/app.sql; ls -l /root/app.sql",
       "cwd": "/root",
-      "narration": "用 mysqldump 做逻辑备份，--single-transaction 保证 InnoDB 一致性。"
+      "narration": "备份：mysqldump --single-transaction 导 app 库到 /root/app.sql，这个参数保证 InnoDB 表导出时是一致性快照且不锁表。线上备份还要加 --routines 和 --triggers，更重要的是定期演练恢复流程，只备份不演练等于没备份。"
     },
     {
       "cmd": "systemctl status nginx mariadb --no-pager | grep -E 'Active|●' | head -6",
       "cwd": "/root",
-      "narration": "最后确认两个核心服务的运行状态，作为本章验收。"
+      "narration": "一条命令看两个服务：systemctl status nginx mariadb 只取 Active 行，都是 active (running) 才算部署完成。看服务别只看 is-active，status 里的启动时间和最近几行日志对排障更有价值，能直接看出是不是刚重启过。"
     },
     {
       "cmd": "awk '{print $1}' /var/log/nginx/access.log 2>/dev/null | sort | uniq -c | sort -rn | head -3",
       "cwd": "/root",
-      "narration": "顺手做一次日志分析：访问量最高的客户端地址。"
+      "narration": "最后从日志里出统计：awk 取 access.log 第一列 IP，sort | uniq -c 计数再排序，得到访问量排行。这是最基础的日志分析，真实排障还会按状态码、UA、时间段切分，思路都是 awk 加工管道，不需要额外工具。"
     }
   ],
   "reset": [
