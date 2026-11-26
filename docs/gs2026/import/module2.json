@@ -8,15 +8,15 @@
   {
    "chapter": "第1章 系统部署与基础环境",
    "title": "1.1 Debian 12 安装、分区与镜像基线（一）",
-   "brief": "内容要点：介质校验、分区方案（/、/home、swap）、软件选择、首次启动、apt 源、虚拟机快照基线。制作说明：Debian 8 安装器与 12 差异极大（图形安装器/固件/源/网络配置），整章重做；同时产出交付镜像与部署说明。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。",
-   "kind": "explain",
+   "brief": "内容要点：介质校验、分区方案（/、/home、swap）、软件选择、首次启动、apt 源、虚拟机快照基线。制作说明：Debian 8 安装器与 12 差异极大（图形安装器/固件/源/网络配置），整章重做；同时产出交付镜像与部署说明。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 2
   },
   {
    "chapter": "第1章 系统部署与基础环境",
    "title": "1.1 Debian 12 安装、分区与镜像基线（二）",
-   "brief": "内容要点：介质校验、分区方案（/、/home、swap）、软件选择、首次启动、apt 源、虚拟机快照基线。制作说明：Debian 8 安装器与 12 差异极大（图形安装器/固件/源/网络配置），整章重做；同时产出交付镜像与部署说明。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。",
+   "brief": "内容要点：介质校验、分区方案（/、/home、swap）、软件选择、首次启动、apt 源、虚拟机快照基线。制作说明：Debian 8 安装器与 12 差异极大（图形安装器/固件/源/网络配置），整章重做；同时产出交付镜像与部署说明。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 2,
    "videoTotal": 2
@@ -24,23 +24,23 @@
   {
    "chapter": "第1章 系统部署与基础环境",
    "title": "1.2 CLI 环境与文件系统基础操作（一）",
-   "brief": "内容要点：命令语法与帮助、文件目录操作、查找、归档压缩、管道与重定向、grep/sed/awk 入门。制作说明：A2 项目02「可直接用」（3 条 mp4 中 2 条版本无关）直接沿用；99「Bash 快捷键」并入本节。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。",
-   "kind": "explain",
+   "brief": "内容要点：命令语法与帮助、文件目录操作、查找、归档压缩、管道与重定向、grep/sed/awk 入门。制作说明：A2 项目02「可直接用」（3 条 mp4 中 2 条版本无关）直接沿用；99「Bash 快捷键」并入本节。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。 视频形态=操作视频（沿用旧录屏，换片头并校准版本即可）；不重录。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 2
   },
   {
    "chapter": "第1章 系统部署与基础环境",
    "title": "1.2 CLI 环境与文件系统基础操作（二）",
-   "brief": "内容要点：命令语法与帮助、文件目录操作、查找、归档压缩、管道与重定向、grep/sed/awk 入门。制作说明：A2 项目02「可直接用」（3 条 mp4 中 2 条版本无关）直接沿用；99「Bash 快捷键」并入本节。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。",
-   "kind": "explain",
+   "brief": "内容要点：命令语法与帮助、文件目录操作、查找、归档压缩、管道与重定向、grep/sed/awk 入门。制作说明：A2 项目02「可直接用」（3 条 mp4 中 2 条版本无关）直接沿用；99「Bash 快捷键」并入本节。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。 视频形态=操作视频（沿用旧录屏，换片头并校准版本即可）；不重录。",
+   "kind": "lab",
    "videoIndex": 2,
    "videoTotal": 2
   },
   {
    "chapter": "第1章 系统部署与基础环境",
    "title": "1.3 网络配置与 SSH 远程管理",
-   "brief": "内容要点：/etc/network/interfaces 与 NetworkManager、IP/路由/解析、sshd 加固、密钥登录、SCP/SFTP。制作说明：Debian 12 下 NetworkManager 与 systemd-networkd 并存，网络章节重写；补密钥登录与 sshd 加固。",
+   "brief": "内容要点：/etc/network/interfaces 与 NetworkManager、IP/路由/解析、sshd 加固、密钥登录、SCP/SFTP。制作说明：Debian 12 下 NetworkManager 与 systemd-networkd 并存，网络章节重写；补密钥登录与 sshd 加固。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -48,23 +48,23 @@
   {
    "chapter": "第2章 用户、权限与文件访问控制",
    "title": "2.1 用户与组管理（一）",
-   "brief": "内容要点：useradd/usermod/groupadd、/etc/passwd／shadow／group、密码策略（pam_pwquality）、过期与锁定。制作说明：A2 项目03 前 2 条 mp4 版本无关可沿用；仅补密码策略段落说明（不重录）。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。",
-   "kind": "explain",
+   "brief": "内容要点：useradd/usermod/groupadd、/etc/passwd／shadow／group、密码策略（pam_pwquality）、过期与锁定。制作说明：A2 项目03 前 2 条 mp4 版本无关可沿用；仅补密码策略段落说明（不重录）。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 2
   },
   {
    "chapter": "第2章 用户、权限与文件访问控制",
    "title": "2.1 用户与组管理（二）",
-   "brief": "内容要点：useradd/usermod/groupadd、/etc/passwd／shadow／group、密码策略（pam_pwquality）、过期与锁定。制作说明：A2 项目03 前 2 条 mp4 版本无关可沿用；仅补密码策略段落说明（不重录）。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。",
-   "kind": "explain",
+   "brief": "内容要点：useradd/usermod/groupadd、/etc/passwd／shadow／group、密码策略（pam_pwquality）、过期与锁定。制作说明：A2 项目03 前 2 条 mp4 版本无关可沿用；仅补密码策略段落说明（不重录）。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。 视频形态=操作视频（沿用旧录屏，换片头并校准版本即可）；不重录。",
+   "kind": "lab",
    "videoIndex": 2,
    "videoTotal": 2
   },
   {
    "chapter": "第2章 用户、权限与文件访问控制",
    "title": "2.2 文件权限、ACL 与特殊权限（一）",
-   "brief": "内容要点：rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。制作说明：A2 项目03 任务4「文件系统访问控制」重录（界面与命令输出需更新）；补 ACL 与 chattr（A2 未覆盖）。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。",
+   "brief": "内容要点：rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。制作说明：A2 项目03 任务4「文件系统访问控制」重录（界面与命令输出需更新）；补 ACL 与 chattr（A2 未覆盖）。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 2
@@ -72,7 +72,7 @@
   {
    "chapter": "第2章 用户、权限与文件访问控制",
    "title": "2.2 文件权限、ACL 与特殊权限（二）",
-   "brief": "内容要点：rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。制作说明：A2 项目03 任务4「文件系统访问控制」重录（界面与命令输出需更新）；补 ACL 与 chattr（A2 未覆盖）。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。",
+   "brief": "内容要点：rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。制作说明：A2 项目03 任务4「文件系统访问控制」重录（界面与命令输出需更新）；补 ACL 与 chattr（A2 未覆盖）。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 2,
    "videoTotal": 2
@@ -80,15 +80,15 @@
   {
    "chapter": "第3章 系统运行管理与日志",
    "title": "3.1 systemd 服务管理与单元文件",
-   "brief": "内容要点：unit 类型、systemctl、自定义 .service、依赖与 target、日志联动、开机自启。制作说明：★Debian 8 为 SysVinit/init.d，A2 项目04 整章 100% 重写；以 nginx/mariadb 为样例写 2 个自定义 unit。",
-   "kind": "explain",
+   "brief": "内容要点：unit 类型、systemctl、自定义 .service、依赖与 target、日志联动、开机自启。制作说明：★Debian 8 为 SysVinit/init.d，A2 项目04 整章 100% 重写；以 nginx/mariadb 为样例写 2 个自定义 unit。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第3章 系统运行管理与日志",
    "title": "3.2 软件包管理与仓库配置",
-   "brief": "内容要点：apt/dpkg、源列表（deb822 格式）、优先级 pinning、本地仓库、依赖修复。制作说明：A2 项目04 含少量 apt；按 Debian 12（apt 2.6、deb822）重录，补 pinning 与依赖破损修复。",
+   "brief": "内容要点：apt/dpkg、源列表（deb822 格式）、优先级 pinning、本地仓库、依赖修复。制作说明：A2 项目04 含少量 apt；按 Debian 12（apt 2.6、deb822）重录，补 pinning 与依赖破损修复。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -96,7 +96,7 @@
   {
    "chapter": "第3章 系统运行管理与日志",
    "title": "3.3 rsyslog 与 journalctl 日志管理",
-   "brief": "内容要点：rsyslog 规则与远程日志、logrotate、journalctl 过滤与持久化、日志安全。制作说明：99「日志文件传输与接收」并入本节；A2 未覆盖 journald，1 条重录 + 1 条新录。",
+   "brief": "内容要点：rsyslog 规则与远程日志、logrotate、journalctl 过滤与持久化、日志安全。制作说明：99「日志文件传输与接收」并入本节；A2 未覆盖 journald，1 条重录 + 1 条新录。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -104,7 +104,7 @@
   {
    "chapter": "第3章 系统运行管理与日志",
    "title": "3.4 计划任务：cron 与 systemd timer",
-   "brief": "内容要点：crontab 语法、/etc/cron.d、anacron、timer 单元、执行日志审计。制作说明：A2 项目04「服务管理」含 cron；按 Debian 12 重录并补 systemd timer 对照。",
+   "brief": "内容要点：crontab 语法、/etc/cron.d、anacron、timer 单元、执行日志审计。制作说明：A2 项目04「服务管理」含 cron；按 Debian 12 重录并补 systemd timer 对照。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -112,15 +112,15 @@
   {
    "chapter": "第4章 常见应用服务",
    "title": "4.1 vsftpd 与 FTPS（一）",
-   "brief": "内容要点：匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书、限速与配额。制作说明：A2 项目05 vsftpd 4 条 mp4 中 2 条重录：SSL/TLS 未覆盖须补 FTPS，被动模式与放行规则重写。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。",
-   "kind": "explain",
+   "brief": "内容要点：匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书、限速与配额。制作说明：A2 项目05 vsftpd 4 条 mp4 中 2 条重录：SSL/TLS 未覆盖须补 FTPS，被动模式与放行规则重写。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 2
   },
   {
    "chapter": "第4章 常见应用服务",
    "title": "4.1 vsftpd 与 FTPS（二）",
-   "brief": "内容要点：匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书、限速与配额。制作说明：A2 项目05 vsftpd 4 条 mp4 中 2 条重录：SSL/TLS 未覆盖须补 FTPS，被动模式与放行规则重写。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。",
+   "brief": "内容要点：匿名/本地/虚拟用户、chroot、被动模式与防火墙放行、TLS 证书、限速与配额。制作说明：A2 项目05 vsftpd 4 条 mp4 中 2 条重录：SSL/TLS 未覆盖须补 FTPS，被动模式与放行规则重写。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 2,
    "videoTotal": 2
@@ -128,7 +128,7 @@
   {
    "chapter": "第4章 常见应用服务",
    "title": "4.2 Samba 共享与权限联动",
-   "brief": "内容要点：smb.conf 结构、共享级与用户级安全、ACL 映射、域集成概念、smbclient 验证。制作说明：A2 项目05 Samba 1 条重录；补共享权限与文件系统 ACL 映射、smbclient 排错。",
+   "brief": "内容要点：smb.conf 结构、共享级与用户级安全、ACL 映射、域集成概念、smbclient 验证。制作说明：A2 项目05 Samba 1 条重录；补共享权限与文件系统 ACL 映射、smbclient 排错。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -136,7 +136,7 @@
   {
    "chapter": "第4章 常见应用服务",
    "title": "4.3 Apache/Nginx 虚拟主机与 HTTPS（一）",
-   "brief": "内容要点：vhost、rewrite、PHP-FPM（PHP8）、自签与 Let's Encrypt、反向代理、日志分析。制作说明：PHP5→PHP8、Apache 2.4 指令变更，2 条重录；新增 Nginx 与反向代理 1 条。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。",
+   "brief": "内容要点：vhost、rewrite、PHP-FPM（PHP8）、自签与 Let's Encrypt、反向代理、日志分析。制作说明：PHP5→PHP8、Apache 2.4 指令变更，2 条重录；新增 Nginx 与反向代理 1 条。本单元共 2 条视频，本条为第 1 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前半部分。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 2
@@ -144,7 +144,7 @@
   {
    "chapter": "第4章 常见应用服务",
    "title": "4.3 Apache/Nginx 虚拟主机与 HTTPS（二）",
-   "brief": "内容要点：vhost、rewrite、PHP-FPM（PHP8）、自签与 Let's Encrypt、反向代理、日志分析。制作说明：PHP5→PHP8、Apache 2.4 指令变更，2 条重录；新增 Nginx 与反向代理 1 条。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。",
+   "brief": "内容要点：vhost、rewrite、PHP-FPM（PHP8）、自签与 Let's Encrypt、反向代理、日志分析。制作说明：PHP5→PHP8、Apache 2.4 指令变更，2 条重录；新增 Nginx 与反向代理 1 条。本单元共 2 条视频，本条为第 2 条，请把该单元内容拆成前后连贯的两部分，本条重点覆盖前后部分。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 2,
    "videoTotal": 2
@@ -152,7 +152,7 @@
   {
    "chapter": "第4章 常见应用服务",
    "title": "4.4 MariaDB 部署与备份",
-   "brief": "内容要点：安装与初始化、用户与授权、字符集、mysqldump 与物理备份、主从概念。制作说明：MySQL→MariaDB（服务名/配置路径/认证插件变更），1 条重录；备份与恢复为新增内容。",
+   "brief": "内容要点：安装与初始化、用户与授权、字符集、mysqldump 与物理备份、主从概念。制作说明：MySQL→MariaDB（服务名/配置路径/认证插件变更），1 条重录；备份与恢复为新增内容。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -160,15 +160,15 @@
   {
    "chapter": "第5章 DNS 与邮件服务",
    "title": "5.1 bind9 DNS 服务",
-   "brief": "内容要点：区域文件、正反向解析、转发与递归、主从复制、DNSSEC 概念、dig 排错。制作说明：A2 项目05 DNS 1 条重录（bind9.18 配置差异）；补主从复制 1 条新录。",
-   "kind": "explain",
+   "brief": "内容要点：区域文件、正反向解析、转发与递归、主从复制、DNSSEC 概念、dig 排错。制作说明：A2 项目05 DNS 1 条重录（bind9.18 配置差异）；补主从复制 1 条新录。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第5章 DNS 与邮件服务",
    "title": "5.2 Postfix + Dovecot 邮件系统",
-   "brief": "内容要点：虚拟域/虚拟用户、SMTP 认证、IMAP/POP3、别名与转发、队列管理。制作说明：99「邮件系统的概念/使用邮件系统」并入本节；Postfix 3.x 配置重写，2 条重录。",
+   "brief": "内容要点：虚拟域/虚拟用户、SMTP 认证、IMAP/POP3、别名与转发、队列管理。制作说明：99「邮件系统的概念/使用邮件系统」并入本节；Postfix 3.x 配置重写，2 条重录。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -176,15 +176,15 @@
   {
    "chapter": "第6章 防火墙安全与 Shell 自动化（新增）",
    "title": "6.1 nftables 防火墙",
-   "brief": "内容要点：表/链/规则集、集合与映射、NAT（snat/dnat）、与 iptables 对照、规则持久化。制作说明：★弹药 nftables 关键词 0 命中（G2-02）：新出，从空规则集写起含 NAT 与持久化（2 条×18 分钟）。",
-   "kind": "explain",
+   "brief": "内容要点：表/链/规则集、集合与映射、NAT（snat/dnat）、与 iptables 对照、规则持久化。制作说明：★弹药 nftables 关键词 0 命中（G2-02）：新出，从空规则集写起含 NAT 与持久化（2 条×18 分钟）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第6章 防火墙安全与 Shell 自动化（新增）",
    "title": "6.2 Shell 脚本基础",
-   "brief": "内容要点：变量与引号、条件与循环、函数与数组、参数处理、退出码、set -x 调试。制作说明：★弹药仅 2 本教材、0 课件（G2-03）：新出 1 章，以「服务巡检脚本」为主线（2 条×18 分钟）。",
+   "brief": "内容要点：变量与引号、条件与循环、函数与数组、参数处理、退出码、set -x 调试。制作说明：★弹药仅 2 本教材、0 课件（G2-03）：新出 1 章，以「服务巡检脚本」为主线（2 条×18 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -192,10 +192,15 @@
   {
    "chapter": "第6章 防火墙安全与 Shell 自动化（新增）",
    "title": "6.3 Shell 自动化运维实战",
-   "brief": "内容要点：批量巡检、awk 日志分析、定时备份与 rsync 异地同步、邮件告警、脚本工程化。制作说明：新出：4 个可直接运行的脚本（巡检/备份/日志分析/告警），2 条×18 分钟。",
+   "brief": "内容要点：批量巡检、awk 日志分析、定时备份与 rsync 异地同步、邮件告警、脚本工程化。制作说明：新出：4 个可直接运行的脚本（巡检/备份/日志分析/告警），2 条×18 分钟。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
   }
- ]
+ ],
+ "videoPlan": {
+  "mode": "one-lab-per-chapter-plus-legacy",
+  "labVideos": 9,
+  "lectureVideos": 15
+ }
 }

@@ -8,7 +8,7 @@
   {
    "chapter": "第1章 网络基础与仿真环境",
    "title": "1.1 网络基础与 OSI/TCP-IP 模型",
-   "brief": "内容要点：网络组件、LAN/WAN/Internet、OSI 七层、TCP/IP 四层、封装与解封装、Wireshark 抓包。制作说明：99 三条理论（互联网概念/网络组件/LAN-WAN-Internet）合并为一节并补抓包实操；脚本沿用 A3 项目01/02 PPT（1 条×18 分钟）。",
+   "brief": "内容要点：网络组件、LAN/WAN/Internet、OSI 七层、TCP/IP 四层、封装与解封装、Wireshark 抓包。制作说明：99 三条理论（互联网概念/网络组件/LAN-WAN-Internet）合并为一节并补抓包实操；脚本沿用 A3 项目01/02 PPT（1 条×18 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -16,7 +16,7 @@
   {
    "chapter": "第1章 网络基础与仿真环境",
    "title": "1.2 IPv4 编址、子网划分与 VLSM",
-   "brief": "内容要点：二进制换算、地址分类、掩码、子网划分、VLSM/CIDR、地址规划表编制。制作说明：A3 项目03 缺 VLSM 与地址规划实操，例题与练习全部重写（1 条×20 分钟）。",
+   "brief": "内容要点：二进制换算、地址分类、掩码、子网划分、VLSM/CIDR、地址规划表编制。制作说明：A3 项目03 缺 VLSM 与地址规划实操，例题与练习全部重写（1 条×20 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -24,15 +24,15 @@
   {
    "chapter": "第1章 网络基础与仿真环境",
    "title": "1.3 Cisco IOS 基础与仿真环境搭建",
-   "brief": "内容要点：IOS 模式与帮助、配置保存、GNS3 2.2 与 GNS3（IOSv）导入、连线与 cloud、工程文件管理。制作说明：★A3 项目08 原用 GNS3，统一到 GNS3 2.2 并保留 GNS3 方案（满足「不绑定单一平台」）。",
-   "kind": "explain",
+   "brief": "内容要点：IOS 模式与帮助、配置保存、GNS3 2.2 与 GNS3（IOSv）导入、连线与 cloud、工程文件管理。制作说明：★A3 项目08 原用 GNS3，统一到 GNS3 2.2 并保留 GNS3 方案（满足「不绑定单一平台」）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第2章 交换技术",
    "title": "2.1 以太网与交换机基础配置",
-   "brief": "内容要点：以太网帧、MAC 地址表、速率/双工、基础配置与 show 命令族。制作说明：A3 项目04 有 PPT 无视频，直接按 PPT 脚本录制；端口安全留到 7.3。",
+   "brief": "内容要点：以太网帧、MAC 地址表、速率/双工、基础配置与 show 命令族。制作说明：A3 项目04 有 PPT 无视频，直接按 PPT 脚本录制；端口安全留到 7.3。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -40,15 +40,15 @@
   {
    "chapter": "第2章 交换技术",
    "title": "2.2 VLAN、Trunk 与 VLAN 间路由",
-   "brief": "内容要点：VLAN 划分、Access/Trunk、native VLAN、单臂路由、三层交换 SVI、VTP 选学说明。制作说明：99「传统 VLAN 路由」与「单臂路由」合并；VTP 降为一句选学（工程已不推荐）。",
-   "kind": "explain",
+   "brief": "内容要点：VLAN 划分、Access/Trunk、native VLAN、单臂路由、三层交换 SVI、VTP 选学说明。制作说明：99「传统 VLAN 路由」与「单臂路由」合并；VTP 降为一句选学（工程已不推荐）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第2章 交换技术",
    "title": "2.3 STP、RSTP、MSTP 与环路防护",
-   "brief": "内容要点：根桥选举、端口状态、RSTP 快速收敛、MSTP 多实例、PortFast/BPDU Guard/Root Guard。制作说明：A3 项目05 未覆盖 RSTP/MSTP 与防护，扩写并重画收敛实验拓扑（1 条×20 分钟）。",
+   "brief": "内容要点：根桥选举、端口状态、RSTP 快速收敛、MSTP 多实例、PortFast/BPDU Guard/Root Guard。制作说明：A3 项目05 未覆盖 RSTP/MSTP 与防护，扩写并重画收敛实验拓扑（1 条×20 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -56,7 +56,7 @@
   {
    "chapter": "第3章 路由基础与动态路由",
    "title": "3.1 静态路由、默认路由与浮动静态",
-   "brief": "内容要点：路由表结构、静态/默认路由、管理距离、浮动静态、路由递归。制作说明：A3 项目06 缺浮动静态与递归，扩写并补管理距离排错（1 条×18 分钟）。",
+   "brief": "内容要点：路由表结构、静态/默认路由、管理距离、浮动静态、路由递归。制作说明：A3 项目06 缺浮动静态与递归，扩写并补管理距离排错（1 条×18 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -64,7 +64,7 @@
   {
    "chapter": "第3章 路由基础与动态路由",
    "title": "3.3 RIPv2 与 EIGRP 基础",
-   "brief": "内容要点：RIP 计时器与防环、EIGRP 邻居与度量、配置与验证（RIP 标注选学）。制作说明：RIP 保留为原理性选学（现网淘汰但考纲有）；EIGRP 按 IOS-XE 命令核校（1 条×18 分钟）。",
+   "brief": "内容要点：RIP 计时器与防环、EIGRP 邻居与度量、配置与验证（RIP 标注选学）。制作说明：RIP 保留为原理性选学（现网淘汰但考纲有）；EIGRP 按 IOS-XE 命令核校（1 条×18 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -72,15 +72,15 @@
   {
    "chapter": "第3章 路由基础与动态路由",
    "title": "3.4 OSPF 单区域",
-   "brief": "内容要点：邻居状态机、DR/BDR 选举、开销计算、network 宣告、验证命令。制作说明：A3 项目07 有 OSPF 但无视频与验证清单，按 IOS-XE 15.2+ 命令重写（1 条×22 分钟）。",
-   "kind": "explain",
+   "brief": "内容要点：邻居状态机、DR/BDR 选举、开销计算、network 宣告、验证命令。制作说明：A3 项目07 有 OSPF 但无视频与验证清单，按 IOS-XE 15.2+ 命令重写（1 条×22 分钟）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第3章 路由基础与动态路由",
    "title": "3.5 OSPF 多区域、重分发与认证",
-   "brief": "内容要点：ABR/ASBR、LSA 类型、Stub/NSSA、路由汇总、重分发、MD5 认证。制作说明：A3 仅单区域（G3 缺口）：新出 1 条×22 分钟，配多区域拓扑工程。",
+   "brief": "内容要点：ABR/ASBR、LSA 类型、Stub/NSSA、路由汇总、重分发、MD5 认证。制作说明：A3 仅单区域（G3 缺口）：新出 1 条×22 分钟，配多区域拓扑工程。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -88,15 +88,15 @@
   {
    "chapter": "第4章 广域网技术",
    "title": "4.1 HDLC/PPP 与 PPP 认证",
-   "brief": "内容要点：HDLC、PPP 链路建立、LCP/NCP、PAP/CHAP 认证、抓包看认证交互。制作说明：A3 项目08 任务1 扩写；补抓包看 PAP/CHAP 交互（1 条×18 分钟）。",
-   "kind": "explain",
+   "brief": "内容要点：HDLC、PPP 链路建立、LCP/NCP、PAP/CHAP 认证、抓包看认证交互。制作说明：A3 项目08 任务1 扩写；补抓包看 PAP/CHAP 交互（1 条×18 分钟）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第4章 广域网技术",
    "title": "4.2 PPPoE 与广域网接入方式对比",
-   "brief": "内容要点：PPPoE 客户端/服务端、专线/MPLS/以太网专线对比、NAT 叠加场景。制作说明：新增（G3-02 广域网深度不足）：1 条×16 分钟，GNS3 侧用 PPPoE 模拟拨号。",
+   "brief": "内容要点：PPPoE 客户端/服务端、专线/MPLS/以太网专线对比、NAT 叠加场景。制作说明：新增（G3-02 广域网深度不足）：1 条×16 分钟，GNS3 侧用 PPPoE 模拟拨号。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -104,23 +104,23 @@
   {
    "chapter": "第5章 高可靠性",
    "title": "5.1 HSRP 与 VRRP 网关冗余",
-   "brief": "内容要点：虚拟 IP/MAC、优先级与抢占、track 上行接口、与 STP 联动。制作说明：A3 项目08 任务2 扩写；补 track 与抢占延迟（1 条×20 分钟）。",
-   "kind": "explain",
+   "brief": "内容要点：虚拟 IP/MAC、优先级与抢占、track 上行接口、与 STP 联动。制作说明：A3 项目08 任务2 扩写；补 track 与抢占延迟（1 条×20 分钟）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第6章 网络安全及相关服务",
    "title": "6.1 标准/扩展 ACL 与时间 ACL",
-   "brief": "内容要点：通配符掩码、入/出方向、隐式拒绝、命名 ACL、时间范围。制作说明：A3 项目09 扩写；补通配符掩码计算与 ACL 放置原则（1 条×20 分钟）。",
-   "kind": "explain",
+   "brief": "内容要点：通配符掩码、入/出方向、隐式拒绝、命名 ACL、时间范围。制作说明：A3 项目09 扩写；补通配符掩码计算与 ACL 放置原则（1 条×20 分钟）。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第6章 网络安全及相关服务",
    "title": "6.2 NAT/PAT 与端口映射",
-   "brief": "内容要点：静态 NAT、动态 NAT、PAT(overload)、NAT Server、NAT 排错。制作说明：★A3 项目09 仅 ACL（G3-04）：新出 1 条×20 分钟，配 4 种 NAT 场景工程。",
+   "brief": "内容要点：静态 NAT、动态 NAT、PAT(overload)、NAT Server、NAT 排错。制作说明：★A3 项目09 仅 ACL（G3-04）：新出 1 条×20 分钟，配 4 种 NAT 场景工程。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -128,7 +128,7 @@
   {
    "chapter": "第6章 网络安全及相关服务",
    "title": "6.3 设备访问安全与二三层防护",
-   "brief": "内容要点：SSH/RSA、AAA/TACACS+、privilege 分级、端口安全、DHCP Snooping、DAI、IPsec 概览。制作说明：新出（A5 第 17-20 题可作题面原型）：1 条×22 分钟，含 6 个配置点。",
+   "brief": "内容要点：SSH/RSA、AAA/TACACS+、privilege 分级、端口安全、DHCP Snooping、DAI、IPsec 概览。制作说明：新出（A5 第 17-20 题可作题面原型）：1 条×22 分钟，含 6 个配置点。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -136,7 +136,7 @@
   {
    "chapter": "第7章 网络排错",
    "title": "7.1 分层排错方法论与工具箱",
-   "brief": "内容要点：OSI 自下而上/分域法、show/debug/ping/traceroute、Wireshark、故障记录表模板。制作说明：★A3 零排错项目（G3-05）：以 TSHOOT 方法论为骨架新出（1 条×18 分钟）。",
+   "brief": "内容要点：OSI 自下而上/分域法、show/debug/ping/traceroute、Wireshark、故障记录表模板。制作说明：★A3 零排错项目（G3-05）：以 TSHOOT 方法论为骨架新出（1 条×18 分钟）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
@@ -144,18 +144,23 @@
   {
    "chapter": "第7章 网络排错",
    "title": "7.2 交换层故障排查",
-   "brief": "内容要点：VLAN 不通、Trunk 不匹配、STP 环路、聚合失败、端口 err-disable（5 个场景）。制作说明：新出 1 条×22 分钟：每场景给现象→定位命令→修复→验证四段。",
-   "kind": "explain",
+   "brief": "内容要点：VLAN 不通、Trunk 不匹配、STP 环路、聚合失败、端口 err-disable（5 个场景）。制作说明：新出 1 条×22 分钟：每场景给现象→定位命令→修复→验证四段。 视频形态=操作视频，真机录屏、讲师原声；录制前先按 brief 走一遍环境，保留快照。",
+   "kind": "lab",
    "videoIndex": 1,
    "videoTotal": 1
   },
   {
    "chapter": "第7章 网络排错",
    "title": "7.3 路由层与安全策略故障排查",
-   "brief": "内容要点：邻居不建立、路由缺失、ACL/NAT 误配、非对称路由、抓包定位（5 个场景）。制作说明：新出 1 条×22 分钟：配 5 个预置故障工程（与 8.2 合计 10 个故障点）。",
+   "brief": "内容要点：邻居不建立、路由缺失、ACL/NAT 误配、非对称路由、抓包定位（5 个场景）。制作说明：新出 1 条×22 分钟：配 5 个预置故障工程（与 8.2 合计 10 个故障点）。 视频形态=讲课视频，课件+TTS 旁白；重点核对命令与版本，删除模型编造内容。",
    "kind": "explain",
    "videoIndex": 1,
    "videoTotal": 1
   }
- ]
+ ],
+ "videoPlan": {
+  "mode": "one-lab-per-chapter-plus-legacy",
+  "labVideos": 7,
+  "lectureVideos": 12
+ }
 }
