@@ -1,0 +1,60 @@
+{
+  "title": "第2章 实操：用户、权限与 sudo 加固",
+  "chapter": "M2 · Linux 系统管理 · 用户、权限与文件访问控制",
+  "steps": [
+    {
+      "cmd": "cat /etc/debian_version; whoami; id",
+      "cwd": "/root",
+      "narration": "本节在 Debian 12 上完成五组实操：建组建用户、密码与过期策略、目录权限与 ACL、不可变属性、以及 sudo 最小权限。所有命令都是真实执行、真实回放。"
+    },
+    {
+      "cmd": "groupadd devops && useradd -m -s /bin/bash -G devops alice && useradd -m -s /bin/bash -G devops bob && echo 'alice:Passw0rd!' | chpasswd && id alice && getent group devops",
+      "cwd": "/root",
+      "narration": "先建运维组 devops，再建 alice 和 bob 两个用户。useradd 的 -m 建家目录，-s 指定登录 shell，-G 把用户加入附加组。最后用 getent 确认组成员。"
+    },
+    {
+      "cmd": "grep -E '^(alice|bob):' /etc/passwd; echo ---; getent shadow alice bob | cut -d: -f1,2; echo ---; getent group devops",
+      "cwd": "/root",
+      "narration": "三个账号库文件各有分工：passwd 存 UID、GID、家目录和 shell；shadow 存密码散列与过期字段，普通用户无权读取；group 存组名、GID 和附加成员。注意 passwd 里密码列是 x，真正的密码在 shadow。"
+    },
+    {
+      "cmd": "chage -l alice | sed -n '1,6p'; chage -M 90 -W 7 -E 2027-12-31 alice; echo ---after---; chage -l alice | sed -n '1,6p'",
+      "cwd": "/root",
+      "narration": "用 chage 管理密码生命周期。先看 alice 的当前策略，再设置最长使用 90 天、提前 7 天告警、账号 2027 年底到期，最后复查生效结果。生产环境应把这些写进 /etc/login.defs 作为默认值。"
+    },
+    {
+      "cmd": "mkdir -p /srv/app && chown root:devops /srv/app && chmod 2775 /srv/app && ls -ld /srv/app && touch /srv/app/report.txt && ls -l /srv/app/report.txt",
+      "cwd": "/root",
+      "narration": "准备共享目录 /srv/app：属主 root、属组 devops，权限 2775 里的 2 是 SGID 位。SGID 在目录上表示新建文件自动继承目录的属组，所以 report.txt 的属组直接是 devops。"
+    },
+    {
+      "cmd": "setfacl -m u:alice:rwx /srv/app && setfacl -m u:bob:rx /srv/app && getfacl -p /srv/app | head -14 && sudo -u alice touch /srv/app/acl-by-alice && ls -l /srv/app",
+      "cwd": "/root",
+      "narration": "组外协作靠 ACL 更精确：给 alice 读写执行、给 bob 只读执行，不动目录属组。getfacl 会列出每条 ACL 与 mask，mask 是所有 ACL 条目的权限上限；最后用 alice 身份真的建一个文件验证。"
+    },
+    {
+      "cmd": "printf 'port=8080\\n' > /srv/app/app.conf; chattr +i /srv/app/app.conf; lsattr /srv/app/app.conf; echo 'port=9090' >> /srv/app/app.conf; echo rc=$?; chattr -i /srv/app/app.conf; echo 'port=9090' >> /srv/app/app.conf; tail -3 /srv/app/app.conf",
+      "cwd": "/root",
+      "narration": "对配置文件加不可变属性：chattr 加 i 之后连 root 也不能追加写入，返回非零退出码；lsattr 能看到 i 标志；解锁 chattr 减 i 再写入就成功。这类属性要求文件系统支持，并且需要内核授权能力。"
+    },
+    {
+      "cmd": "printf 'Cmnd_Alias NGINX = /usr/bin/systemctl restart nginx\\n%%devops ALL=(root) NOPASSWD: NGINX\\n' > /etc/sudoers.d/devops && chmod 0440 /etc/sudoers.d/devops && visudo -c && ls -l /etc/sudoers.d/devops && sudo -l -U alice",
+      "cwd": "/root",
+      "narration": "最小权限授权的标准做法：在 /etc/sudoers.d 下单独建文件，用 Cmnd_Alias 定义允许的命令，只给 devops 组放行这一条并免密。写完必须 visudo -c 校验语法，文件权限 0440，最后 sudo -l 看 alice 实际拿到的权限。"
+    },
+    {
+      "cmd": "grep -nE 'faillock|pwquality' /etc/pam.d/common-auth /etc/pam.d/common-password | head -6; faillock --user alice; echo ---; grep -vE '^#|^$' /etc/security/pwquality.conf | head -6",
+      "cwd": "/root",
+      "narration": "PAM 侧做兜底：Debian 12 用 pam_faillock 记录失败登录并在阈值后临时锁定，faillock 命令可以查看和清零计数；pwquality 则控制密码长度与字符类型。两者合起来构成账号安全的第二道门。"
+    },
+    {
+      "cmd": "ls -ld /srv/app; getfacl -p /srv/app | head -8; getent group devops; tail -2 /etc/sudoers.d/devops",
+      "cwd": "/root",
+      "narration": "回顾本节产物：共享目录带 SGID 和两条 ACL、devops 组成员正确、sudoers 规则只有一条命令。实际交付时，还要把账号清单、权限矩阵和 sudo 规则一并写进培训手册，方便验收和审计。"
+    }
+  ],
+  "reset": [
+    "userdel -r alice 2>/dev/null; userdel -r bob 2>/dev/null; userdel -r carol 2>/dev/null; groupdel devops 2>/dev/null; true",
+    "rm -rf /srv/app /etc/sudoers.d/devops 2>/dev/null; true"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+ "chapter": "M2 第2章 用户、权限与文件访问控制",
+ "note": "试点样章的 4 条课程条目；导入后 2.1-2.3 走 AI 生成，2.4 为终端操作视频条目（渲染后登记）。",
+ "items": [
+  {
+   "title": "2.1 用户与组管理",
+   "brief": "讲解 Debian 12 的账号与组管理：useradd/usermod/groupadd、/etc/passwd /etc/shadow /etc/group 字段、chage 密码有效期与锁定、pam_pwquality 密码复杂度。要求 10-12 页，含 3 个代码块（useradd、chage -l、getent shadow），一页常见错误（忘记 -m、直接改 passwd）。",
+   "kind": "explain",
+   "groupLabel": "第2章 用户、权限与文件访问控制"
+  },
+  {
+   "title": "2.2 文件权限、ACL 与特殊权限",
+   "brief": "讲解 rwx/ugo、umask、SUID/SGID/Sticky、getfacl/setfacl、chattr/lsattr。要求 10-12 页，含代码块：chmod 2775、getfacl -p、setfacl -m u:alice:rwx、chattr +i；一页对比表（ACL vs 传统权限），一页排错（目录缺 x 位、mask 影响）。",
+   "kind": "explain",
+   "groupLabel": "第2章 用户、权限与文件访问控制"
+  },
+  {
+   "title": "2.3 sudo 细粒度授权与 PAM/AppArmor",
+   "brief": "讲解 sudoers 语法与 Cmnd_Alias、最小权限授权、sudoers.d、visudo -c、PAM（pam_faillock/pam_limits/pwquality）与 AppArmor profile 基本用法。要求 10-12 页，含代码块（sudoers 片段、visudo -c、faillock --user）、一页安全反例（NOPASSWD 全域授权）。",
+   "kind": "explain",
+   "groupLabel": "第2章 用户、权限与文件访问控制"
+  },
+  {
+   "title": "2.4 实操：用户、权限与 sudo 加固",
+   "brief": "终端实操演示（Debian 12）：①创建组 devops 与用户 alice/bob（useradd -m -s /bin/bash -G devops），设置密码与 chage 过期策略；②查看 /etc/passwd、/etc/shadow、/etc/group 并解释字段；③建 /srv/app 目录，chown root:devops、chmod 2775 设置 SGID，验证新文件继承组；④给 alice 配 ACL：setfacl -m u:alice:rwx /srv/app，getfacl 验证；⑤用 chattr +i 锁定配置并验证写入失败；⑥写 /etc/sudoers.d/devops 最小权限规则，visudo -c 校验；⑦faillock 与 pwquality 检查。",
+   "kind": "lab",
+   "groupLabel": "第2章 用户、权限与文件访问控制"
+  }
+ ]
+}

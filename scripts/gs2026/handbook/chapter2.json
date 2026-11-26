@@ -1,0 +1,532 @@
+{
+  "meta": {
+    "series": "网络系统管理集训资源包 · Linux 系统管理",
+    "title": "第 2 章 用户、权限与文件访问控制",
+    "subtitle": "培训手册（试点样章 v0.1）",
+    "version": "OpenMAIC 课程台打样",
+    "date": "2026-11-26",
+    "footer": "本手册由 OpenMAIC 课程台生成，配套 3 条讲解视频、1 条终端实操视频、1 套章节题库使用。命令与输出均在 Debian 12.15 上实测。"
+  },
+  "overview": {
+    "intro": "Linux 是多用户操作系统，账号、组、权限与提权策略共同构成主机安全的第一道边界。本章从账号库文件讲起，依次覆盖用户与组管理、文件权限与 ACL、sudo 最小权限与 PAM/AppArmor 加固，最后用一条完整的终端实操把四组能力串起来。学习完成后，学员应能独立完成中小企业 Linux 主机的账号与权限基线配置，并能定位常见的权限拒绝问题。",
+    "units": [
+      {
+        "id": "2.1",
+        "title": "用户与组管理",
+        "commands": "useradd / usermod / chage / passwd",
+        "output": "账号基线 + 密码策略"
+      },
+      {
+        "id": "2.2",
+        "title": "文件权限、ACL 与特殊权限",
+        "commands": "chmod / chown / setfacl / chattr",
+        "output": "共享目录 + 不可变配置"
+      },
+      {
+        "id": "2.3",
+        "title": "sudo 细粒度授权与 PAM/AppArmor",
+        "commands": "visudo / sudo -l / faillock",
+        "output": "最小权限授权单"
+      },
+      { "id": "2.4", "title": "章末实操", "commands": "以上命令综合", "output": "8 步实操录屏" }
+    ],
+    "path": [
+      "先理解 /etc/passwd、/etc/shadow、/etc/group 三个文件的分工，再动手建账号。",
+      "用 chage 与 pam_pwquality 固化密码策略，避免「默认永不过期」。",
+      "掌握 rwx 对文件与目录的不同语义，再引入 SGID、ACL 与 chattr 解决共享与保护问题。",
+      "最后用 /etc/sudoers.d 做最小权限授权，配合 PAM 失败锁定与 AppArmor 收敛攻击面。",
+      "章末实操按顺序执行 8 个步骤，用验收清单逐项打勾。"
+    ]
+  },
+  "objectives": [
+    "能解释 /etc/passwd、/etc/shadow、/etc/group 每个字段的含义，并说明 UID/GID 的分配规则。",
+    "能用 useradd、usermod、chage 完成账号创建、属性修改、密码生命周期与锁定/解锁。",
+    "能配置 pam_pwquality 密码复杂度，并用 faillock 观察失败登录计数。",
+    "能读懂 ls -l 输出，正确使用符号与八进制两种 chmod 写法，并说明 umask 的作用。",
+    "能配置 SGID 共享目录、POSIX ACL 与 chattr 不可变属性，并解释它们各自解决的问题。",
+    "能用 /etc/sudoers.d 做单命令最小授权，用 visudo -c 校验，用 sudo -l 验证生效范围。",
+    "能按「看 ls -lZ → 看 getfacl → 看父目录 x 权限」三步定位权限拒绝问题。"
+  ],
+  "prerequisites": {
+    "bullets": [
+      "一台 Debian 12 虚拟机（本手册基线 Debian 12.15，内核 6.1），至少 2 vCPU / 2 GB 内存 / 20 GB 磁盘。",
+      "具备 root 或可 sudo 的账号；建议先打快照，实操完成后可回滚。",
+      "已配置可用的软件源（deb.debian.org 或内网镜像），能安装 acl、apparmor-utils、sudo。",
+      "终端环境：bash 5.2，LANG=C.UTF-8，避免中文输出影响命令解析。"
+    ],
+    "check": "cat /etc/debian_version && uname -r && id && bash --version | head -1"
+  },
+  "map": {
+    "rows": [
+      ["账号与认证", "谁能登录、密码多久过期、失败几次锁定", "2.1 / 2.3"],
+      ["访问控制", "谁能读/写/执行哪个文件，共享目录如何协作", "2.2"],
+      ["提权治理", "哪些人能用 sudo 执行哪些命令，如何留痕", "2.3"],
+      ["配置保护", "关键配置文件如何防误改、防篡改", "2.2"]
+    ]
+  },
+  "sections": [
+    {
+      "no": "5",
+      "title": "用户与组管理（对应视频 2.1）",
+      "intro": "本节目标是把「账号」从命令操作提升到可审计的基线：知道信息存在哪、默认值从哪来、密码策略如何强制、离职账号如何收口。",
+      "concepts": [
+        {
+          "title": "三个账号库文件的分工",
+          "body": "/etc/passwd 每行 7 列：用户名、密码占位 x、UID、GID、注释（GECOS）、家目录、登录 shell。普通用户可读，所以密码不在里面。/etc/shadow 每行 9 列：用户名、密码散列、最后一次修改日期（1970 起的天数）、最短使用天数、最长使用天数、提前告警天数、过期后宽限天数、账号过期日期、保留字段；只有 root 可读。/etc/group 每行 4 列：组名、密码占位、GID、附加成员列表（主组不在此列）。"
+        },
+        {
+          "title": "UID/GID 规则与默认值",
+          "body": "UID 0 固定为 root；1–999 为系统账号（服务进程使用，通常 shell 为 /usr/sbin/nologin）；1000 起为普通用户。useradd 的默认值来自 /etc/default/useradd（家目录、shell、骨架目录）与 /etc/login.defs（UID/GID 范围、密码时效）。批量交付时应先固化这两个文件，再建账号。"
+        },
+        {
+          "title": "密码策略的三层",
+          "body": "第一层复杂度：pam_pwquality（minlen、minclass、retry）在改密时校验；第二层时效：chage 与 /etc/login.defs 的 PASS_MAX_DAYS、PASS_WARN_AGE；第三层锁定：pam_faillock 统计失败次数，usermod -L 可手工锁定。三层要同时配置，只做复杂度等于允许弱口令永不过期。"
+        }
+      ],
+      "commands": [
+        { "cmd": "groupadd devops", "purpose": "创建附加组", "example": "groupadd -g 3000 devops" },
+        {
+          "cmd": "useradd -m -s /bin/bash -G devops alice",
+          "purpose": "建用户并指定家目录、shell、附加组",
+          "example": "useradd -m -s /bin/bash -G devops alice"
+        },
+        {
+          "cmd": "usermod -aG devops bob",
+          "purpose": "追加附加组（-a 必带，否则覆盖）",
+          "example": "usermod -aG devops bob"
+        },
+        {
+          "cmd": "usermod -L alice / -U alice",
+          "purpose": "锁定 / 解锁账号",
+          "example": "usermod -L alice"
+        },
+        {
+          "cmd": "passwd alice",
+          "purpose": "设置密码（root 可免旧密码）",
+          "example": "passwd alice"
+        },
+        { "cmd": "chage -l alice", "purpose": "查看密码时效", "example": "chage -l alice" },
+        {
+          "cmd": "chage -M 90 -W 7 -E 2027-12-31 alice",
+          "purpose": "设最长 90 天、提前 7 天告警、账号到期日",
+          "example": "chage -M 90 -W 7 -E 2027-12-31 alice"
+        },
+        {
+          "cmd": "id alice / getent group devops",
+          "purpose": "验证 UID/GID 与组成员",
+          "example": "id alice"
+        },
+        {
+          "cmd": "adduser alice",
+          "purpose": "交互式建用户（Debian 封装，自动建家目录与默认组）",
+          "example": "adduser alice"
+        }
+      ],
+      "steps": [
+        {
+          "title": "建组与建用户",
+          "body": "先建组再建用户，保证附加组存在。三个用户建议一次建完，便于后面统一策略。",
+          "code": "groupadd devops\nuseradd -m -s /bin/bash -G devops alice\nuseradd -m -s /bin/bash -G devops bob\nid alice",
+          "expect": "id 输出包含 uid=1000(alice) 与 groups=1000(alice),3000(devops)"
+        },
+        {
+          "title": "配置密码复杂度",
+          "body": "编辑 /etc/security/pwquality.conf，并在 /etc/pam.d/common-password 的 password 行启用 pam_pwquality.so；修改后用 passwd 故意输入弱口令验证被拒绝。",
+          "code": "grep -vE '^#|^$' /etc/security/pwquality.conf\npasswd alice   # 尝试输入 123456，应被拒绝",
+          "expect": "提示 BAD PASSWORD: 密码过短或过于简单"
+        },
+        {
+          "title": "设置时效与锁定",
+          "body": "用 chage 把最长使用期、告警期、到期日一次性设定；离职账号用 usermod -L 锁定并记录在交接单中。",
+          "code": "chage -M 90 -W 7 -E 2027-12-31 alice\nchage -l alice | sed -n '1,6p'\nusermod -L alice && getent shadow alice | cut -d: -f1,2",
+          "expect": "shadow 密码列以 ! 开头，表示已锁定"
+        }
+      ],
+      "errors": [
+        [
+          "useradd: user 'alice' already exists",
+          "UID 冲突或用户已建",
+          "getent passwd alice 确认；需要重建时先 userdel -r"
+        ],
+        [
+          "passwd: Authentication token manipulation error",
+          "shadow 被写保护（chattr +i）或磁盘只读",
+          "lsattr /etc/shadow 检查 i 属性，chattr -i 后重试"
+        ],
+        [
+          "修改 /etc/passwd 无权限",
+          "普通用户不可写账号库",
+          "使用 sudo 或 root；不要用文本编辑器直接改 shadow"
+        ]
+      ]
+    },
+    {
+      "no": "6",
+      "title": "文件权限、ACL 与特殊权限（对应视频 2.2）",
+      "intro": "权限问题是运维最常遇到的故障之一。本节把「看懂 ls -l」「算清 umask」「会用 ACL」「敢动特殊位」四件事拆开训练，最后给出三步排查法。",
+      "concepts": [
+        {
+          "title": "rwx 对文件与目录的不同含义",
+          "body": "对文件：r 读内容、w 写内容、x 执行。对目录：r 列出条目名、w 增删改名、x 进入（cd）与访问其下条目。因此「能 ls 但不能 cd」通常是目录缺 x。root 对大多数文件有特权，但执行权限仍需 x 位，且 chattr 不可变属性对 root 同样生效。"
+        },
+        {
+          "title": "umask 与默认权限",
+          "body": "新建文件默认 666 减 umask，目录 777 减 umask；常见 umask 022 得到文件 644、目录 755。umask 是「屏蔽位」，不是「授予位」；在 /etc/profile 与 /etc/login.defs 中固化，避免不同 shell 行为不一致。"
+        },
+        {
+          "title": "特殊位与 ACL",
+          "body": "SUID（4）让程序以属主身份运行，典型 passwd；SGID（2）在目录上让新文件继承属组，适合共享目录；Sticky（1）让目录内文件只能由属主删除，典型 /tmp。POSIX ACL 用 getfacl/setfacl 给单个用户或组追加权限，mask 决定 ACL 条目的最大有效权限；默认 ACL（-d）只对目录后续新建条目生效。"
+        }
+      ],
+      "commands": [
+        {
+          "cmd": "ls -l / ls -ld",
+          "purpose": "查看文件 / 目录权限与特殊位",
+          "example": "ls -ld /srv/app"
+        },
+        {
+          "cmd": "chmod 2775 /srv/app",
+          "purpose": "八进制设置 SGID + rwxrwxr-x",
+          "example": "chmod 2775 /srv/app"
+        },
+        {
+          "cmd": "chmod g+s /srv/app",
+          "purpose": "符号方式设置 SGID",
+          "example": "chmod g+s /srv/app"
+        },
+        {
+          "cmd": "chown root:devops /srv/app",
+          "purpose": "修改属主与属组",
+          "example": "chown root:devops /srv/app"
+        },
+        { "cmd": "umask 027", "purpose": "设置当前会话屏蔽位", "example": "umask 027" },
+        {
+          "cmd": "setfacl -m u:alice:rwx /srv/app",
+          "purpose": "给单用户追加 ACL",
+          "example": "setfacl -m u:alice:rwx /srv/app"
+        },
+        {
+          "cmd": "setfacl -d -m g:devops:rwx /srv/app",
+          "purpose": "设置默认 ACL（目录）",
+          "example": "setfacl -d -m g:devops:rwx /srv/app"
+        },
+        {
+          "cmd": "getfacl -p /srv/app",
+          "purpose": "查看 ACL（含 mask）",
+          "example": "getfacl -p /srv/app"
+        },
+        {
+          "cmd": "chattr +i /srv/app/app.conf",
+          "purpose": "加不可变属性（防删改）",
+          "example": "chattr +i /srv/app/app.conf"
+        },
+        {
+          "cmd": "lsattr /srv/app/app.conf",
+          "purpose": "查看扩展属性",
+          "example": "lsattr /srv/app/app.conf"
+        }
+      ],
+      "steps": [
+        {
+          "title": "共享目录：属组 + SGID",
+          "body": "目录属主 root、属组 devops，权限 2775。SGID 保证组内新文件自动归 devops 组，避免各人 umask 不同导致协作失败。",
+          "code": "mkdir -p /srv/app\nchown root:devops /srv/app\nchmod 2775 /srv/app\ntouch /srv/app/report.txt\nls -l /srv/app/report.txt",
+          "expect": "report.txt 属组为 devops"
+        },
+        {
+          "title": "ACL：给单用户追加权限",
+          "body": "组外成员 alice 需要读写 /srv/app，但不想改属组。用 ACL 精确授权，并用 getfacl 检查 mask 是否放行。",
+          "code": "setfacl -m u:alice:rwx /srv/app\ngetfacl -p /srv/app\nsudo -u alice touch /srv/app/acl-test",
+          "expect": "getfacl 出现 user:alice:rwx，mask 至少 rwx"
+        },
+        {
+          "title": "保护关键配置：chattr",
+          "body": "对 app.conf 加 i 属性后，任何用户（含 root）都不能修改、删除或改名；变更流程必须是「解锁—修改—重新锁定」。",
+          "code": "echo 'port=8080' > /srv/app/app.conf\nchattr +i /srv/app/app.conf\necho 'port=9090' >> /srv/app/app.conf   # 应失败\nchattr -i /srv/app/app.conf",
+          "expect": "追加写入返回 Operation not permitted，lsattr 显示 ----i---------"
+        }
+      ],
+      "errors": [
+        [
+          "setfacl: Operation not supported",
+          "文件系统未启用 ACL（ext4 默认启用；xfs/nfs 需挂载选项）",
+          "检查 mount 参数，必要时重挂或换分区"
+        ],
+        [
+          "明明给了 ACL 仍 Permission denied",
+          "父目录缺少 x 权限，或 mask 被收紧",
+          "逐级 ls -ld 检查 x 位；getfacl 看 mask"
+        ],
+        [
+          "SGID 目录下新文件属组不对",
+          "目录权限未含 g+s，或客户端以 noacl/nosuid 挂载",
+          "ls -ld 确认 s 位；检查挂载选项"
+        ]
+      ]
+    },
+    {
+      "no": "7",
+      "title": "sudo 细粒度授权与 PAM/AppArmor（对应视频 2.3）",
+      "intro": "直接给 root 密码是最常见的运维反模式。本节用 sudoers.d 做单命令授权，用 PAM 管失败锁定与资源限制，用 AppArmor 给服务进程加最小权限围栏。",
+      "concepts": [
+        {
+          "title": "sudoers 语法与优先级",
+          "body": "一行规则：谁 在哪台主机=(以谁的身份) 能执行什么。User_Alias、Cmnd_Alias 用于复用；%组名 表示组；NOPASSWD 免密。规则按「最后匹配」生效，越具体应越靠后。/etc/sudoers 末尾的 #includedir /etc/sudoers.d 让每台机器可以放独立文件；文件权限必须 0440 且属主 root。"
+        },
+        {
+          "title": "PAM 栈与失败锁定",
+          "body": "/etc/pam.d/ 下每个服务一个文件，按 type/control/module 顺序执行。Debian 12 用 pam_faillock 统计失败（deny、unlock_time 配在 /etc/security/faillock.conf），用 faillock 命令查看与清零；pam_limits 读取 /etc/security/limits.conf 限制 nproc、nofile。改 PAM 前必须保留一个 root 会话，防止把自己锁在门外。"
+        },
+        {
+          "title": "AppArmor 与最小权限围栏",
+          "body": "AppArmor 用路径匹配的 profile 限制进程能读写的文件与能力。aa-status 查看加载与模式，aa-enforce/aa-complain 切换强制与告警，/var/log/syslog 里搜 DENIED 定位被拒访问。默认 profile 覆盖 nginx、sshd 等常见服务；自定义 profile 应先在 complain 模式跑通业务再切 enforce。"
+        }
+      ],
+      "commands": [
+        { "cmd": "visudo", "purpose": "安全编辑 /etc/sudoers（带语法检查）", "example": "visudo" },
+        { "cmd": "visudo -c", "purpose": "仅校验语法", "example": "visudo -c" },
+        {
+          "cmd": "sudo -l -U alice",
+          "purpose": "以 root 查看某用户授权",
+          "example": "sudo -l -U alice"
+        },
+        {
+          "cmd": "sudo -u alice -H bash",
+          "purpose": "以指定用户身份运行",
+          "example": "sudo -u alice -H bash"
+        },
+        {
+          "cmd": "faillock --user alice",
+          "purpose": "查看失败登录计数",
+          "example": "faillock --user alice"
+        },
+        {
+          "cmd": "faillock --user alice --reset",
+          "purpose": "清零计数（解锁）",
+          "example": "faillock --user alice --reset"
+        },
+        { "cmd": "aa-status", "purpose": "查看 AppArmor profile 状态", "example": "aa-status" },
+        {
+          "cmd": "aa-enforce /etc/apparmor.d/usr.sbin.nginx",
+          "purpose": "切到强制模式",
+          "example": "aa-enforce /etc/apparmor.d/usr.sbin.nginx"
+        },
+        {
+          "cmd": "aa-complain /etc/apparmor.d/usr.sbin.nginx",
+          "purpose": "切到告警模式（排障）",
+          "example": "aa-complain /etc/apparmor.d/usr.sbin.nginx"
+        }
+      ],
+      "steps": [
+        {
+          "title": "写一条最小授权",
+          "body": "在 /etc/sudoers.d 下新建文件，只允许 devops 组重启 nginx 并免密；写完必须 visudo -c。",
+          "code": "cat > /etc/sudoers.d/devops <<'EOF'\nCmnd_Alias NGINX = /usr/bin/systemctl restart nginx\n%devops ALL=(root) NOPASSWD: NGINX\nEOF\nchmod 0440 /etc/sudoers.d/devops\nvisudo -c\nsudo -l -U alice",
+          "expect": "visudo -c 输出 parsed OK；sudo -l 显示 NOPASSWD: NGINX"
+        },
+        {
+          "title": "验证越权被拒绝",
+          "body": "用 alice 尝试执行授权外的命令，确认 sudo 拒绝；这一步是验收最小权限是否真的「最小」的关键。",
+          "code": "sudo -u alice -H bash -lc 'sudo -n systemctl stop nginx'",
+          "expect": "提示 sudo: a password is required 或 command not allowed"
+        },
+        {
+          "title": "PAM 失败锁定与资源限制",
+          "body": "确认 pam_faillock 已启用，观察失败计数；再用 limits.conf 限制 alice 的进程数并验证。",
+          "code": "grep -n faillock /etc/pam.d/common-auth\nfaillock --user alice\necho 'alice - nproc 50' >> /etc/security/limits.conf\nsudo -u alice -H bash -lc 'ulimit -u'",
+          "expect": "ulimit -u 返回 50（需重新登录会话生效）"
+        }
+      ],
+      "errors": [
+        [
+          "visudo 报 syntax error 后 sudo 全失效",
+          "sudoers 语法错误导致解析失败",
+          "保留 root 会话，用 visudo 修复；不要直接编辑 /etc/sudoers"
+        ],
+        [
+          "NOPASSWD 配置生效但命令仍要密码",
+          "规则里的命令路径与实际调用不一致（which 确认）",
+          "Cmnd_Alias 用绝对路径，避免 python 等可绕过解释器"
+        ],
+        [
+          "AppArmor 下服务启动失败",
+          "profile 为 enforce 且拒绝访问",
+          "aa-complain 切告警，查 syslog DENIED，补齐规则后再 enforce"
+        ]
+      ]
+    }
+  ],
+  "lab": {
+    "no": "8",
+    "intro": "在 Debian 12 上从零完成一套账号与权限基线，并逐项验收。建议先打快照，全程记录命令与输出，作为交付证据。",
+    "steps": [
+      {
+        "title": "步骤 1 环境确认",
+        "body": "确认系统版本、内核与当前身份。",
+        "code": "cat /etc/debian_version; uname -r; id",
+        "expect": "12.15 / 6.x / uid=0(root)"
+      },
+      {
+        "title": "步骤 2 建组与用户",
+        "body": "创建 devops 组与 alice、bob 两个用户，加入附加组。",
+        "code": "groupadd devops\nuseradd -m -s /bin/bash -G devops alice\nuseradd -m -s /bin/bash -G devops bob\nid alice",
+        "expect": "groups 含 devops"
+      },
+      {
+        "title": "步骤 3 账号库核对",
+        "body": "检查 passwd、shadow、group 三个文件中的对应行。",
+        "code": "grep -E '^(alice|bob):' /etc/passwd\ngetent shadow alice bob | cut -d: -f1,2\ngetent group devops",
+        "expect": "字段与预期一致；shadow 密码列为 $y$ 或 !"
+      },
+      {
+        "title": "步骤 4 密码策略",
+        "body": "设置最长 90 天、提前 7 天、账号到期日，并复核。",
+        "code": "chage -M 90 -W 7 -E 2027-12-31 alice\nchage -l alice | sed -n '1,6p'",
+        "expect": "Maximum/Warning/Account expires 生效"
+      },
+      {
+        "title": "步骤 5 共享目录 SGID",
+        "body": "建 /srv/app，属组 devops，权限 2775，验证新文件继承组。",
+        "code": "mkdir -p /srv/app\nchown root:devops /srv/app\nchmod 2775 /srv/app\ntouch /srv/app/report.txt\nls -l /srv/app/report.txt",
+        "expect": "report.txt 属组 devops"
+      },
+      {
+        "title": "步骤 6 不可变配置",
+        "body": "对 app.conf 加 i 属性，验证写入失败，再解锁写入。",
+        "code": "echo 'port=8080' > /srv/app/app.conf\nchattr +i /srv/app/app.conf\necho 'port=9090' >> /srv/app/app.conf; echo rc=$?\nchattr -i /srv/app/app.conf",
+        "expect": "rc=1；lsattr 显示 i 位"
+      },
+      {
+        "title": "步骤 7 sudo 最小授权",
+        "body": "写 /etc/sudoers.d/devops，只放行重启 nginx，验证 alice 的授权范围。",
+        "code": "printf 'Cmnd_Alias NGINX = /usr/bin/systemctl restart nginx\\n%%devops ALL=(root) NOPASSWD: NGINX\\n' > /etc/sudoers.d/devops\nchmod 0440 /etc/sudoers.d/devops\nvisudo -c\nsudo -l -U alice",
+        "expect": "只出现 NGINX 一条"
+      },
+      {
+        "title": "步骤 8 PAM 与审计",
+        "body": "查看 faillock 计数与 pwquality 配置，形成账号安全基线记录。",
+        "code": "faillock --user alice\ngrep -vE '^#|^$' /etc/security/pwquality.conf | head -6",
+        "expect": "能读出失败计数与密码策略"
+      }
+    ],
+    "checklist": [
+      ["账号库字段", "grep -E '^(alice|bob):' /etc/passwd", "7 列齐全，shell 为 /bin/bash"],
+      ["密码策略", "chage -l alice", "最长 90 天、告警 7 天、到期日 2027-12-31"],
+      ["共享目录", "ls -ld /srv/app", "drwxrwsr-x root devops（含 s 位）"],
+      ["SGID 继承", "touch /srv/app/x && ls -l /srv/app/x", "属组为 devops"],
+      ["不可变属性", "lsattr /srv/app/app.conf", "含 i 标志；写入被拒绝"],
+      ["sudo 最小授权", "sudo -l -U alice", "仅 NGINX 一条，无 ALL"],
+      ["sudo 生效", "sudo -u alice -H bash -lc 'sudo -n -l'", "能看到 NOPASSWD 规则"],
+      ["失败锁定", "faillock --user alice", "计数字段可读，策略文件存在"]
+    ]
+  },
+  "quiz": {
+    "no": "9",
+    "intro": "以下 8 道样题覆盖本章核心概念，完整章节题库（30 题）见配套 xlsx。",
+    "items": [
+      {
+        "no": "1",
+        "stem": "用户密码散列实际存放在哪个文件？",
+        "options": ["A. /etc/passwd", "B. /etc/shadow", "C. /etc/group", "D. /etc/login.defs"],
+        "answer": "B",
+        "why": "passwd 里密码列是 x 占位，散列在仅 root 可读的 shadow。"
+      },
+      {
+        "no": "2",
+        "stem": "目录上 SGID 位的作用是？",
+        "options": [
+          "A. 以目录属主身份运行程序",
+          "B. 新文件继承目录的属组",
+          "C. 目录内文件只能属主删除",
+          "D. 禁止写入"
+        ],
+        "answer": "B",
+        "why": "目录 SGID 使新建条目继承目录属组，适合共享目录。"
+      },
+      {
+        "no": "3",
+        "stem": "umask 027 下新建文件的权限是？",
+        "options": ["A. 640", "B. 750", "C. 644", "D. 600"],
+        "answer": "A",
+        "why": "666 & ~027 = 640。"
+      },
+      {
+        "no": "4",
+        "stem": "chmod 2775 对目录生效后，ls -ld 显示为？",
+        "options": ["A. drwxrwxr-x", "B. drwxrwsr-x", "C. drwxrwxrwt", "D. drwxr-sr-x"],
+        "answer": "B",
+        "why": "2 为 SGID，组执行位显示 s。"
+      },
+      {
+        "no": "5",
+        "stem": "关于 chattr +i，下列说法正确的是？",
+        "options": [
+          "A. 只对普通用户生效",
+          "B. 对 root 同样禁止修改",
+          "C. 等同于 chmod 444",
+          "D. 只在 tmpfs 生效"
+        ],
+        "answer": "B",
+        "why": "不可变属性由内核强制，root 也不能改写，需先 chattr -i。"
+      },
+      {
+        "no": "6",
+        "stem": "sudo 规则中 NOPASSWD 的位置应在？",
+        "options": ["A. 命令后面", "B. 命令前面", "C. 主机后面、命令前面", "D. 任意位置"],
+        "answer": "C",
+        "why": "格式为 用户 主机=(身份) NOPASSWD: 命令。"
+      },
+      {
+        "no": "7",
+        "stem": "Debian 12 默认用于失败登录锁定的 PAM 模块是？",
+        "options": ["A. pam_tally2", "B. pam_faillock", "C. pam_limits", "D. pam_pwquality"],
+        "answer": "B",
+        "why": "Debian 12 用 pam_faillock 取代 pam_tally2。"
+      },
+      {
+        "no": "8",
+        "stem": "ACL 的 mask 决定什么？",
+        "options": [
+          "A. 文件的属主",
+          "B. ACL 条目的最大有效权限",
+          "C. 目录的粘滞位",
+          "D. 默认 umask"
+        ],
+        "answer": "B",
+        "why": "mask 与每个 ACL 条目做按位与，限制其有效权限。"
+      }
+    ]
+  },
+  "appendix": {
+    "commands": [
+      ["建组", "groupadd devops", "需 root"],
+      ["建用户", "useradd -m -s /bin/bash -G devops alice", "-m 建家目录"],
+      ["改附加组", "usermod -aG devops bob", "必须带 -a"],
+      ["锁账号", "usermod -L alice", "shadow 密码列加 !"],
+      ["密码时效", "chage -M 90 -W 7 -E 2027-12-31 alice", "复核用 chage -l"],
+      ["权限", "chmod 2775 /srv/app", "2 为 SGID"],
+      ["属组", "chown root:devops /srv/app", "冒号分隔属主与属组"],
+      ["ACL", "setfacl -m u:alice:rwx /srv/app", "配套 getfacl 验证"],
+      ["默认 ACL", "setfacl -d -m g:devops:rwx /srv/app", "只对目录"],
+      ["不可变", "chattr +i file / chattr -i file", "需文件系统支持"],
+      ["sudo 校验", "visudo -c", "改 sudoers 后必做"],
+      ["sudo 查询", "sudo -l -U alice", "root 可查他人"],
+      ["失败计数", "faillock --user alice", "--reset 清零"],
+      ["AppArmor", "aa-status / aa-enforce / aa-complain", "改模式后看 syslog"],
+      ["资源限制", "ulimit -u", "limits.conf 配 nproc"]
+    ],
+    "permissions": [
+      ["r w x", "7", "读 + 写 + 执行", "可执行文件 / 目录全权"],
+      ["r w -", "6", "读 + 写", "普通数据文件"],
+      ["r - x", "5", "读 + 执行", "目录遍历、脚本执行"],
+      ["r - -", "4", "只读", "只读配置"],
+      ["- w x", "3", "写 + 执行", "少见（写目录）"],
+      ["- w -", "2", "只写", "日志写入"],
+      ["- - x", "1", "只执行", "仅允许 cd 的目录"],
+      ["- - -", "0", "无权限", "占位 / 禁止访问"],
+      ["SUID", "4xxx", "以属主身份运行", "passwd、sudo"],
+      ["SGID", "2xxx", "目录新文件继承属组", "共享目录 /srv/app"],
+      ["Sticky", "1xxx", "仅属主可删除", "/tmp"]
+    ]
+  }
+}

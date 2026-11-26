@@ -1,0 +1,74 @@
+# 试点样章产线脚本
+
+这套脚本把「一个章节」变成可复制的生产单元：课程条目 → AI 课件 → 讲解视频 → 终端操作视频 → 培训手册 → 题库。
+
+## 目录
+
+```
+docs/gs2026/import/chapter2.json                     课程条目（导入课程台）
+scripts/gs2026/terminal-video/chapter2-lab.json      终端操作视频 spec（命令 + 旁白）
+scripts/gs2026/terminal-video/render.mjs             操作视频渲染器（真实命令回放）
+scripts/gs2026/handbook/chapter2.json                培训手册内容（结构化 JSON）
+scripts/gs2026/handbook/build.mjs                    手册 docx 生成器
+scripts/gs2026/quiz/chapter2.json                    题库内容（题目 + 答案 + 解析）
+scripts/gs2026/quiz/build.py                         题库 xlsx 生成器
+docs/gs2026/samples/                                 样章产物（视频 / docx / xlsx）
+```
+
+## 一、建课与导入
+
+1. 在 `/courses` 新建课程，填标题、目标、音色（课程级 TTS 音色）。
+2. 详情页点「导入」，选 `docs/gs2026/import/chapter2.json`，预览「新增 N 条」后导入。
+3. 点「确认并排产」，3 条 explain 进入生成队列，lab 保持待产出。
+
+## 二、讲课视频（平台内置）
+
+课件生成完成后（条目变成「已就绪」），在详情页点「出片」→「开始出片」，浏览器队列会依次打包、调用渲染服务、回传成片。页面需保持打开；完成后条目自动带上 `videoFileName`，可直接播放。
+
+## 三、终端操作视频
+
+```bash
+# 1) 准备 Debian 12 容器（需 useradd/chage/chattr/sudo/faillock，acl 可选）
+docker rm -f gs2026-lab 2>/dev/null
+docker run -d --name gs2026-lab --cap-add LINUX_IMMUTABLE --entrypoint sleep <你构建的镜像> infinity
+
+# 2) 渲染
+node scripts/gs2026/terminal-video/render.mjs \
+  --spec scripts/gs2026/terminal-video/chapter2-lab.json \
+  --out "docs/gs2026/samples/2.4-lab.mp4"
+
+# 3) 上传并登记到实操条目
+curl -X POST "http://127.0.0.1:3000/api/courses/<courseId>/videos?fileName=2.4-lab.mp4&itemId=<itemId>&durationSeconds=176" \
+  -H "cookie: anonymous_id=<你的 owner cookie>" -H "content-type: video/mp4" --data-binary @docs/gs2026/samples/2.4-lab.mp4
+```
+
+spec 字段：`title`、`chapter`、`reset[]`（渲染前清理，允许失败）、`steps[] = {cmd, cwd, narration, note?}`。渲染器会用 `docker exec` 取真实输出、截图（自动缩字号避免截断）、逐段 TTS、ffmpeg 合成。
+
+## 四、培训手册
+
+```bash
+node scripts/gs2026/handbook/build.mjs \
+  --content scripts/gs2026/handbook/chapter2.json \
+  --out "docs/gs2026/samples/2-用户权限与文件访问控制-培训手册.docx"
+```
+
+## 五、题库
+
+```bash
+python3 scripts/gs2026/quiz/build.py \
+  --data scripts/gs2026/quiz/chapter2.json \
+  --out "docs/gs2026/samples/2-用户权限与文件访问控制-题库.xlsx"
+```
+
+## 六、复制到下一章
+
+1. 复制 `chapter2.json` → `chapterN.json`（三处：import / terminal-video / handbook / quiz）；
+2. 改条目、命令、旁白、手册正文、题目；
+3. 按上面顺序跑一遍；
+4. 换课程后重复「导入 → 排产 → 出片 → 操作视频登记」。
+
+## 环境前提
+
+- `openmaic.yml` 已按百炼配置 LLM / TTS（本地文件，不提交）；
+- 渲染服务 `127.0.0.1:9000` 可用（`/api/export-video/capability` 返回 enabled）；
+- ffmpeg/ffprobe、`/usr/bin/google-chrome-stable`、`@playwright/test` 可用。
