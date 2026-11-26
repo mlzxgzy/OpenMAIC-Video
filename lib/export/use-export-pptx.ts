@@ -750,7 +750,7 @@ export async function buildPptxBlob(
         });
 
         const headerHeight = Math.min(30, el.height * 0.22);
-        const pageFill = formatColor('#f8f9fa');
+        const pageFill = formatColor('#f3f4f6');
         pptxSlide.addShape('rect' as pptxgen.ShapeType, {
           x: box.x,
           y: box.y,
@@ -760,17 +760,43 @@ export async function buildPptxBlob(
             color: pageFill.color,
             transparency: (1 - pageFill.alpha) * 100,
           },
-          line: { color: 'F8F9FA', transparency: 100 },
+          line: { color: 'F3F4F6', transparency: 100 },
+        });
+        // Separator under the chrome bar: at slide scale the 1px gap between
+        // the two fills is invisible, so draw it explicitly.
+        pptxSlide.addShape('rect' as pptxgen.ShapeType, {
+          x: box.x,
+          y: box.y + headerHeight / pxToInch,
+          w: box.w,
+          h: 1 / pxToInch,
+          fill: { color: 'E5E7EB', transparency: 0 },
+          line: { color: 'E5E7EB', transparency: 100 },
         });
 
         const chromeFont = 'Courier New';
         const chromeSize = 9 / ratioPx2Pt;
         const chromePadX = 12 / pxToInch;
+        // macOS-style window chrome, matching the in-app renderer: three
+        // traffic-light dots, then the file name; language sits on the right.
+        const dotSize = 9 / pxToInch;
+        const dotGap = 6 / pxToInch;
+        const dotTop = box.y + (headerHeight / pxToInch - dotSize) / 2;
+        const dotColors = ['FF5F57', 'FEBC2E', '28C840'];
+        dotColors.forEach((color, index) => {
+          pptxSlide.addShape('ellipse' as pptxgen.ShapeType, {
+            x: box.x + chromePadX + index * (dotSize + dotGap),
+            y: dotTop,
+            w: dotSize,
+            h: dotSize,
+            fill: { color, transparency: 0 },
+            line: { color, transparency: 100 },
+          });
+        });
         if (el.fileName) {
           pptxSlide.addText(el.fileName, {
-            x: box.x + chromePadX,
+            x: box.x + chromePadX + 3 * (dotSize + dotGap) + 8 / pxToInch,
             y: box.y,
-            w: Math.max(box.w * 0.6, 0.5),
+            w: Math.max(box.w * 0.55, 0.5),
             h: headerHeight / pxToInch,
             fontSize: chromeSize,
             fontFace: chromeFont,
