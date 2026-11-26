@@ -505,6 +505,13 @@ Use a code element for terminal commands, configuration snippets and file conten
 
 ## Design Rules
 
+### Rule 0b: Horizontal Fit
+
+Any horizontal row of items (chips, cards, steps, arrows) must fit inside a 1600 px wide slide:
+- at most 5 items per row; if more, drop items or wrap into two rows;
+- each item text ≤ 8 Chinese characters;
+- if the row is a labelled flow, put the label above the row instead of on the left.
+
 ### Rule 0: Title Safety
 
 - The page title sits at `top` between 40 and 120 and must stay fully visible.

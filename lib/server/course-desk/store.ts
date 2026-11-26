@@ -121,6 +121,7 @@ interface ItemRow extends Record<string, unknown> {
   brief_hash: string | null;
   kind: 'explain' | 'lab';
   content_id: string | null;
+  stage_id: string | null;
   production_run_id: string | null;
   production_requested_at: Date | string | null;
   production_brief_hash?: string | null;
@@ -192,7 +193,7 @@ interface RecJobRow extends Record<string, unknown> {
 const COURSE_COLUMNS = `id, title, goal, material_ids, narration_voice, outline_confirmed_at,
        created_at, updated_at`;
 const ITEM_COLUMNS = `id, course_id, position, group_label, title, brief, brief_hash, kind,
-       content_id, production_run_id, production_requested_at, last_error,
+       content_id, stage_id, production_run_id, production_requested_at, last_error,
        created_at, updated_at`;
 const CONTENT_COLUMNS = `id, kind, stage_id, asset_id, title, duration_seconds`;
 
@@ -236,6 +237,7 @@ function mapItem(row: ItemRow): CourseDeskItemRecord {
     briefHash: row.brief_hash,
     kind: row.kind,
     contentId: row.content_id,
+    stageId: row.stage_id,
     productionRunId: row.production_run_id,
     productionRequestedAt: toIsoOrNull(row.production_requested_at),
     lastError: row.last_error,
@@ -293,7 +295,7 @@ function toItemView(
       lastError: item.lastError,
     }),
     durationSeconds: content?.durationSeconds ?? null,
-    stageId: content?.stageId ?? null,
+    stageId: item.stageId ?? content?.stageId ?? null,
     videoFileName:
       content?.kind === 'video' && content.assetId
         ? content.assetId.replace(/^videos\//, '')
@@ -858,12 +860,13 @@ async function reconcileProduction(
         await queryable.query(
           `UPDATE course_desk_item
               SET content_id = $3,
+                  stage_id = $5,
                   brief_hash = COALESCE($4, brief_hash),
                   production_brief_hash = NULL,
                   production_requested_at = NULL, last_error = NULL,
                   updated_at = now()
             WHERE id = $1 AND owner_id = $2`,
-          [row.id, ownerId, contentId, row.production_brief_hash ?? null],
+          [row.id, ownerId, contentId, row.production_brief_hash ?? null, run.stageId],
         );
       } else {
         await clearItemProductionNotice(queryable, ownerId, row.id);

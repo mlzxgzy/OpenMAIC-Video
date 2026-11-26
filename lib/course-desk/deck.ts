@@ -186,5 +186,16 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
     ),
   );
 
-  return { estPages: pages.length, pages };
+  // 第 1 页先交代"这是什么课、学完能做什么"，再进任务；没有导览页的课太硬。
+  const cover: DeckDesignPage = {
+    order: 1,
+    title: '本节导览',
+    goal: `先让学员知道「${input.title}」属于哪门课、学完能做什么、接下来按什么顺序学，再进入任务。`,
+    coreInfo: `用「两行两列」交代四件事：左上「课程定位」（课程名）、右上「章节位置」（第几章）、第二行通栏「学习目标」（学完能做到什么）与「学习顺序」（一句话说明按什么顺序学）。不要画横向步骤条或一排小方块，容易超出画布。`,
+    mode: 'explain',
+    emphasis: ['本节在课程中的位置', '学完能做到什么', '学习顺序'],
+  };
+  const renumbered = pages.map((item, index) => ({ ...item, order: index + 2 }));
+  const withCover = [cover, ...renumbered];
+  return { estPages: withCover.length, pages: withCover };
 }

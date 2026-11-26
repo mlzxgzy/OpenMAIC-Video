@@ -173,6 +173,46 @@ CREATE INDEX IF NOT EXISTS course_desk_export_course_idx
   ON course_desk_export_job (owner_id, course_id, created_at);
 `;
 
+/**
+ * 记住条目自己的课件 stage。
+ *
+ * 成片登记后 `content_id` 会从 classroom 换成 video，`content.stage_id` 随之
+ * 变成空；再想「回课件看一眼」就没有指针了。这里在条目上留一份 stage，
+ * 与内容指针解耦（内容指针回答"现在交付什么"，stage 回答"课件在哪"）。
+ */
+const COURSE_DESK_ITEM_STAGE_SCHEMA = `
+ALTER TABLE course_desk_item
+  ADD COLUMN IF NOT EXISTS stage_id TEXT;
+
+UPDATE course_desk_item i
+   SET stage_id = c.stage_id
+  FROM course_desk_content c
+ WHERE i.content_id = c.id AND c.kind = 'classroom' AND i.stage_id IS NULL;
+
+UPDATE course_desk_item i
+   SET stage_id = r.stage_id
+  FROM generation_runs r
+ WHERE i.production_run_id = r.id AND r.stage_id IS NOT NULL AND i.stage_id IS NULL;
+`;
+
+/**
+ * 补历史数据的 stage：早期条目在成片登记后丢掉了课件指针，但内容库里的
+ * classroom 行还在（按 owner + title 取最新一条即可找回）。
+ */
+const COURSE_DESK_ITEM_STAGE_BACKFILL_SCHEMA = `
+UPDATE course_desk_item i
+   SET stage_id = pick.stage_id
+  FROM (
+    SELECT DISTINCT ON (owner_id, title) owner_id, title, stage_id
+      FROM course_desk_content
+     WHERE kind = 'classroom' AND stage_id IS NOT NULL
+     ORDER BY owner_id, title, created_at DESC
+  ) pick
+ WHERE i.owner_id = pick.owner_id
+   AND i.title = pick.title
+   AND i.stage_id IS NULL;
+`;
+
 export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
   store: 'course_desk',
   migrations: [
@@ -199,6 +239,18 @@ export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
       version: 5,
       name: 'export queue',
       up: COURSE_DESK_EXPORT_SCHEMA,
+      transaction: true,
+    },
+    {
+      version: 6,
+      name: 'item stage',
+      up: COURSE_DESK_ITEM_STAGE_SCHEMA,
+      transaction: true,
+    },
+    {
+      version: 7,
+      name: 'item stage backfill',
+      up: COURSE_DESK_ITEM_STAGE_BACKFILL_SCHEMA,
       transaction: true,
     },
   ],

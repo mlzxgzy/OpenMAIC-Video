@@ -107,6 +107,8 @@ export interface CourseDeskItemRecord {
   briefHash: string | null;
   kind: CourseDeskItemKind;
   contentId: string | null;
+  /** 课件 stage（独立于内容指针）；登记成片后仍保留，用来"回课件看一眼"。 */
+  stageId: string | null;
   /** 本条的 generation run；产出后保留，重做时换新。 */
   productionRunId: string | null;
   /** 非空 = 已确认、正在等并发位。 */

@@ -1319,7 +1319,19 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
                     </span>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-medium">{item.title}</p>
+                        {item.stageId ? (
+                          <a
+                            href={`/classroom/${item.stageId}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="truncate text-sm font-medium hover:underline"
+                            title="打开课件"
+                          >
+                            {item.title}
+                          </a>
+                        ) : (
+                          <p className="truncate text-sm font-medium">{item.title}</p>
+                        )}
                         <KindBadge kind={item.kind} />
                         <StatusBadge item={item} />
                         {item.groupLabel ? (
@@ -1379,16 +1391,13 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
                         <Pencil className="size-3.5" />
                       </Button>
                       {item.stageId ? (
-                        <Button variant="ghost" size="icon-sm" title="打开课件" asChild>
+                        <Button variant="outline" size="sm" className="h-7 gap-1 px-2 text-xs" asChild>
                           <a href={`/classroom/${item.stageId}`} target="_blank" rel="noreferrer">
                             <ExternalLink className="size-3.5" />
+                            课件
                           </a>
                         </Button>
-                      ) : (
-                        <Button variant="ghost" size="icon-sm" title="还没有挂课件" disabled>
-                          <ExternalLink className="size-3.5" />
-                        </Button>
-                      )}
+                      ) : null}
                       {item.videoFileName ? (
                         <Button
                           variant="ghost"

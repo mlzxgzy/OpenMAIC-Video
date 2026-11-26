@@ -8,13 +8,14 @@ const base = {
 };
 
 describe('buildTaskDeckDesign', () => {
-  it('固定五段：描述、分析、实施三页、自评、拓展', () => {
+  it('导览页 + 五段：导览、描述、分析、实施三页、自评、拓展', () => {
     const design = buildTaskDeckDesign({ ...base, brief: null });
     expect(design.estPages).toBe(design.pages.length);
     expect(design.pages.map((p) => p.order)).toEqual(
       Array.from({ length: design.pages.length }, (_, i) => i + 1),
     );
     expect(design.pages.map((p) => p.title)).toEqual([
+      '本节导览',
       '任务描述',
       '任务分析',
       '任务实施：准备环境',
@@ -24,8 +25,9 @@ describe('buildTaskDeckDesign', () => {
       '任务自评',
       '任务拓展',
     ]);
-    expect(design.pages[0].mode).toBe('case');
-    expect(design.pages[1].mode).toBe('diagram');
+    expect(design.pages[0].mode).toBe('explain');
+    expect(design.pages[1].mode).toBe('case');
+    expect(design.pages[2].mode).toBe('diagram');
     expect(design.pages.at(-2)?.mode).toBe('summary');
   });
 
