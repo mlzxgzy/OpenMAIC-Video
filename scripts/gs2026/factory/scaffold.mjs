@@ -41,6 +41,7 @@ function explainBrief(chapter, unit, platform = 'linux') {
           '不要套用 Linux 课程的命令、路径与提示符（发行版名、apt、systemctl、bash、iproute2、/etc/ 之类），也不要把命令行风格写成 Linux。',
           '代码块给出可在中文版 Windows Server 2016 上直接执行的命令与真实输出，术语按 Windows Server 现行写法（例如查地址用 Get-NetIPConfiguration 而非 ipconfig）。',
           '实验环境：DC01（Windows Server 2016 域控）、SRV01（Windows Server 2016 成员服务器）、CL01（Windows 10 客户端），网段 192.168.10.0/24，域名 gs2026.local；宿主机只说到「运行虚拟化平台的物理服务器」，不要给它指定具体的操作系统或发行版名称。',
+          '凡是要重启才生效的步骤（装 AD DS/DNS/DHCP/IIS 角色、加入域、改主机名等），必须把「重启」和「重启后怎么验证（用什么命令、看到什么结果）」都讲完，不能停在重启前。',
         ]
       : ['术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。'];
   const skeleton =
