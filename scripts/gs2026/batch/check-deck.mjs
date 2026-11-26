@@ -143,8 +143,9 @@ function checkItem({ course, item, scenes, platform }) {
     problems.push('没有代码块，也没有命令样文本');
   }
   if (platform === 'windows') {
-    if (codeElements.length > 0 && !codeLanguages.some((language) => /powershell|cmd|ps1|bat/i.test(language))) {
-      problems.push(`代码块语言不是 powershell/cmd：${codeLanguages.join(',')}`);
+    const foreignLanguages = codeLanguages.filter((language) => !/powershell|cmd|ps1|bat/i.test(language));
+    if (foreignLanguages.length > 0) {
+      problems.push(`代码块语言不是 powershell/cmd：${foreignLanguages.join(',')}`);
     }
     if (codeElements.length > 0 && !hasPowerShellPrompt) {
       if (INTERACTIVE.test(codeText)) problems.push('交互式示例缺 PS C:\\ 提示符');

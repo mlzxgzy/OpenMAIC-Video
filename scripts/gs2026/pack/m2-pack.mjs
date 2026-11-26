@@ -67,8 +67,8 @@ function copy(src, rel, category, note = '') {
 
 // 视频
 const missingVideos = [];
-for (const it of explains) {
-  const unit = (it.title.match(/^(\d+\.\d+)/) ?? [null, ''])[1];
+for (const [idx, it] of explains.entries()) {
+  const unit = (it.title.match(/^(\d+\.\d+)/) ?? [null, `${no}.${idx + 1}`])[1];
   const title = it.title.replace(/^\d+\.\d+\s*/, '');
   const destName = `${tag}-VIDEO-${unit}-${slug(title)}.mp4`;
   const src = it.videoFileName ? join(mediaRoot, it.videoFileName) : null;

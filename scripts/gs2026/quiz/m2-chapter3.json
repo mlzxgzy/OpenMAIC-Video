@@ -79,7 +79,7 @@
    "difficulty": "中",
    "stem": "在 Debian 13 中，推荐使用哪种格式编辑 APT 源列表以支持结构化配置？",
    "answer": "C",
-   "explain": "Debian 12 引入 deb822 格式（*.sources），相比传统单行格式更易读、易维护且支持多字段，是官方推荐的现代写法。",
+   "explain": "deb822 格式自 Debian 12 引入，相比传统单行格式更易读、易维护且支持多字段；在 Debian 13.6 (trixie) 中它是官方推荐的默认写法。",
    "points": 2.5,
    "A": "sources.list (单行 deb)",
    "B": "sources.list.d/*.list",

@@ -369,15 +369,23 @@ export function BaseCodeElement({ elementInfo, animate }: BaseCodeElementProps) 
   const { language, lines, fileName, showLineNumbers = true, fontSize = 14 } = elementInfo;
   // Shrink the font until every line fits the block. Long commands otherwise
   // overflow and are clipped in exported video, where nothing can scroll.
+  // 高度很矮的代码块（生成器偶尔把 2-3 行命令塞进 60px 的卡片）里，
+  // 固定 32px 的标题条 + 16px 的上下内边距会把正文全部挤掉，导出的成片里
+  // 只剩一条空白底板。低于 96px 时切到紧凑版：标题条 24px、内边距 4px、
+  // 字号下限 7px，保证至少一行可见。
+  const compact = elementInfo.height < 96;
+  const chromeHeight = compact ? 24 : 32;
+  const bodyPadding = compact ? 4 : 8;
   const fittedFontSize = (() => {
     const longest = lines.reduce((max, line) => Math.max(max, visualLength(line.content)), 0);
     if (longest === 0) return fontSize;
-    const charWidth = 0.62;
-    const gutter = showLineNumbers ? 46 : 0;
+    const charWidth = 0.68;
+    const gutter = showLineNumbers ? 40 : 0;
     const byWidth = (elementInfo.width - 32 - gutter) / (longest * charWidth);
-    const byHeight = (elementInfo.height - 32 - 16) / (Math.max(lines.length, 1) * 1.45);
+    const byHeight =
+      (elementInfo.height - chromeHeight - bodyPadding * 2) / (Math.max(lines.length, 1) * 1.45);
     const fitted = Math.min(fontSize, byWidth, byHeight);
-    return Math.max(9, Math.min(fontSize, Math.floor(fitted)));
+    return Math.max(compact ? 7 : 9, Math.min(fontSize, Math.floor(fitted)));
   })();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const codeBodyRef = useRef<HTMLDivElement>(null);
@@ -609,7 +617,7 @@ export function BaseCodeElement({ elementInfo, animate }: BaseCodeElementProps) 
               flexShrink: 0,
               paddingLeft: '12px',
               paddingRight: '12px',
-              height: '32px',
+              height: `${chromeHeight}px`,
               background: '#f8f9fa',
               borderBottom: '1px solid #e5e7eb',
             }}
@@ -672,11 +680,13 @@ export function BaseCodeElement({ elementInfo, animate }: BaseCodeElementProps) 
 
           <div
             ref={codeBodyRef}
+            data-code-body="1"
             style={{
               flex: 1,
               overflow: 'auto',
-              paddingTop: '8px',
-              paddingBottom: '8px',
+              scrollbarWidth: 'none',
+              paddingTop: `${bodyPadding}px`,
+              paddingBottom: `${bodyPadding}px`,
               background: '#fafbfc',
               color: '#24292e',
               userSelect: 'none',
@@ -684,6 +694,7 @@ export function BaseCodeElement({ elementInfo, animate }: BaseCodeElementProps) 
               touchAction: 'none',
             }}
           >
+            <style>{`[data-code-body]::-webkit-scrollbar{width:0;height:0;display:none}`}</style>
             <div style={{ minWidth: 'max-content' }}>
               <AnimatePresence initial={false} mode="popLayout">
                 {lineHtmlMap.map((lineData, index) => {

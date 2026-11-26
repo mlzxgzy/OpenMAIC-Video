@@ -52,9 +52,16 @@ lines.push('## 逐章明细');
 for (const d of detail) {
   lines.push('');
   lines.push(`### ${d.label}（${d.tag}）`);
+  let seq = 0;
   for (const it of d.chapterItems) {
     const v = it.videoFileName ? `视频：${it.videoFileName}` : '视频：—';
-    lines.push(`- ${it.title}（${it.kind === 'explain' ? '讲解' : '实操'}，${it.status}）：${v}`);
+    let name = it.title;
+    if (it.kind === 'explain') {
+      seq += 1;
+      const no = Number((d.label.match(/^第(\d+)章/) ?? [])[1]);
+      if (!/^\d+\.\d+/.test(name)) name = `${no}.${seq} ${name}`;
+    }
+    lines.push(`- ${name}（${it.kind === 'explain' ? '讲解' : '实操'}，${it.status}）：${v}`);
   }
   lines.push(`- 包内视频 ${d.videos.length} 条（讲解 ${d.explainVideos?.length ?? 0}、操作 ${d.labVideos?.length ?? 0}）、文档 ${d.docs.length} 份`);
   if (d.missing && d.missing !== '未打包') lines.push(`- 缺项：${d.missing.replace(/^- /, '').replace(/\n- /g, '；')}`);

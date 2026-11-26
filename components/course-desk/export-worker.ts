@@ -22,7 +22,7 @@ import {
 
 import { courseDeskApi } from './client';
 
-const MAX_PARALLEL = 2;
+const MAX_PARALLEL = 2; // 每个课程页 2 条，两个课程页合计 4 条，与 15049 的 4 槽对齐
 const RENDER_POLL_MS = 3000;
 const RENDER_TIMEOUT_MS = 60 * 60 * 1000;
 

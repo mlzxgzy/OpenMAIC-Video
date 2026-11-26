@@ -372,15 +372,23 @@ export function BaseCodeElement({ elementInfo, animate, selectable }: BaseCodeEl
   const { language, lines, fileName, showLineNumbers = true, fontSize = 14 } = elementInfo;
   // 长命令在固定尺寸的代码块里会溢出被裁掉（导出视频无法滚动），
   // 这里按最长行与行数自动收缩字号，保证整块内容能被看见。
+  // 高度很矮的代码块（生成器偶尔把 2-3 行命令塞进 60px 的卡片）里，
+  // 固定 32px 的标题条 + 16px 的上下内边距会把正文全部挤掉，导出的成片里
+  // 只剩一条空白底板。低于 96px 时切到紧凑版：标题条 24px、内边距 4px、
+  // 字号下限 7px，保证至少一行可见。
+  const compact = elementInfo.height < 96;
+  const chromeHeight = compact ? 24 : 32;
+  const bodyPadding = compact ? 4 : 8;
   const fittedFontSize = (() => {
     const longest = lines.reduce((max, line) => Math.max(max, visualLength(line.content)), 0);
     if (longest === 0) return fontSize;
-    const charWidth = 0.62;
-    const gutter = showLineNumbers ? 46 : 0;
+    const charWidth = 0.68;
+    const gutter = showLineNumbers ? 40 : 0;
     const byWidth = (elementInfo.width - 32 - gutter) / (longest * charWidth);
-    const byHeight = (elementInfo.height - 32 - 16) / (Math.max(lines.length, 1) * 1.45);
+    const byHeight =
+      (elementInfo.height - chromeHeight - bodyPadding * 2) / (Math.max(lines.length, 1) * 1.45);
     const fitted = Math.min(fontSize, byWidth, byHeight);
-    return Math.max(9, Math.min(fontSize, Math.floor(fitted)));
+    return Math.max(compact ? 7 : 9, Math.min(fontSize, Math.floor(fitted)));
   })();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const codeBodyRef = useRef<HTMLDivElement>(null);
@@ -639,7 +647,7 @@ export function BaseCodeElement({ elementInfo, animate, selectable }: BaseCodeEl
           <div
             className="flex items-center justify-between shrink-0 px-3"
             style={{
-              height: '32px',
+              height: `${chromeHeight}px`,
               background: '#f8f9fa',
               borderBottom: '1px solid #e5e7eb',
             }}
@@ -679,12 +687,16 @@ export function BaseCodeElement({ elementInfo, animate, selectable }: BaseCodeEl
           {/* Code body */}
           <div
             ref={codeBodyRef}
+            data-code-body="1"
             className={
               selectable
-                ? 'flex-1 overflow-auto py-2 select-text cursor-text'
-                : 'flex-1 overflow-auto py-2'
+                ? 'flex-1 overflow-auto select-text cursor-text'
+                : 'flex-1 overflow-auto'
             }
             style={{
+              paddingTop: `${bodyPadding}px`,
+              paddingBottom: `${bodyPadding}px`,
+              scrollbarWidth: 'none',
               background: '#fafbfc',
               color: '#24292e',
               ...(selectable
