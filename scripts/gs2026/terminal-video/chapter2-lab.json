@@ -1,14 +1,14 @@
 {
-  "title": "第2章 实操：用户、权限与 sudo 加固",
-  "chapter": "M2 · Linux 系统管理 · 用户、权限与文件访问控制",
+  "title": "实验2 用户、权限与 sudo 加固",
+  "chapter": "第2章 用户、权限与文件访问控制",
   "steps": [
     {
       "cmd": "cat /etc/debian_version; whoami; id",
       "cwd": "/root",
-      "narration": "本节在 Debian 12 上完成五组实操：建组建用户、密码与过期策略、目录权限与 ACL、不可变属性、以及 sudo 最小权限。所有命令都是真实执行、真实回放。"
+      "narration": "本节在 Debian 13 上完成五组实操：建组建用户、密码与过期策略、目录权限与 ACL、不可变属性、以及 sudo 最小权限。所有命令都是真实执行、真实回放。"
     },
     {
-      "cmd": "groupadd devops && useradd -m -s /bin/bash -G devops alice && useradd -m -s /bin/bash -G devops bob && echo 'alice:Passw0rd!' | chpasswd && id alice && getent group devops",
+      "cmd": "groupadd -f devops && useradd -m -s /bin/bash -G devops alice && useradd -m -s /bin/bash -G devops bob && echo 'alice:Lab#2026Pwd' | chpasswd && id alice && getent group devops",
       "cwd": "/root",
       "narration": "先建运维组 devops，再建 alice 和 bob 两个用户。useradd 的 -m 建家目录，-s 指定登录 shell，-G 把用户加入附加组。最后用 getent 确认组成员。"
     },
@@ -45,7 +45,7 @@
     {
       "cmd": "grep -nE 'faillock|pwquality' /etc/pam.d/common-auth /etc/pam.d/common-password | head -6; faillock --user alice; echo ---; grep -vE '^#|^$' /etc/security/pwquality.conf | head -6",
       "cwd": "/root",
-      "narration": "PAM 侧做兜底：Debian 12 用 pam_faillock 记录失败登录并在阈值后临时锁定，faillock 命令可以查看和清零计数；pwquality 则控制密码长度与字符类型。两者合起来构成账号安全的第二道门。"
+      "narration": "PAM 侧做兜底：Debian 13 用 pam_faillock 记录失败登录并在阈值后临时锁定，faillock 命令可以查看和清零计数；pwquality 则控制密码长度与字符类型。两者合起来构成账号安全的第二道门。"
     },
     {
       "cmd": "ls -ld /srv/app; getfacl -p /srv/app | head -8; getent group devops; tail -2 /etc/sudoers.d/devops",
@@ -54,7 +54,8 @@
     }
   ],
   "reset": [
-    "userdel -r alice 2>/dev/null; userdel -r bob 2>/dev/null; userdel -r carol 2>/dev/null; groupdel devops 2>/dev/null; true",
-    "rm -rf /srv/app /etc/sudoers.d/devops 2>/dev/null; true"
+    "userdel -r alice 2>/dev/null; userdel -r bob 2>/dev/null; userdel -r carol 2>/dev/null; true",
+    "sudo -n /usr/local/sbin/lab-reset.sh >/dev/null 2>&1 || /usr/local/sbin/lab-reset.sh >/dev/null 2>&1; true",
+    "rm -f /etc/sudoers.d/devops; true"
   ]
 }

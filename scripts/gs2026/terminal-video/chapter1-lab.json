@@ -1,5 +1,5 @@
 {
-  "title": "1.x 环境基线检查",
+  "title": "实验1 系统部署与基础环境：基线检查",
   "chapter": "第1章 系统部署与基础环境",
   "steps": [
     {
@@ -15,7 +15,7 @@
     {
       "cmd": "cat /etc/apt/sources.list.d/debian.sources",
       "cwd": "/root",
-      "narration": "Debian 12 的源改成了 deb822 格式，一个文件里写清楚 URIs、Suites、Components。"
+      "narration": "Debian 13 的源改成了 deb822 格式，一个文件里写清楚 URIs、Suites、Components。"
     },
     {
       "cmd": "apt-cache policy nginx | head -6",

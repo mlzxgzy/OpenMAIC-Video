@@ -1,6 +1,9 @@
 {
-  "title": "3.x systemd 与日志实操",
+  "title": "实验3 systemd 与日志管理",
   "chapter": "第3章 系统运行管理与日志",
+  "prepare": [
+    "export DEBIAN_FRONTEND=noninteractive; apt-get -y install nginx logrotate >/dev/null 2>&1; systemctl enable --now nginx >/dev/null 2>&1; true"
+  ],
   "steps": [
     {
       "cmd": "systemctl is-system-running; systemctl list-units --type=service --state=running --no-pager | head -6",

@@ -1,11 +1,14 @@
 {
-  "title": "5.x DNS 与邮件",
+  "title": "实验5 DNS 与邮件服务",
   "chapter": "第5章 DNS 与邮件服务",
+  "prepare": [
+    "export DEBIAN_FRONTEND=noninteractive; echo 'postfix postfix/main_mailer_type select Internet Site' | debconf-set-selections; echo 'postfix postfix/mailname string lab.local' | debconf-set-selections; apt-get -y install bind9 bind9-utils dnsutils postfix dovecot-core dovecot-imapd >/dev/null 2>&1; systemctl reset-failed named dovecot 2>/dev/null; systemctl enable --now named dovecot >/dev/null 2>&1; true"
+  ],
   "steps": [
     {
       "cmd": "named -v; systemctl start named >/dev/null 2>&1; systemctl is-active named || true",
       "cwd": "/root",
-      "narration": "确认 bind9 版本与运行状态；Debian 12 自带 bind 9.18。"
+      "narration": "确认 bind9 版本与运行状态；Debian 13 自带 bind 9.20。"
     },
     {
       "cmd": "printf '$TTL 600\\n@ IN SOA ns1.example.lab. root.example.lab. (2026112601 3600 600 86400 600)\\n IN NS ns1.example.lab.\\nns1 IN A 127.0.0.1\\nwww IN A 10.0.0.10\\n' > /etc/bind/db.example.lab; named-checkzone example.lab /etc/bind/db.example.lab",
@@ -54,6 +57,6 @@
     }
   ],
   "reset": [
-    "rm -f /etc/bind/db.example.lab /etc/bind/db.10.0.0 /etc/bind/named.conf.local; systemctl restart named 2>/dev/null || true"
+    "rm -f /etc/bind/db.example.lab /etc/bind/db.10.0.0; : > /etc/bind/named.conf.local; chown root:bind /etc/bind/named.conf.local; systemctl reset-failed named 2>/dev/null; systemctl restart named 2>/dev/null || true"
   ]
 }

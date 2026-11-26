@@ -1,6 +1,9 @@
 {
-  "title": "4.x 应用服务部署",
+  "title": "实验4 应用服务部署实战",
   "chapter": "第4章 常见应用服务",
+  "prepare": [
+    "export DEBIAN_FRONTEND=noninteractive; apt-get -y install nginx vsftpd samba mariadb-server >/dev/null 2>&1; systemctl enable --now nginx mariadb >/dev/null 2>&1; true"
+  ],
   "steps": [
     {
       "cmd": "nginx -v; systemctl is-active nginx",
@@ -54,6 +57,6 @@
     }
   ],
   "reset": [
-    "rm -f /etc/nginx/conf.d/lab.conf /root/app.sql; systemctl reload nginx; mariadb -e 'DROP DATABASE IF EXISTS app; DROP USER IF EXISTS \\'app\\'@\\'localhost\\';' 2>/dev/null || true"
+    "rm -f /etc/nginx/conf.d/lab.conf /root/app.sql; systemctl reload nginx 2>/dev/null || true; mariadb -e \"DROP DATABASE IF EXISTS app; DROP USER IF EXISTS 'app'@'localhost';\" 2>/dev/null || true"
   ]
 }
