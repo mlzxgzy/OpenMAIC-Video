@@ -40,6 +40,7 @@ export function buildExplainRequirement(input: ExplainRequirementInput): string 
     '- 每页一个要点，总页数 9–11 页；',
     '- 任务描述写清最终状态与验收标准；任务分析给出步骤清单与依赖；',
     '- 任务实施每页放命令原文、执行结果、参数含义与常见报错，命令要能照着敲；',
+    '- 命令一律用代码块元素（type=code、language=bash、一行一条命令）呈现，不要塞进文字段落；',
     '- 任务自评给 5 条能在终端验证的勾选项；任务拓展给 1–2 个相邻场景的思考题；',
     '- 术语准确，版本按 Debian 12，不依赖学员登录或联网环境；',
     '',

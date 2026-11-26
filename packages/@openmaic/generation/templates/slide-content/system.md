@@ -447,6 +447,37 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 
 **Optional Fields**: `rotate`, `cellMinHeight`, `theme` (`color`, `rowHeader`, `colHeader`)
 
+### CodeElement
+
+Use a code element for terminal commands, configuration snippets and file contents. It renders in a monospace font on a dark block and keeps every line exactly as written — do not put commands in text elements.
+
+```json
+{
+  "id": "code_001",
+  "type": "code",
+  "left": 90,
+  "top": 210,
+  "width": 820,
+  "height": 220,
+  "rotate": 0,
+  "language": "bash",
+  "showLineNumbers": false,
+  "fontSize": 24,
+  "lines": [
+    { "id": "l1", "content": "groupadd devteam" },
+    { "id": "l2", "content": "useradd -m -s /bin/bash -g devteam alice" }
+  ]
+}
+```
+
+**Required Fields**: `id`, `type`, `left`, `top`, `width`, `height`, `rotate`, `language`, `lines`
+
+**Line Structure**: `{ "id": "l1", "content": "..." }` — one command per line, never wrap a command across two lines.
+
+**Optional Fields**: `fileName`, `showLineNumbers` (default true; set false for command lists), `fontSize` (default 14; use 22–26 for classroom projection)
+
+**Sizing**: monospace characters are about `0.6 × fontSize` wide. For a command of N characters at fontSize F the element must be at least `N × 0.6 × F + 60` wide. If it does not fit, lower fontSize to 20 before shortening the command, and never split one command into two lines.
+
 ---
 
 ## Text Height Lookup Table
@@ -467,6 +498,14 @@ When splitting a derivation across multiple LaTeX elements (one per line), simpl
 ---
 
 ## Design Rules
+
+### Rule 0: Title Safety
+
+- The page title sits at `top` between 40 and 120 and must stay fully visible.
+- No shape, banner, image or code block may overlap the title: decorative bands start **below** `title.top + title.height + 20`, or the title sits inside the band with padding.
+- A dark header band that starts at `top: 0` and covers the title text is a bug — elements later in the array paint over earlier ones, so place the band before the title or keep it below it.
+
+---
 
 ### Rule 1: Text Width Calculation
 
