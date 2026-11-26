@@ -8,8 +8,8 @@
       "title": "第1章 系统部署与基础环境",
       "units": [
         {
-          "title": "1.1 Debian 12 安装、分区与镜像基线",
-          "objective": "能独立完成 Debian 12 的最小化安装、分区规划与安装后基线检查",
+          "title": "1.1 Debian 13 安装、分区与镜像基线",
+          "objective": "能独立完成 Debian 13 的最小化安装、分区规划与安装后基线检查",
           "topics": [
             "介质校验",
             "分区方案（/、/home、swap）",
@@ -19,7 +19,7 @@
             "虚拟机快照基线"
           ],
           "commands": [
-            "sha256sum debian-12.*.iso",
+            "sha256sum debian-13.*.iso",
             "lsblk && df -h",
             "cat /etc/debian_version",
             "ip a",
@@ -51,7 +51,7 @@
         },
         {
           "title": "1.3 网络配置与 SSH 远程管理",
-          "objective": "完成 Debian 12 网络配置、sshd 加固与密钥登录",
+          "objective": "完成 Debian 13 网络配置、sshd 加固与密钥登录",
           "topics": [
             "/etc/network/interfaces 与 NetworkManager",
             "IP/路由/解析",
