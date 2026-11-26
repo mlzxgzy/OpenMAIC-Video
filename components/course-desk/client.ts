@@ -93,6 +93,27 @@ export interface PlanCourseResult {
   pumpError: string | null;
 }
 
+/** 一段已上传到课程目录的成片（`GET /api/courses/[id]/videos` 的行）。 */
+export interface CourseVideoFile {
+  fileName: string;
+  sizeBytes: number;
+  updatedAt: string;
+  /** 已经登记到哪个条目；还没认领时为 null。 */
+  itemId: string | null;
+}
+
+export interface CourseVideoUploadResult {
+  video: { fileName: string; bytes: number };
+  item?: CourseDeskItemView;
+  items?: CourseDeskItemView[];
+  stats?: CourseDeskCourseStats | null;
+}
+
+/** 成片的播放地址（同源 cookie，`<video>` 直接可用）。 */
+export function courseVideoUrl(courseId: string, fileName: string): string {
+  return `/api/courses/${encodeURIComponent(courseId)}/videos/${encodeURIComponent(fileName)}`;
+}
+
 /** 内容库里可被排进课程的 stage（`GET /api/stages` 的行）。 */
 export interface LibraryStage {
   id: string;
@@ -167,6 +188,80 @@ export const courseDeskApi = {
     await requestJson(
       `/api/courses/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}`,
       { method: 'DELETE' },
+    );
+  },
+
+  async listCourseVideos(id: string): Promise<CourseVideoFile[]> {
+    const data = await requestJson<{ videos: CourseVideoFile[] }>(
+      `/api/courses/${encodeURIComponent(id)}/videos`,
+    );
+    return data.videos;
+  },
+
+  /**
+   * 上传一段成片（裸二进制）。用 XHR 是为了拿上传进度；fetch 没有 upload 事件。
+   * 带 `itemId` 时服务端落盘后直接登记，返回更新后的条目与进度。
+   */
+  uploadCourseVideo(
+    id: string,
+    file: File,
+    options: {
+      itemId?: string;
+      durationSeconds?: number;
+      onProgress?: (percent: number) => void;
+    } = {},
+  ): Promise<CourseVideoUploadResult> {
+    const params = new URLSearchParams({ fileName: file.name });
+    if (options.itemId) params.set('itemId', options.itemId);
+    if (options.durationSeconds) params.set('durationSeconds', String(options.durationSeconds));
+    const url = `/api/courses/${encodeURIComponent(id)}/videos?${params.toString()}`;
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.setRequestHeader('content-type', file.type || 'application/octet-stream');
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          options.onProgress?.(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onerror = () => reject(new CourseDeskRequestError('上传失败：网络中断', 0));
+      xhr.onload = () => {
+        let payload: CourseVideoUploadResult & {
+          error?: { code?: string; message?: string };
+        } = { video: { fileName: file.name, bytes: 0 } };
+        try {
+          payload = JSON.parse(xhr.responseText) as typeof payload;
+        } catch {
+          // 非 JSON 错误页，下面按状态码兜底。
+        }
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(
+            new CourseDeskRequestError(
+              payload?.error?.message ?? `上传失败：HTTP ${xhr.status}`,
+              xhr.status,
+              payload?.error?.code,
+            ),
+          );
+          return;
+        }
+        resolve(payload);
+      };
+      xhr.send(file);
+    });
+  },
+
+  async registerCourseVideo(
+    id: string,
+    itemId: string,
+    input: { fileName: string; durationSeconds?: number },
+  ): Promise<{
+    item: CourseDeskItemView;
+    items: CourseDeskItemView[];
+    stats: CourseDeskCourseStats | null;
+  }> {
+    return requestJson(
+      `/api/courses/${encodeURIComponent(id)}/items/${encodeURIComponent(itemId)}/register`,
+      { method: 'POST', body: JSON.stringify(input) },
     );
   },
 

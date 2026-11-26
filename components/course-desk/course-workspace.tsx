@@ -9,14 +9,18 @@ import {
   ArrowUp,
   ExternalLink,
   FilePlus2,
+  FileUp,
+  Film,
   ListChecks,
   Loader2,
   Paperclip,
   Pencil,
+  PlayCircle,
   Plus,
   RotateCcw,
   Sparkles,
   Trash2,
+  Upload,
 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +58,7 @@ import {
   courseDeskApi,
   formatDateTime,
   formatDuration,
+  courseVideoUrl,
   ITEM_KIND_META,
   ITEM_STATUS_META,
   type LibraryStage,
@@ -61,6 +66,8 @@ import {
   type OutlineDraftItemClient,
   type OwnerMaterialView,
 } from './client';
+import { ImportItemsDialog } from './import-items-dialog';
+import { RegisterVideoDialog, type RegisterVideoResult } from './register-video-dialog';
 
 function StatTile({
   label,
@@ -795,11 +802,15 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [editing, setEditing] = useState<CourseDeskItemView | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [deletingCourse, setDeletingCourse] = useState(false);
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [materialsOpen, setMaterialsOpen] = useState(false);
+  const [videoOpen, setVideoOpen] = useState(false);
+  const [videoItemId, setVideoItemId] = useState<string | null>(null);
+  const [playing, setPlaying] = useState<CourseDeskItemView | null>(null);
   const [planning, setPlanning] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -864,6 +875,24 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
       setSavingCourse(false);
     }
   }
+
+  const applyVideoResult = useCallback((result: RegisterVideoResult) => {
+    setDetail((previous) => {
+      if (!previous) return previous;
+      if (result.items) {
+        return { ...previous, items: result.items, stats: result.stats ?? previous.stats };
+      }
+      if (result.item) {
+        const item = result.item;
+        return {
+          ...previous,
+          items: previous.items.map((row) => (row.id === item.id ? item : row)),
+        };
+      }
+      return previous;
+    });
+    if (result.item) setNotice(`「${result.item.title}」已登记成片`);
+  }, []);
 
   async function move(index: number, delta: -1 | 1) {
     if (!detail) return;
@@ -1099,6 +1128,21 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
               <Sparkles className="size-4" />
               AI 大纲
             </Button>
+            <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+              <FileUp className="size-4" />
+              导入
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setVideoItemId(null);
+                setVideoOpen(true);
+              }}
+            >
+              <Film className="size-4" />
+              成片
+            </Button>
             <Button size="sm" onClick={() => setAddOpen(true)}>
               <Plus className="size-4" />
               添加条目
@@ -1199,6 +1243,30 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
                         <ExternalLink className="size-3.5" />
                       </Button>
                     )}
+                    {item.videoFileName ? (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="播放成片"
+                        disabled={busy}
+                        onClick={() => setPlaying(item)}
+                      >
+                        <PlayCircle className="size-3.5" />
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        title="登记成片"
+                        disabled={busy}
+                        onClick={() => {
+                          setVideoItemId(item.id);
+                          setVideoOpen(true);
+                        }}
+                      >
+                        <Upload className="size-3.5" />
+                      </Button>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon-sm"
@@ -1253,6 +1321,44 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
         onSaved={load}
       />
       <AddItemsDialog courseId={courseId} open={addOpen} onOpenChange={setAddOpen} onAdded={load} />
+      <ImportItemsDialog
+        courseId={courseId}
+        existingTitles={items.map((item) => item.title)}
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => void load()}
+      />
+      <RegisterVideoDialog
+        courseId={courseId}
+        open={videoOpen}
+        onOpenChange={(next) => {
+          setVideoOpen(next);
+          if (!next) setVideoItemId(null);
+        }}
+        items={items}
+        initialItemId={videoItemId}
+        onChanged={applyVideoResult}
+      />
+      <Dialog
+        open={playing !== null}
+        onOpenChange={(next) => {
+          if (!next) setPlaying(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{playing?.title ?? '成片'}</DialogTitle>
+            <DialogDescription>条目已登记的成片，可直接预览。</DialogDescription>
+          </DialogHeader>
+          {playing?.videoFileName ? (
+            <video
+              controls
+              className="w-full rounded-md border bg-black"
+              src={courseVideoUrl(courseId, playing.videoFileName)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
       <ItemEditorDialog
         courseId={courseId}
         item={editing}

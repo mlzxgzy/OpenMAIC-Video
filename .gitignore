@@ -123,3 +123,8 @@ render-service/.owner-bound-parent-*/
 
 # Local forced-child eval results
 eval/orchestration/results-child-failure/
+
+# 课程台成片（运行时上传目录）
+/.course-media/
+# 本地验收脚本与截图
+/.tmp/

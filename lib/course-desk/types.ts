@@ -121,6 +121,8 @@ export interface CourseDeskItemView extends CourseDeskItemRecord {
   status: CourseDeskItemStatus;
   durationSeconds: number | null;
   stageId: string | null;
+  /** 已登记的成片文件名（`content(kind=video).asset_id` 去掉 `videos/` 前缀）。 */
+  videoFileName: string | null;
   recJob: Pick<CourseDeskRecJobRecord, 'id' | 'take' | 'phase'> | null;
   /** 本条排产的当前情况；从未排产为 null。 */
   production: {

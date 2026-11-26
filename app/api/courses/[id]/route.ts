@@ -13,6 +13,7 @@ import { fenceOwnerWrite, ownerWriteErrorResponse } from '@/lib/persistence/owne
 import { ownerJson } from '@/lib/server/agent-runtime/route-response';
 import { courseDeskJsonError, mapCourseDeskError } from '@/lib/server/course-desk/http';
 import { pumpCourseProduction } from '@/lib/server/course-desk/production';
+import { removeCourseMediaDir } from '@/lib/server/course-media';
 import {
   deleteCourse,
   getCourseDeskProvider,
@@ -97,6 +98,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
         return deleteCourse(tx, ownerId, id);
       });
       if (!deleted) return courseDeskJsonError(404, 'NOT_FOUND', '课程不存在', responseHeaders);
+      await removeCourseMediaDir(id);
       return ownerJson({ ok: true }, 200, responseHeaders);
     } catch (error) {
       const claimed = ownerWriteErrorResponse(error, responseHeaders);

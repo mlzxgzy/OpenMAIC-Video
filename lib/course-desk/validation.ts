@@ -8,10 +8,10 @@ import { COURSE_DESK_ITEM_KINDS, type CourseDeskItemKind } from './types';
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
-const TITLE_MAX = 200;
-const TEXT_MAX = 2000;
-const GROUP_MAX = 80;
-const MAX_ITEMS_PER_REQUEST = 100;
+export const TITLE_MAX = 200;
+export const TEXT_MAX = 2000;
+export const GROUP_MAX = 80;
+export const MAX_ITEMS_PER_REQUEST = 100;
 const MATERIALS_MAX = 20;
 const OUTLINE_COUNT_MAX = 30;
 

@@ -274,6 +274,10 @@ function toItemView(
     }),
     durationSeconds: content?.durationSeconds ?? null,
     stageId: content?.stageId ?? null,
+    videoFileName:
+      content?.kind === 'video' && content.assetId
+        ? content.assetId.replace(/^videos\//, '')
+        : null,
     recJob: recJob ? { id: recJob.id, take: recJob.take, phase: recJob.phase } : null,
     production:
       item.productionRunId && run
@@ -997,4 +1001,117 @@ export async function setCourseOutlineConfirmed(
     [courseId, ownerId],
   );
   if (result.rows.length === 0) throw new CourseDeskNotFoundError();
+}
+
+/** 校验课程存在且属于该 owner；route 层用它把 404 与文件缺失分开。 */
+export async function assertCourseOwned(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<void> {
+  await requireCourse(queryable, ownerId, courseId);
+}
+
+interface VideoContentRow extends Record<string, unknown> {
+  asset_id: string;
+  item_id: string;
+}
+
+/** 课程里已登记的成片：`videos/<文件名>` → itemId。 */
+export async function listVideoContentItems(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<Map<string, string>> {
+  const result = await queryable.query<VideoContentRow>(
+    `SELECT c.asset_id AS asset_id, i.id AS item_id
+       FROM course_desk_content c
+       JOIN course_desk_item i ON i.content_id = c.id AND i.owner_id = c.owner_id
+      WHERE c.owner_id = $1 AND c.kind = 'video' AND i.course_id = $2
+        AND c.asset_id IS NOT NULL`,
+    [ownerId, courseId],
+  );
+  const byAsset = new Map<string, string>();
+  for (const row of result.rows) byAsset.set(row.asset_id, row.item_id);
+  return byAsset;
+}
+
+export interface RegisterCourseVideoInput {
+  fileName: string;
+  durationSeconds: number | null;
+}
+
+/**
+ * 把一段已经落盘的成片登记到条目上。
+ *
+ * 同一 item 只保留一条 video 内容：已有 video 内容就原地换 `asset_id`；原来挂的是
+ * classroom 内容就新建一条并改指针（旧 content 行留着，内容库可能还有别的条目引用）。
+ * 登记时把 `brief_hash` 对齐当前 brief —— 成片是按这版 brief 做的；重做链路的临时
+ * 指纹（`production_brief_hash`）一并清掉。
+ */
+export async function registerCourseVideo(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+  itemId: string,
+  input: RegisterCourseVideoInput,
+): Promise<CourseDeskItemView> {
+  const itemResult = await tx.query<ItemRow>(
+    `SELECT ${ITEM_COLUMNS} FROM course_desk_item
+      WHERE id = $1 AND owner_id = $2 AND course_id = $3
+      FOR UPDATE`,
+    [itemId, ownerId, courseId],
+  );
+  const row = itemResult.rows[0];
+  if (!row) throw new CourseDeskNotFoundError();
+  const item = mapItem(row);
+  const assetId = `videos/${input.fileName}`;
+
+  let contentId: string | null = null;
+  if (item.contentId) {
+    const existing = await tx.query<ContentRow>(
+      `SELECT ${CONTENT_COLUMNS} FROM course_desk_content WHERE id = $1 AND owner_id = $2`,
+      [item.contentId, ownerId],
+    );
+    const contentRow = existing.rows[0];
+    if (contentRow && contentRow.kind === 'video') {
+      await tx.query(
+        `UPDATE course_desk_content
+            SET asset_id = $3,
+                title = $4,
+                duration_seconds = COALESCE($5, duration_seconds),
+                updated_at = now()
+          WHERE id = $1 AND owner_id = $2`,
+        [contentRow.id, ownerId, assetId, item.title, input.durationSeconds],
+      );
+      contentId = contentRow.id;
+    }
+  }
+
+  if (!contentId) {
+    const inserted = await tx.query<{ id: string }>(
+      `INSERT INTO course_desk_content (id, owner_id, kind, asset_id, title, duration_seconds)
+       VALUES ($1, $2, 'video', $3, $4, $5)
+       RETURNING id`,
+      [createId('content'), ownerId, assetId, item.title, input.durationSeconds],
+    );
+    contentId = inserted.rows[0]!.id;
+  }
+
+  await tx.query(
+    `UPDATE course_desk_item
+        SET content_id = $4,
+            brief_hash = COALESCE($5, brief_hash),
+            production_run_id = NULL,
+            production_requested_at = NULL,
+            production_brief_hash = NULL,
+            last_error = NULL,
+            updated_at = now()
+      WHERE id = $1 AND owner_id = $2 AND course_id = $3`,
+    [itemId, ownerId, courseId, contentId, hashBrief(item.brief)],
+  );
+  await touchCourse(tx, ownerId, courseId);
+  const view = await getCourseItemView(tx, ownerId, courseId, itemId);
+  if (!view) throw new CourseDeskNotFoundError();
+  return view;
 }
