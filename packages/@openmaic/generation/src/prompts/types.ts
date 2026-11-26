@@ -30,7 +30,8 @@ export type SnippetId =
   | 'slide-image-instructions'
   | 'slide-generated-image-instructions'
   | 'slide-video-instructions'
-  | 'speech-tts-readability';
+  | 'speech-tts-readability'
+  | 'spoken-style-zh';
 
 /** Loaded prompt template. */
 export interface LoadedPrompt {
