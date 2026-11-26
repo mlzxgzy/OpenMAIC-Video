@@ -11,6 +11,7 @@ import type {
   CourseDeskCourseSummary,
   CourseDeskItemKind,
   CourseDeskItemStatus,
+  CourseDeskExportJobRecord,
   CourseDeskItemView,
   CourseDeskVoice,
 } from '@/lib/course-desk/types';
@@ -271,6 +272,46 @@ export const courseDeskApi = {
     );
   },
 
+  async listExports(id: string): Promise<CourseDeskExportJobRecord[]> {
+    const data = await requestJson<{ jobs: CourseDeskExportJobRecord[] }>(
+      `/api/courses/${encodeURIComponent(id)}/exports`,
+    );
+    return data.jobs;
+  },
+
+  async enqueueExports(id: string): Promise<{ added: number; jobs: CourseDeskExportJobRecord[] }> {
+    return requestJson(`/api/courses/${encodeURIComponent(id)}/exports`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
+
+  async claimExport(id: string): Promise<CourseDeskExportJobRecord | null> {
+    const data = await requestJson<{ job: CourseDeskExportJobRecord | null }>(
+      `/api/courses/${encodeURIComponent(id)}/exports/claim`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+    return data.job;
+  },
+
+  async patchExport(
+    id: string,
+    jobId: string,
+    body: {
+      action: 'attach-render' | 'progress' | 'complete' | 'fail' | 'cancel';
+      renderJobId?: string;
+      progress?: number;
+      videoFileName?: string;
+      message?: string;
+    },
+  ): Promise<CourseDeskExportJobRecord | null> {
+    const data = await requestJson<{ job: CourseDeskExportJobRecord | null }>(
+      `/api/courses/${encodeURIComponent(id)}/exports/${encodeURIComponent(jobId)}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    );
+    return data.job;
+  },
+
   async listLibraryStages(): Promise<LibraryStage[]> {
     const data = await requestJson<{ stages: LibraryStage[] }>('/api/stages');
     return data.stages;
@@ -389,3 +430,17 @@ export function formatDuration(totalSeconds: number | null | undefined): string 
   if (minutes === 0) return `${seconds} 秒`;
   return seconds === 0 ? `${minutes} 分钟` : `${minutes} 分 ${seconds} 秒`;
 }
+
+/** 出片任务的状态展示元数据（与 `CourseDeskExportJobStatus` 一一对应）。 */
+export const EXPORT_STATUS_META: Record<
+  CourseDeskExportJobRecord['status'],
+  { label: string; className: string }
+> = {
+  queued: { label: '排队中', className: 'bg-slate-100 text-slate-600' },
+  building: { label: '打包中', className: 'bg-sky-100 text-sky-700' },
+  uploading: { label: '上传中', className: 'bg-sky-100 text-sky-700' },
+  rendering: { label: '渲染中', className: 'bg-indigo-100 text-indigo-700' },
+  succeeded: { label: '已完成', className: 'bg-emerald-100 text-emerald-700' },
+  failed: { label: '失败', className: 'bg-red-100 text-red-700' },
+  cancelled: { label: '已取消', className: 'bg-slate-100 text-slate-500' },
+};

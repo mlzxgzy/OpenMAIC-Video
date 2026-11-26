@@ -164,3 +164,41 @@ export interface CourseDeskCourseDetail {
   items: CourseDeskItemView[];
   stats: CourseDeskCourseStats;
 }
+
+/** B6 出片任务的状态。与存储表 `course_desk_export_job.status` 一致。 */
+export const COURSE_DESK_EXPORT_STATUSES = [
+  'queued',
+  'building',
+  'uploading',
+  'rendering',
+  'succeeded',
+  'failed',
+  'cancelled',
+] as const;
+
+export type CourseDeskExportJobStatus = (typeof COURSE_DESK_EXPORT_STATUSES)[number];
+
+/** 还在推进中的状态；页面据此决定要不要继续跑认领循环。 */
+export const COURSE_DESK_EXPORT_ACTIVE_STATUSES: readonly CourseDeskExportJobStatus[] = [
+  'queued',
+  'building',
+  'uploading',
+  'rendering',
+];
+
+export interface CourseDeskExportJobRecord {
+  id: string;
+  courseId: string;
+  itemId: string;
+  stageId: string;
+  title: string;
+  status: CourseDeskExportJobStatus;
+  /** 0–1；构建与渲染各占一半，页面只用来画进度条。 */
+  progress: number;
+  renderJobId: string | null;
+  error: string | null;
+  attempts: number;
+  videoFileName: string | null;
+  createdAt: string;
+  updatedAt: string;
+}

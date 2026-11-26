@@ -139,6 +139,40 @@ ALTER TABLE course_desk_course
   ADD COLUMN IF NOT EXISTS narration_voice JSONB;
 `;
 
+/**
+ * B6：批量出片队列。
+ *
+ * 浏览器不能常驻，所以队列放在库里：页面认领一条、构建 ZIP、提交渲染、
+ * 轮询到 MP4 后回传文件名。`item_id` 上的部分唯一索引保证同一条目同时只有
+ * 一个活跃任务（排队/构建/渲染），避免两个标签页重复出片。
+ */
+const COURSE_DESK_EXPORT_SCHEMA = `
+CREATE TABLE IF NOT EXISTS course_desk_export_job (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  course_id TEXT NOT NULL REFERENCES course_desk_course(id) ON DELETE CASCADE,
+  item_id TEXT NOT NULL REFERENCES course_desk_item(id) ON DELETE CASCADE,
+  stage_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'queued'
+    CHECK (status IN ('queued','building','uploading','rendering','succeeded','failed','cancelled')),
+  progress DOUBLE PRECISION NOT NULL DEFAULT 0,
+  render_job_id TEXT,
+  error TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  video_file_name TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS course_desk_export_active_idx
+  ON course_desk_export_job (item_id)
+  WHERE status IN ('queued','building','uploading','rendering');
+
+CREATE INDEX IF NOT EXISTS course_desk_export_course_idx
+  ON course_desk_export_job (owner_id, course_id, created_at);
+`;
+
 export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
   store: 'course_desk',
   migrations: [
@@ -159,6 +193,12 @@ export const COURSE_DESK_MIGRATIONS: SchemaMigrationSet = {
       version: 4,
       name: 'course voice',
       up: COURSE_DESK_VOICE_SCHEMA,
+      transaction: true,
+    },
+    {
+      version: 5,
+      name: 'export queue',
+      up: COURSE_DESK_EXPORT_SCHEMA,
       transaction: true,
     },
   ],

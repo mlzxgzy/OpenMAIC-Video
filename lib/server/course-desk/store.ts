@@ -25,6 +25,8 @@ import type {
   CourseDeskVoice,
   CourseDeskCourseStats,
   CourseDeskCourseSummary,
+  CourseDeskExportJobRecord,
+  CourseDeskExportJobStatus,
   CourseDeskItemRecord,
   CourseDeskItemView,
   CourseDeskRecJobRecord,
@@ -1151,4 +1153,218 @@ export async function registerCourseVideo(
   const view = await getCourseItemView(tx, ownerId, courseId, itemId);
   if (!view) throw new CourseDeskNotFoundError();
   return view;
+}
+
+// ── B6：批量出片队列 ────────────────────────────────────────────────────────
+
+interface ExportJobRow extends Record<string, unknown> {
+  id: string;
+  course_id: string;
+  item_id: string;
+  stage_id: string;
+  title: string;
+  status: string;
+  progress: number | string;
+  render_job_id: string | null;
+  error: string | null;
+  attempts: number | string;
+  video_file_name: string | null;
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
+const EXPORT_JOB_COLUMNS = `id, course_id, item_id, stage_id, title, status, progress,
+  render_job_id, error, attempts, video_file_name, created_at, updated_at`;
+
+const EXPORT_TERMINAL_STATUSES = ['succeeded', 'failed', 'cancelled'] as const;
+
+function mapExportJob(row: ExportJobRow): CourseDeskExportJobRecord {
+  return {
+    id: row.id,
+    courseId: row.course_id,
+    itemId: row.item_id,
+    stageId: row.stage_id,
+    title: row.title,
+    status: row.status as CourseDeskExportJobStatus,
+    progress: Number(row.progress),
+    renderJobId: row.render_job_id,
+    error: row.error,
+    attempts: Number(row.attempts),
+    videoFileName: row.video_file_name,
+    createdAt: toIso(row.created_at),
+    updatedAt: toIso(row.updated_at),
+  };
+}
+
+export interface EnqueueExportItem {
+  itemId: string;
+  stageId: string;
+  title: string;
+}
+
+/**
+ * 给「已就绪、还没有成片」的讲解条目排队出片。
+ *
+ * 同一条目已经有活跃任务时插入会被部分唯一索引静默跳过（`ON CONFLICT DO
+ * NOTHING`），所以重复点「批量出片」是安全的；已经出过片的条目由调用方过滤。
+ */
+export async function enqueueCourseExports(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+  items: EnqueueExportItem[],
+): Promise<CourseDeskExportJobRecord[]> {
+  if (items.length === 0) return [];
+  await requireCourse(tx, ownerId, courseId);
+  const created: CourseDeskExportJobRecord[] = [];
+  for (const item of items) {
+    const result = await tx.query<ExportJobRow>(
+      `INSERT INTO course_desk_export_job (id, owner_id, course_id, item_id, stage_id, title)
+       VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT DO NOTHING
+       RETURNING ${EXPORT_JOB_COLUMNS}`,
+      [createId('export'), ownerId, courseId, item.itemId, item.stageId, item.title],
+    );
+    const row = result.rows[0];
+    if (row) created.push(mapExportJob(row));
+  }
+  if (created.length > 0) await touchCourse(tx, ownerId, courseId);
+  return created;
+}
+
+export async function listCourseExports(
+  queryable: Queryable,
+  ownerId: string,
+  courseId: string,
+  limit = 100,
+): Promise<CourseDeskExportJobRecord[]> {
+  const result = await queryable.query<ExportJobRow>(
+    `SELECT ${EXPORT_JOB_COLUMNS}
+       FROM course_desk_export_job
+      WHERE owner_id = $1 AND course_id = $2
+      ORDER BY created_at DESC, id
+      LIMIT $3`,
+    [ownerId, courseId, limit],
+  );
+  return result.rows.map(mapExportJob);
+}
+
+export async function getCourseExport(
+  queryable: Queryable,
+  ownerId: string,
+  jobId: string,
+): Promise<CourseDeskExportJobRecord | null> {
+  const result = await queryable.query<ExportJobRow>(
+    `SELECT ${EXPORT_JOB_COLUMNS}
+       FROM course_desk_export_job
+      WHERE owner_id = $1 AND id = $2`,
+    [ownerId, jobId],
+  );
+  const row = result.rows[0];
+  return row ? mapExportJob(row) : null;
+}
+
+/** 认领本课程最早的一条排队任务（`SKIP LOCKED` 防两个标签页抢同一条）。 */
+export async function claimCourseExport(
+  tx: Queryable,
+  ownerId: string,
+  courseId: string,
+): Promise<CourseDeskExportJobRecord | null> {
+  const result = await tx.query<ExportJobRow>(
+    `UPDATE course_desk_export_job
+        SET status = 'building', attempts = attempts + 1, progress = 0.05, updated_at = now()
+      WHERE id = (
+        SELECT id FROM course_desk_export_job
+         WHERE owner_id = $1 AND course_id = $2 AND status = 'queued'
+         ORDER BY created_at, id
+         LIMIT 1
+         FOR UPDATE SKIP LOCKED
+      )
+      RETURNING ${EXPORT_JOB_COLUMNS}`,
+    [ownerId, courseId],
+  );
+  const row = result.rows[0];
+  return row ? mapExportJob(row) : null;
+}
+
+export async function attachExportRenderJob(
+  tx: Queryable,
+  ownerId: string,
+  jobId: string,
+  renderJobId: string,
+): Promise<CourseDeskExportJobRecord | null> {
+  const result = await tx.query<ExportJobRow>(
+    `UPDATE course_desk_export_job
+        SET status = 'rendering', render_job_id = $3, progress = 0.5, updated_at = now()
+      WHERE owner_id = $1 AND id = $2 AND status IN ('building', 'uploading')
+      RETURNING ${EXPORT_JOB_COLUMNS}`,
+    [ownerId, jobId, renderJobId],
+  );
+  const row = result.rows[0];
+  return row ? mapExportJob(row) : null;
+}
+
+export async function updateExportProgress(
+  tx: Queryable,
+  ownerId: string,
+  jobId: string,
+  progress: number,
+): Promise<void> {
+  await tx.query(
+    `UPDATE course_desk_export_job
+        SET progress = GREATEST(progress, LEAST($3::double precision, 0.99)), updated_at = now()
+      WHERE owner_id = $1 AND id = $2 AND status <> ALL($4::text[])`,
+    [ownerId, jobId, progress, [...EXPORT_TERMINAL_STATUSES]],
+  );
+}
+
+export async function completeExportJob(
+  tx: Queryable,
+  ownerId: string,
+  jobId: string,
+  videoFileName: string,
+): Promise<CourseDeskExportJobRecord | null> {
+  const result = await tx.query<ExportJobRow>(
+    `UPDATE course_desk_export_job
+        SET status = 'succeeded', progress = 1, video_file_name = $3,
+            error = NULL, updated_at = now()
+      WHERE owner_id = $1 AND id = $2 AND status <> ALL($4::text[])
+      RETURNING ${EXPORT_JOB_COLUMNS}`,
+    [ownerId, jobId, videoFileName, [...EXPORT_TERMINAL_STATUSES]],
+  );
+  const row = result.rows[0];
+  return row ? mapExportJob(row) : null;
+}
+
+export async function failExportJob(
+  tx: Queryable,
+  ownerId: string,
+  jobId: string,
+  message: string,
+): Promise<CourseDeskExportJobRecord | null> {
+  const result = await tx.query<ExportJobRow>(
+    `UPDATE course_desk_export_job
+        SET status = 'failed', error = $3, updated_at = now()
+      WHERE owner_id = $1 AND id = $2 AND status <> ALL($4::text[])
+      RETURNING ${EXPORT_JOB_COLUMNS}`,
+    [ownerId, jobId, message, [...EXPORT_TERMINAL_STATUSES]],
+  );
+  const row = result.rows[0];
+  return row ? mapExportJob(row) : null;
+}
+
+export async function cancelExportJob(
+  tx: Queryable,
+  ownerId: string,
+  jobId: string,
+): Promise<CourseDeskExportJobRecord | null> {
+  const result = await tx.query<ExportJobRow>(
+    `UPDATE course_desk_export_job
+        SET status = 'cancelled', progress = 0, error = NULL, updated_at = now()
+      WHERE owner_id = $1 AND id = $2 AND status <> ALL($3::text[])
+      RETURNING ${EXPORT_JOB_COLUMNS}`,
+    [ownerId, jobId, [...EXPORT_TERMINAL_STATUSES]],
+  );
+  const row = result.rows[0];
+  return row ? mapExportJob(row) : null;
 }

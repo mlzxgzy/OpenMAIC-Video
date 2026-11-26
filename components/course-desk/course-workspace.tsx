@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
+  Clapperboard,
   ExternalLink,
   FilePlus2,
   FileUp,
@@ -50,11 +51,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import type {
   CourseDeskCourseDetail,
+  CourseDeskExportJobRecord,
   CourseDeskItemKind,
   CourseDeskItemView,
 } from '@/lib/course-desk/types';
 import { cn } from '@/lib/utils';
 
+import { ExportCourseDialog } from './export-course-dialog';
+import { useCourseExportWorker } from './export-worker';
 import {
   courseDeskApi,
   formatDateTime,
@@ -805,6 +809,8 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exports, setExports] = useState<CourseDeskExportJobRecord[]>([]);
   const [editing, setEditing] = useState<CourseDeskItemView | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [deletingCourse, setDeletingCourse] = useState(false);
@@ -825,7 +831,12 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   const load = useCallback(async () => {
     setError(null);
     try {
-      setDetail(await courseDeskApi.getCourse(courseId));
+      const [nextDetail, nextExports] = await Promise.all([
+        courseDeskApi.getCourse(courseId),
+        courseDeskApi.listExports(courseId).catch(() => null),
+      ]);
+      setDetail(nextDetail);
+      if (nextExports) setExports(nextExports);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '课程加载失败');
     } finally {
@@ -839,6 +850,9 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
 
   const hasPendingProduction =
     detail?.items.some((item) => item.status === 'queued' || item.status === 'producing') ?? false;
+
+  // 出片队列的浏览器执行者：有排队任务才认领，最多同时两条。
+  useCourseExportWorker({ courseId, jobs: exports, onChanged: () => void load() });
 
   useEffect(() => {
     if (!hasPendingProduction) return;
@@ -1021,6 +1035,22 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
   }
 
   const { course, items, stats } = detail;
+  const activeExports = exports.filter((job) =>
+    ['queued', 'building', 'uploading', 'rendering'].includes(job.status),
+  ).length;
+  const activeExportItemIds = new Set(
+    exports
+      .filter((job) => ['queued', 'building', 'uploading', 'rendering'].includes(job.status))
+      .map((job) => job.itemId),
+  );
+  const exportCandidates = items.filter(
+    (item) =>
+      item.kind === 'explain' &&
+      item.status === 'ready' &&
+      item.stageId !== null &&
+      item.videoFileName === null &&
+      !activeExportItemIds.has(item.id),
+  ).length;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-6 py-8">
@@ -1154,6 +1184,10 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
             >
               <Film className="size-4" />
               成片
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setExportOpen(true)}>
+              <Clapperboard className="size-4" />
+              出片{activeExports > 0 ? `（${activeExports}）` : ''}
             </Button>
             <Button size="sm" onClick={() => setAddOpen(true)}>
               <Plus className="size-4" />
@@ -1346,6 +1380,14 @@ export function CourseWorkspace({ courseId }: { courseId: string }) {
         open={importOpen}
         onOpenChange={setImportOpen}
         onImported={() => void load()}
+      />
+      <ExportCourseDialog
+        courseId={courseId}
+        open={exportOpen}
+        onOpenChange={setExportOpen}
+        candidates={exportCandidates}
+        jobs={exports}
+        onChanged={() => void load()}
       />
       <RegisterVideoDialog
         courseId={courseId}
