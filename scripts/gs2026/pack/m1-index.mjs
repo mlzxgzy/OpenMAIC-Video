@@ -18,12 +18,25 @@ const course = await (await fetch(`${BASE}/api/courses/${COURSE_ID}`, { headers:
 const items = course.items ?? [];
 const chapterLabels = [...new Set(items.map((it) => it.groupLabel))].filter(Boolean);
 
+// 操作视频到位情况：真题登记的 lab 条目数 vs 各包内 -VIDEO-LAB- 条数
+const labItems = items.filter((it) => it.kind !== 'explain');
+const labRegistered = labItems.filter((it) => it.videoFileName).length;
+let labInPack = 0;
+for (const n of [1, 2, 3, 4, 5, 6]) {
+  const dir = join(deliver, `M1-CH${String(n).padStart(2, '0')}`, '01-教学资源包/视频');
+  if (existsSync(dir)) labInPack += readdirSync(dir).filter((f) => f.includes('-VIDEO-LAB-')).length;
+}
+const labNote =
+  labItems.length && labInPack >= labItems.length
+    ? `${labItems.length} 条操作视频已全部入包（t11 在 15047 实机 QMP 录制，1920×1080）`
+    : `${labItems.length} 条操作视频：已登记 ${labRegistered} 条、已入包 ${labInPack} 条，未入包的在 lab 条目出片后重跑本清单即可`;
+
 const lines = [];
 lines.push('# Windows Server 系统管理（M1 · 全 6 章）交付总清单');
 lines.push('');
 lines.push(`- 课程：${course.course?.title ?? COURSE_ID}（${COURSE_ID}）`);
 lines.push(`- 生成时间：${new Date().toISOString()}`);
-lines.push(`- 说明：视频按成片到位情况统计；手册当前为平台 AI 初稿，标注待扩写；6 章操作视频在 t11 录制前为 planned（未入包），录好后按 60–120 秒 1080p 挂到各章 lab 条目再重打包。`);
+lines.push(`- 说明：视频按成片到位情况统计；手册当前为平台 AI 初稿，标注待扩写；${labNote}。`);
 lines.push('');
 lines.push('| 章 | 条目 | ready | 讲解视频 | 操作视频 | 文档 | 打包缺项 |');
 lines.push('|---|---|---|---|---|---|---|');
