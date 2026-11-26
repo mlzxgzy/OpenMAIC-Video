@@ -476,6 +476,12 @@ Use a code element for terminal commands, configuration snippets and file conten
 
 **Optional Fields**: `fileName`, `showLineNumbers` (default true; set false for command lists), `fontSize` (default 14; use 22–26 for classroom projection)
 
+**Layout**: on a 1920-wide classroom canvas a command block is at most 1680 wide (120 margins each side) and must be **full content width** whenever any line is longer than 30 characters.
+
+- **One code block per page.** Split long command sequences across pages instead of stacking blocks.
+- **Never put a code block inside a narrow card or a multi-column grid.** Cards are for prose, code blocks get their own horizontal band.
+- Minimum size: width 1200, height `lines × fontSize × 1.5 + 60`. A code block shorter than 120 tall clips its own content — treat that as a layout failure and give it a full-width band instead.
+
 **Sizing**: monospace characters are about `0.6 × fontSize` wide. For a command of N characters at fontSize F the element must be at least `N × 0.6 × F + 60` wide. If it does not fit, lower fontSize to 20 before shortening the command, and never split one command into two lines.
 
 ---
@@ -607,6 +613,8 @@ The text must fit inside the shape with padding. Use **20px padding** on all sid
 text.width = shape.width - 40    (20px padding left + 20px padding right)
 text.height = from lookup table, must be ≤ shape.height - 40
 ```
+
+**Hard rule**: if the computed `text.height` exceeds `shape.height - 40`, the card is too small. Enlarge the card until it fits, or shorten the text to at most two lines. Text that spills out of its card is a layout bug — check the tallest card on the page, not the average one.
 
 #### Step 3: Center the text inside the shape
 

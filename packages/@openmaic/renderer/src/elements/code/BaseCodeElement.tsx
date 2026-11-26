@@ -367,6 +367,18 @@ function CodeLineRow({
 
 export function BaseCodeElement({ elementInfo, animate }: BaseCodeElementProps) {
   const { language, lines, fileName, showLineNumbers = true, fontSize = 14 } = elementInfo;
+  // Shrink the font until every line fits the block. Long commands otherwise
+  // overflow and are clipped in exported video, where nothing can scroll.
+  const fittedFontSize = (() => {
+    const longest = lines.reduce((max, line) => Math.max(max, visualLength(line.content)), 0);
+    if (longest === 0) return fontSize;
+    const charWidth = 0.62;
+    const gutter = showLineNumbers ? 46 : 0;
+    const byWidth = (elementInfo.width - 32 - gutter) / (longest * charWidth);
+    const byHeight = (elementInfo.height - 32 - 16) / (Math.max(lines.length, 1) * 1.45);
+    const fitted = Math.min(fontSize, byWidth, byHeight);
+    return Math.max(9, Math.min(fontSize, Math.floor(fitted)));
+  })();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const codeBodyRef = useRef<HTMLDivElement>(null);
 
@@ -586,7 +598,7 @@ export function BaseCodeElement({ elementInfo, animate }: BaseCodeElementProps) 
             boxShadow: '0 2px 6px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05)',
             fontFamily:
               '"JetBrains Mono", "Fira Code", "SF Mono", "Cascadia Code", ui-monospace, SFMono-Regular, "Liberation Mono", Menlo, Monaco, Consolas, monospace',
-            fontSize: `${fontSize}px`,
+            fontSize: `${fittedFontSize}px`,
           }}
         >
           <div

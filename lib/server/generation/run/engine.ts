@@ -50,6 +50,7 @@ import { voiceBindingKey } from '@/lib/audio/unavailable-voice-bindings';
 import type { ResolvedVoice } from '@/lib/audio/voice-resolver';
 
 import { splitLongSpeechActions } from '@/lib/audio/tts-utils';
+import { stripOpeningGreeting } from '@/lib/server/generation/run/speech-style';
 import { validateAppScene } from '@/lib/document-store/validators';
 import { sceneCarriesMediaReference } from '@/lib/media/generated-media-references';
 import { buildVideoManifestFromOutlines } from '@/lib/media/video-manifest';
@@ -1005,6 +1006,12 @@ async function executeClaimedRun(
       return;
     }
     scene.actions = splitLongSpeechActions(scene.actions || [], target.providerId);
+    if (sceneIndex === 0) {
+      const firstSpeech = scene.actions.find((action) => action.type === 'speech');
+      if (firstSpeech && firstSpeech.type === 'speech') {
+        firstSpeech.text = stripOpeningGreeting(firstSpeech.text);
+      }
+    }
     const speechActions = scene.actions.filter(
       (action): action is SpeechAction => action.type === 'speech' && !!action.text,
     );
