@@ -721,6 +721,127 @@ export async function buildPptxBlob(
         }
       }
 
+      // ── CODE ──
+      // Playback renders code as its own element (dark chrome bar, monospace
+      // lines, optional line numbers). PowerPoint has no code block, so the
+      // export draws the same box: a rounded background, a chrome bar with
+      // the file name / language, then the lines as a monospace text frame.
+      // Without this branch the whole element was silently dropped — command
+      // blocks and their expected output vanished from exported decks.
+      else if (el.type === 'code') {
+        const pxToInch = ratioPx2Inch;
+        const box = {
+          x: el.left / pxToInch,
+          y: el.top / pxToInch,
+          w: el.width / pxToInch,
+          h: el.height / pxToInch,
+        };
+        // Code elements carry no fill/opacity of their own; the renderer uses
+        // a fixed light chrome, so the export mirrors that palette.
+        const bodyFill = formatColor('#fafbfc');
+        pptxSlide.addShape('roundRect' as pptxgen.ShapeType, {
+          ...box,
+          rectRadius: Math.min(0.12, 8 / pxToInch),
+          fill: {
+            color: bodyFill.color,
+            transparency: (1 - bodyFill.alpha) * 100,
+          },
+          line: { color: 'D1D5DB', width: 1 },
+        });
+
+        const headerHeight = Math.min(30, el.height * 0.22);
+        const pageFill = formatColor('#f8f9fa');
+        pptxSlide.addShape('rect' as pptxgen.ShapeType, {
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: headerHeight / pxToInch,
+          fill: {
+            color: pageFill.color,
+            transparency: (1 - pageFill.alpha) * 100,
+          },
+          line: { color: 'F8F9FA', transparency: 100 },
+        });
+
+        const chromeFont = 'Courier New';
+        const chromeSize = 9 / ratioPx2Pt;
+        const chromePadX = 12 / pxToInch;
+        if (el.fileName) {
+          pptxSlide.addText(el.fileName, {
+            x: box.x + chromePadX,
+            y: box.y,
+            w: Math.max(box.w * 0.6, 0.5),
+            h: headerHeight / pxToInch,
+            fontSize: chromeSize,
+            fontFace: chromeFont,
+            color: '6B7280',
+            valign: 'middle',
+            margin: 0,
+            fit: 'shrink',
+          });
+        }
+        if (el.language) {
+          pptxSlide.addText(el.language.toUpperCase(), {
+            x: box.x + box.w - chromePadX - box.w * 0.3,
+            y: box.y,
+            w: box.w * 0.3,
+            h: headerHeight / pxToInch,
+            fontSize: chromeSize,
+            fontFace: chromeFont,
+            color: '9CA3AF',
+            align: 'right',
+            valign: 'middle',
+            margin: 0,
+            fit: 'shrink',
+          });
+        }
+
+        const codeFontSize = (el.fontSize ?? 14) / ratioPx2Pt;
+        const runs: pptxgen.TextProps[] = [];
+        el.lines.forEach((line, index) => {
+          const last = index === el.lines.length - 1;
+          if (el.showLineNumbers !== false) {
+            runs.push({
+              text: `${String(index + 1).padStart(2, ' ')}  `,
+              options: {
+                color: '9CA3AF',
+                fontFace: chromeFont,
+                fontSize: codeFontSize,
+                breakLine: false,
+              },
+            });
+          }
+          runs.push({
+            text: line.content || ' ',
+            options: {
+              color: '24292E',
+              fontFace: chromeFont,
+              fontSize: codeFontSize,
+              breakLine: !last,
+            },
+          });
+        });
+        if (runs.length === 0) runs.push({ text: ' ', options: { fontSize: codeFontSize } });
+        pptxSlide.addText(runs, {
+          x: box.x + 10 / pxToInch,
+          y: box.y + (headerHeight + 6) / pxToInch,
+          w: Math.max(box.w - 20 / pxToInch, 0.3),
+          h: Math.max(box.h - (headerHeight + 12) / pxToInch, 0.2),
+          fontSize: codeFontSize,
+          fontFace: chromeFont,
+          color: '24292E',
+          valign: 'top',
+          margin: 0,
+          autoFit: true,
+          lineSpacingMultiple: 1.15,
+        });
+        if (el.rotate) {
+          // Rotated code blocks are rare; keep the text upright but note the
+          // shape hint so an operator can spot it in the deck.
+          log.warn('Rotated code element exported upright:', el.id);
+        }
+      }
+
       // ── IMAGE ──
       else if (el.type === 'image') {
         // Resolve the src through the shared stored-bytes resolver (opaque
