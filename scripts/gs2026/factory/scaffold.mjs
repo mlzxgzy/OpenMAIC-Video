@@ -12,6 +12,10 @@
 //
 // 约定：每个单元生成一条 explain 条目；每章末尾再加一条 lab 条目（终端操作视频）。
 // brief 由目标、知识点、关键命令拼成，供生成器直接使用。
+//
+// 平台：spec.platform 缺省为 linux（输出与历史版本逐字节一致）；spec.platform = "windows"
+// 时改用 Windows Server / PowerShell 口径，并在 brief 里显式声明平台，覆盖 requirement 里
+// 硬编码的 Debian 措辞。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,8 +32,16 @@ function parseArgs(argv) {
   return args;
 }
 
-function explainBrief(chapter, unit) {
+function explainBrief(chapter, unit, platform = 'linux') {
   const commands = unit.commands?.slice(0, 8).join('；') ?? '';
+  const tail =
+    platform === 'windows'
+      ? [
+          '平台声明：本课是 Windows Server（2016/2019/2022）系统管理课，全部操作用 Windows PowerShell 5.1 或 CMD 完成；',
+          '不要套用 Linux 课程的命令、路径与提示符（发行版名、apt、systemctl、bash、iproute2、/etc/ 之类），也不要把命令行风格写成 Linux。',
+          '代码块给出可在中文版 Windows Server 2016 上直接执行的命令与真实输出，术语按 Windows Server 现行写法（例如查地址用 Get-NetIPConfiguration 而非 ipconfig）。',
+        ]
+      : ['术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。'];
   return [
     `${chapter.title}·${unit.title}。`,
     unit.objective ? `目标：${unit.objective}。` : '',
@@ -37,29 +49,32 @@ function explainBrief(chapter, unit) {
     commands ? `关键命令：${commands}。` : '',
     '要求：以真实可复现的命令为主线，代码块给出完整命令与预期输出；',
     '页数 10-12 页；开头一页本节导览，结尾一页常见错误与排查；',
-    '术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。',
+    ...tail,
   ]
     .filter(Boolean)
     .join('');
 }
 
-function labBrief(chapter) {
+function labBrief(chapter, platform = 'linux') {
   const topics = chapter.units.flatMap((unit) => unit.topics ?? []).slice(0, 4).join('、');
+  if (platform === 'windows') {
+    return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在 Windows Server 真实桌面上完成本章核心操作（${topics}）并逐条验证：界面操作走「服务器管理器 / 事件查看器 / 图形对话框」，命令行走 PowerShell 或 CMD；录制为屏幕操作视频，界面截图与命令输出必须真实，不得使用 Linux 终端。`;
+  }
   return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。以真实终端完成本章核心操作（${topics}）并逐条验证；录制为终端操作视频，命令与输出必须真实。`;
 }
 
-function buildChapterItems(chapter) {
+function buildChapterItems(chapter, platform = 'linux') {
   const items = chapter.units.map((unit) => ({
     title: unit.title,
     kind: 'explain',
     groupLabel: chapter.title,
-    brief: explainBrief(chapter, unit),
+    brief: explainBrief(chapter, unit, platform),
   }));
   items.push({
     title: `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练`,
     kind: 'lab',
     groupLabel: chapter.title,
-    brief: labBrief(chapter),
+    brief: labBrief(chapter, platform),
   });
   return { version: 1, module: chapter.code, chapter: chapter.title, items };
 }
@@ -79,13 +94,14 @@ if (!Array.isArray(spec.chapters) || spec.chapters.length === 0) {
 }
 fs.mkdirSync(outDir, { recursive: true });
 
+const platform = spec.platform === 'windows' ? 'windows' : 'linux';
 const all = [];
 for (const chapter of spec.chapters) {
   if (!chapter.code || !chapter.title || !Array.isArray(chapter.units)) {
     console.error(`章节缺字段: ${JSON.stringify(chapter)?.slice(0, 80)}`);
     process.exit(1);
   }
-  const doc = buildChapterItems(chapter);
+  const doc = buildChapterItems(chapter, platform);
   const file = path.join(outDir, `${spec.module ?? 'module'}-${chapter.code}.json`);
   fs.writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
   all.push(...doc.items);
@@ -99,4 +115,7 @@ fs.writeFileSync(
   'utf8',
 );
 const explain = all.filter((item) => item.kind === 'explain').length;
-console.log(`${moduleFile}  共 ${all.length} 条（讲解 ${explain} / 实操 ${all.length - explain}）`);
+const platformTag = platform === 'windows' ? '  platform=windows' : '';
+console.log(
+  `${moduleFile}  共 ${all.length} 条（讲解 ${explain} / 实操 ${all.length - explain}）${platformTag}`,
+);

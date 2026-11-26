@@ -1,0 +1,441 @@
+{
+  "module": "M1",
+  "name": "Windows Server 系统管理",
+  "version": "1",
+  "platform": "windows",
+  "chapters": [
+    {
+      "code": "M1-1",
+      "title": "第1章 系统部署与基础环境",
+      "units": [
+        {
+          "title": "1.1 Windows Server 安装、分区与初始配置",
+          "objective": "能独立完成 Windows Server 的全新安装、磁盘分区规划与安装后初始配置（计算机名、时区、补丁与远程管理入口），并说清 Server Core 与带桌面体验两种安装选项的取舍",
+          "topics": [
+            "版本与安装选项（Server Core / 带桌面体验）",
+            "安装介质与虚拟机光驱",
+            "UEFI + GPT 分区（系统保留 / EFI / MSR / 主分区）",
+            "首次登录与 sconfig 初始配置",
+            "计算机名、时区与激活状态",
+            "Windows Update 与离线补丁源",
+            "安装后基线检查"
+          ],
+          "commands": [
+            "Get-ComputerInfo | Select-Object WindowsProductName,WindowsVersion,OsBuildNumber",
+            "Get-Disk | Format-Table Number,FriendlyName,PartitionStyle,Size",
+            "Get-Volume | Format-Table DriveLetter,FileSystemLabel,FileSystem,SizeRemaining",
+            "Rename-Computer -NewName SRV01 -Restart",
+            "Set-TimeZone -Id \"China Standard Time\"",
+            "sconfig",
+            "Get-WindowsFeature | Where-Object Installed"
+          ],
+          "lab": "在虚拟机里用 UEFI+GPT 完成一次全新安装，改名为 SRV01、时区设为北京时间、补齐补丁，导出 Get-ComputerInfo 与 Get-Disk 结果作为验收证据。"
+        },
+        {
+          "title": "1.2 服务器网络配置与远程管理",
+          "objective": "能用 PowerShell 完成静态地址、网关与 DNS 配置，并打通远程桌面、WinRM、MMC 三条远程管理通道，会用 Test-NetConnection 定位端口不通",
+          "topics": [
+            "网卡识别与链路状态",
+            "静态 IP / 前缀长度 / 默认网关 / DNS",
+            "网络位置（公用与专用）与防火墙规则",
+            "远程桌面启用与登录授权",
+            "WinRM 监听、TrustedHosts 与 HTTPS 取舍",
+            "MMC 与服务器管理器远程连接",
+            "连通性排错（端口、解析、路由）"
+          ],
+          "commands": [
+            "Get-NetAdapter | Format-Table Name,Status,LinkSpeed",
+            "New-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 192.168.10.10 -PrefixLength 24 -DefaultGateway 192.168.10.1",
+            "Set-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 192.168.10.10",
+            "Get-NetIPConfiguration",
+            "Test-NetConnection -ComputerName 192.168.10.20 -Port 3389",
+            "Enable-PSRemoting -SkipNetworkProfileCheck -Force",
+            "Set-Item WSMan:\\localhost\\Client\\TrustedHosts -Value \"192.168.10.*\"",
+            "Enter-PSSession -ComputerName 192.168.10.20 -Credential (Get-Credential)"
+          ],
+          "lab": "把实验机配成 192.168.10.10/24（网关 .1、DNS 指向本机），从管理机分别用 RDP 与 WinRM 连一次，并用 Test-NetConnection 证明 3389/5985 可达。"
+        },
+        {
+          "title": "1.3 虚拟化实验环境与三机拓扑",
+          "objective": "能在 Hyper-V / VMware / Proxmox VE 中搭出「域控 + 成员机 + 客户端」三机拓扑，用虚拟交换机与 NAT 做隔离，用检查点/快照建立可回滚基线",
+          "topics": [
+            "虚拟化平台选型（Hyper-V、VMware Workstation、Proxmox VE）",
+            "虚拟交换机：外部 / 内部 / 专用",
+            "NAT 与仅主机网络的地址规划",
+            "三机拓扑：DC01 / SRV01 / CL01",
+            "检查点、快照与克隆的区别",
+            "回滚与实验室重置",
+            "资源（CPU / 内存 / 磁盘）分配"
+          ],
+          "commands": [
+            "Get-VM | Format-Table Name,State,CPUUsage,MemoryAssigned",
+            "New-VMSwitch -Name LabNAT -SwitchType Internal",
+            "New-NetNat -Name LabNAT -InternalIPInterfaceAddressPrefix 192.168.10.0/24",
+            "Checkpoint-VM -Name SRV01 -SnapshotName \"baseline-clean\"",
+            "Get-VMSnapshot -VMName SRV01",
+            "Restore-VMSnapshot -VMName SRV01 -Name \"baseline-clean\" -Confirm:$false",
+            "Get-VMNetworkAdapter -VMName SRV01"
+          ],
+          "lab": "按 192.168.10.0/24 搭出 DC01/SRV01/CL01 三台虚拟机，给每台打完基线检查点，回滚一次并验证主机名、地址与时间都回到基线状态。"
+        }
+      ]
+    },
+    {
+      "code": "M1-2",
+      "title": "第2章 账户、权限与文件安全",
+      "units": [
+        {
+          "title": "2.1 本地用户、组与账户策略",
+          "objective": "掌握本地账户全生命周期（新建、改密、过期、禁用、删除）、组授权与账户策略（密码复杂度、期限、锁定）的配置和验证",
+          "topics": [
+            "本地用户与本地组",
+            "账户过期与禁用",
+            "密码策略与账户锁定策略",
+            "内置组与特权组（Administrators、Remote Desktop Users）",
+            "net user 与 PowerShell 两套写法",
+            "RunAs 与凭据安全",
+            "登录失败的事件取证"
+          ],
+          "commands": [
+            "New-LocalUser -Name alice -FullName \"Alice\" -Password (Read-Host -AsSecureString)",
+            "Add-LocalGroupMember -Group \"Remote Desktop Users\" -Member alice",
+            "net user alice /expires:2026-12-31",
+            "net accounts /minpwlen:12 /maxpwage:90 /lockoutthreshold:5 /lockoutduration:15",
+            "Get-LocalUser | Select-Object Name,Enabled,PasswordLastSet,LastLogon",
+            "Get-LocalGroupMember -Group \"Administrators\"",
+            "whoami /groups"
+          ],
+          "lab": "新建 alice、bob 两个本地账号，alice 加入远程桌面组并设 90 天密码期限；把锁定阈值设为 5 次、锁定时长 15 分钟，用错误密码触发锁定并从安全日志里取证。"
+        },
+        {
+          "title": "2.2 NTFS 权限与共享权限",
+          "objective": "能设计并落地共享目录的权限模型：NTFS 继承与显式权限、所有权与取得、共享权限与 NTFS 叠加、有效访问验证、基于访问的枚举",
+          "topics": [
+            "NTFS 基本权限与高级权限",
+            "继承、阻止继承与显式权限",
+            "所有权与取得所有权",
+            "共享权限与 NTFS 权限的叠加规则",
+            "有效访问与「有效权限」验证",
+            "基于访问的枚举 ABE",
+            "icacls / Get-Acl / SMB cmdlet 对照"
+          ],
+          "commands": [
+            "icacls C:\\Share",
+            "icacls C:\\Share /inheritance:r",
+            "icacls C:\\Share /grant \"GS2026\\alice:(OI)(CI)M\"",
+            "icacls C:\\Share /remove \"BUILTIN\\Users\"",
+            "New-SmbShare -Name data -Path C:\\Share -ChangeAccess \"GS2026\\alice\" -FullAccess \"GS2026\\Domain Admins\"",
+            "Get-SmbShareAccess -Name data",
+            "Set-SmbShare -Name data -FolderEnumerationMode AccessBased"
+          ],
+          "lab": "建 C:\\Share 与共享 data，实现权限矩阵：alice 可读写、bob 只读、财务组可写不可删；分别用「有效权限」和实际登录两种方式验证，打开 ABE 后验证 bob 看不到财务目录。"
+        },
+        {
+          "title": "2.3 审核策略、事件日志与备份恢复",
+          "objective": "能启用对象访问与登录审核，用事件日志定位失败操作；能对系统与数据做一次可验证的备份与恢复",
+          "topics": [
+            "高级审核策略与 auditpol",
+            "关键事件 ID（4624 / 4625 / 4663 / 4740）",
+            "事件查看器筛选与 wevtutil / Get-WinEvent",
+            "日志大小、覆盖策略与转发",
+            "Windows Server Backup 角色",
+            "wbadmin 备份、版本与恢复",
+            "备份验证与恢复演练"
+          ],
+          "commands": [
+            "auditpol /set /subcategory:\"File System\" /success:enable /failure:enable",
+            "auditpol /get /category:*",
+            "wevtutil qe Security /q:\"*[System[(EventID=4663)]]\" /c:5 /f:text",
+            "Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625} -MaxEvents 5",
+            "Install-WindowsFeature Windows-Server-Backup -IncludeManagementTools",
+            "wbadmin start backup -backupTarget:E: -include:C: -quiet",
+            "wbadmin get versions",
+            "wbadmin start recovery -version:03/15/2026-10:00 -itemType:File -items:C:\\Share -recoveryTarget:C:\\Restore"
+          ],
+          "lab": "对 C:\\Share 开启对象访问审核，删一个文件后从安全日志筛出 4663 并读出发起账户；做一次 C: 整盘备份，删文件后按版本恢复到 C:\\Restore 并比对文件哈希。"
+        },
+        {
+          "title": "2.4 EFS 加密、IPSec 与 BitLocker",
+          "objective": "能用 EFS 与 BitLocker 保护静态数据、用 IPSec 保护传输中的 SMB 流量，并理解证书、恢复代理与恢复密钥的管理",
+          "topics": [
+            "EFS 加密原理与用户证书",
+            "EFS 恢复代理与密钥备份",
+            "BitLocker 与 TPM / 密码保护器",
+            "BitLocker 恢复密钥与网络解锁",
+            "IPSec 连接安全规则",
+            "加密与权限、共享的组合场景",
+            "常见失败：证书丢失、TPM 缺失"
+          ],
+          "commands": [
+            "cipher /e /s:C:\\Secret",
+            "cipher /adduser /certhash:<证书指纹> /s:C:\\Secret",
+            "cipher /r:C:\\EFSRecovery",
+            "cipher /u /n",
+            "manage-bde -status",
+            "Enable-BitLocker -MountPoint \"D:\" -EncryptionMethod XtsAes256 -PasswordProtector",
+            "New-NetIPsecRule -DisplayName \"SMB-Require\" -InboundSecurity Require -RemoteAddress 192.168.10.0/24 -Protocol TCP -LocalPort 445",
+            "Get-NetIPsecRule | Select-Object DisplayName,Enabled,InboundSecurity"
+          ],
+          "lab": "对 C:\\Secret 做 EFS 加密并用另一账号验证拒绝访问；导出恢复代理证书后恢复一个加密文件；给数据盘开 BitLocker（密码保护器）并用 manage-bde -status 取证。"
+        }
+      ]
+    },
+    {
+      "code": "M1-3",
+      "title": "第3章 AD DS 域环境部署与管理",
+      "units": [
+        {
+          "title": "3.1 AD DS 域控部署与 DNS 集成",
+          "objective": "能规划域/林命名并完成第一台域控部署，确认 AD 集成 DNS 区域正常，会用 dcdiag 与 repadmin 做域健康检查",
+          "topics": [
+            "域、林、站点与命名规划",
+            "DNS 域名与 NetBIOS 名约束",
+            "AD DS 角色安装",
+            "提升域控：新林 / 新域 / 额外域控",
+            "AD 集成 DNS 区域与 _msdcs",
+            "SYSVOL 与复制",
+            "域健康检查（dcdiag、repadmin）"
+          ],
+          "commands": [
+            "Install-WindowsFeature AD-Domain-Services,DNS -IncludeManagementTools",
+            "Install-ADDSForest -DomainName gs2026.local -DomainNetbiosName GS2026 -InstallDns -SafeModeAdministratorPassword (Read-Host -AsSecureString)",
+            "Get-ADDomain | Select-Object DNSRoot,NetBIOSName,DomainMode",
+            "Get-ADDomainController -Filter * | Select-Object Name,IPv4Address,Site",
+            "Get-DnsServerZone",
+            "repadmin /replsummary",
+            "dcdiag /test:dns /v"
+          ],
+          "lab": "部署第一台域控 DC01（gs2026.local），确认 _msdcs 与正向区域由 AD 集成，跑 dcdiag 和 replsummary 留档，最后做域控基线快照。"
+        },
+        {
+          "title": "3.2 域用户、组、OU 与批量创建",
+          "objective": "能用 OU 规划组织结构并做委派，按模板建用户与组，用 PowerShell 从 CSV 批量建号并验证属性",
+          "topics": [
+            "OU 规划与委派控制",
+            "用户属性、UPN 与登录名",
+            "全局组 / 通用组 / 域本地组",
+            "AGDLP 授权模型",
+            "CSV 批量建用户",
+            "漫游配置文件与主目录",
+            "账号状态与密码到期巡检"
+          ],
+          "commands": [
+            "New-ADOrganizationalUnit -Name \"教学部\" -Path \"DC=gs2026,DC=local\"",
+            "New-ADUser -Name \"张三\" -SamAccountName zhangsan -UserPrincipalName zhangsan@gs2026.local -Path \"OU=教学部,DC=gs2026,DC=local\" -AccountPassword (Read-Host -AsSecureString) -Enabled $true",
+            "$ps = @{Name=$_.Name;SamAccountName=$_.Sam;Path=\"OU=教学部,DC=gs2026,DC=local\";AccountPassword=(ConvertTo-SecureString $_.Pwd -AsPlainText -Force);Enabled=$true}; Import-Csv C:\\users.csv | ForEach-Object { New-ADUser @ps }",
+            "Add-ADGroupMember -Identity \"GG-教学部\" -Members zhangsan",
+            "Get-ADUser -Filter * -SearchBase \"OU=教学部,DC=gs2026,DC=local\" | Select-Object Name,SamAccountName,Enabled",
+            "Set-ADUser -Identity zhangsan -ProfilePath \"\\\\DC01\\profiles\\zhangsan\" -HomeDirectory \"\\\\DC01\\home\\zhangsan\" -HomeDrive H:"
+          ],
+          "lab": "建「教学部/实训部」两级 OU，用 CSV 一次建 20 个学员账号（启用并强制下次改密），按 AGDLP 授权共享目录，最后列出每个账号所属组做核对。"
+        },
+        {
+          "title": "3.3 域加入、域控运维与资源访问",
+          "objective": "能把成员机加入域并排查信任关系，掌握计算机对象管理、FSMO 角色转移、AD 回收站与域控日常运维",
+          "topics": [
+            "加域与退域",
+            "安全通道与信任关系修复",
+            "计算机对象与 OU 移动",
+            "FSMO 五种角色",
+            "AD 回收站",
+            "域控备份与授权还原",
+            "时间同步与 DNS 依赖"
+          ],
+          "commands": [
+            "Add-Computer -DomainName gs2026.local -Credential (Get-Credential) -Restart",
+            "Test-ComputerSecureChannel -Verbose",
+            "nltest /dsgetdc:gs2026.local",
+            "Get-ADComputer -Filter * | Select-Object Name,DistinguishedName",
+            "Move-ADObject -Identity \"CN=SRV01,CN=Computers,DC=gs2026,DC=local\" -TargetPath \"OU=服务器,DC=gs2026,DC=local\"",
+            "Move-ADDirectoryServerOperationMasterRole -Identity DC01 -OperationMasterRole SchemaMaster",
+            "Enable-ADOptionalFeature -Identity \"Recycle Bin Feature\" -Scope ForestOrConfigurationSet -Target gs2026.local"
+          ],
+          "lab": "把 SRV01 加入域并移到「OU=服务器」，用 Test-ComputerSecureChannel 验证通道；转移一个 FSMO 角色并开启 AD 回收站，删除一个用户后从回收站还原。"
+        }
+      ]
+    },
+    {
+      "code": "M1-4",
+      "title": "第4章 组策略与集中管理",
+      "units": [
+        {
+          "title": "4.1 GPO 基础：作用域、继承与处理顺序",
+          "objective": "能创建 GPO 并链接到 OU，讲清 LSDOU 处理顺序、继承与阻止继承、强制、安全筛选，并能用 gpresult 与 RSOP 取证",
+          "topics": [
+            "GPO 组成：计算机配置与用户配置",
+            "链接、作用域与站点",
+            "LSDOU 处理顺序",
+            "继承与阻止继承",
+            "强制（Enforced）与优先级",
+            "安全筛选与 WMI 筛选",
+            "gpupdate / gpresult / RSOP"
+          ],
+          "commands": [
+            "New-GPO -Name \"基线-密码策略\"",
+            "New-GPLink -Name \"基线-密码策略\" -Target \"OU=教学部,DC=gs2026,DC=local\"",
+            "Get-GPInheritance -Target \"OU=教学部,DC=gs2026,DC=local\"",
+            "Set-GPLink -Name \"基线-密码策略\" -Target \"OU=教学部,DC=gs2026,DC=local\" -Enforced Yes",
+            "Set-GPPermission -Name \"基线-密码策略\" -TargetName \"GG-教学部\" -TargetType Group -PermissionLevel GpoApply",
+            "Get-GPOReport -Name \"基线-密码策略\" -ReportType Html -Path C:\\Reports\\gpo.html",
+            "gpupdate /force",
+            "gpresult /r /scope:computer"
+          ],
+          "lab": "在一个 OU 上链接两条 GPO 制造设置冲突，把后一条设为强制，用 gpresult /v 说明哪条生效；再用安全筛选只让一个组应用并验证结果。"
+        },
+        {
+          "title": "4.2 安全基线与软件分发（GPO 进阶）",
+          "objective": "能用 GPO 下发注册表与安全基线配置，用软件安装策略分发 MSI，并会备份、还原与审计 GPO 变更",
+          "topics": [
+            "管理模板与 ADMX",
+            "注册表项下发（组策略首选项）",
+            "安全设置：密码、审核、用户权限分配",
+            "软件安装策略与 MSI 共享目录",
+            "登录脚本与驱动器映射",
+            "GPO 备份、还原与变更审计"
+          ],
+          "commands": [
+            "Set-GPRegistryValue -Name \"安全基线\" -Key \"HKLM\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters\" -ValueName \"RequireSecuritySignature\" -Type DWord -Value 1",
+            "Set-GPPrefRegistryValue -Name \"安全基线\" -Context Computer -Key \"HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU\" -ValueName \"NoAutoUpdate\" -Type DWord -Value 0 -Action Create",
+            "New-SmbShare -Name Software -Path C:\\Software -ReadAccess \"Domain Computers\"",
+            "Get-GPO -All | Select-Object DisplayName,ModificationTime,GpoStatus",
+            "Backup-GPO -All -Path D:\\GPOBackup -Comment \"before-change\"",
+            "Restore-GPO -Name \"安全基线\" -Path \"D:\\GPOBackup\\{GUID}\""
+          ],
+          "lab": "建「安全基线」GPO 下发三条设置（SMB 签名、禁用匿名枚举、审核登录），向测试 OU 分发一个 MSI；备份全部 GPO 后还原一条并比对修改时间。"
+        }
+      ]
+    },
+    {
+      "code": "M1-5",
+      "title": "第5章 网络服务部署",
+      "units": [
+        {
+          "title": "5.1 DHCP 部署、作用域与故障转移",
+          "objective": "能部署并授权 DHCP 服务，按地址规划建作用域、排除范围、保留与选项，配置两台 DHCP 故障转移，理解中继代理的部署位置",
+          "topics": [
+            "DHCP 角色与域内授权",
+            "作用域、排除范围与租约",
+            "选项 003 / 006 / 015 / 051",
+            "保留与客户端筛选",
+            "故障转移：热备与负载均衡",
+            "中继代理（RRAS / 三层设备）",
+            "租约查看与常见故障"
+          ],
+          "commands": [
+            "Install-WindowsFeature DHCP -IncludeManagementTools",
+            "Add-DhcpServerInDC -DnsName dc01.gs2026.local",
+            "Add-DhcpServerv4Scope -Name \"教学网\" -StartRange 192.168.10.100 -EndRange 192.168.10.199 -SubnetMask 255.255.255.0 -State Active",
+            "Set-DhcpServerv4OptionValue -ScopeId 192.168.10.0 -Router 192.168.10.1 -DnsServer 192.168.10.10 -DnsDomain gs2026.local",
+            "Add-DhcpServerv4ExclusionRange -ScopeId 192.168.10.0 -StartRange 192.168.10.100 -EndRange 192.168.10.110",
+            "Add-DhcpServerv4Reservation -ScopeId 192.168.10.0 -IPAddress 192.168.10.50 -ClientId 00-0C-29-AA-BB-CC -Name CL01",
+            "Add-DhcpServerv4Failover -ComputerName dhcp01.gs2026.local -PartnerServerName dhcp02.gs2026.local -ScopeId 192.168.10.0 -SharedSecret \"Lab@2026\" -ServerRole Active -Mode HotStandby",
+            "Get-DhcpServerv4Lease -ScopeId 192.168.10.0"
+          ],
+          "lab": "部署并授权 DHCP，建 192.168.10.100-199 作用域、排除 11 个地址、下发 003/006 选项，给 CL01 做保留；启用热备故障转移后停掉一台，验证客户端仍能取到地址。"
+        },
+        {
+          "title": "5.2 DNS 服务与条件转发",
+          "objective": "能部署 DNS 并规划正向/反向区域与记录类型，配置转发器、条件转发、老化清理，会用 Resolve-DnsName 与 nslookup 排错",
+          "topics": [
+            "正向与反向区域",
+            "记录类型：A / CNAME / MX / PTR / SRV",
+            "AD 集成区域与复制范围",
+            "转发器与条件转发",
+            "根提示与缓存",
+            "老化与清理（scavenging）",
+            "解析排错与缓存刷新"
+          ],
+          "commands": [
+            "Install-WindowsFeature DNS -IncludeManagementTools",
+            "Add-DnsServerPrimaryZone -Name \"training.local\" -ZoneFile \"training.local.dns\"",
+            "Add-DnsServerResourceRecordA -Name \"www\" -ZoneName \"training.local\" -IPv4Address 192.168.10.80",
+            "Add-DnsServerResourceRecordCName -Name \"portal\" -HostNameAlias \"www.training.local\" -ZoneName \"training.local\"",
+            "Add-DnsServerPrimaryZone -NetworkId 192.168.10.0/24 -ZoneFile \"10.168.192.in-addr.arpa.dns\"",
+            "Add-DnsServerResourceRecordPtr -Name \"80\" -ZoneName \"10.168.192.in-addr.arpa\" -PtrDomainName \"www.training.local\"",
+            "Add-DnsServerConditionalForwarderZone -Name \"partner.local\" -MasterServers 192.168.20.10",
+            "Set-DnsServerScavenging -ScavengingState $true -RefreshInterval 7.00:00:00 -NoRefreshInterval 7.00:00:00",
+            "Resolve-DnsName www.training.local -Server 192.168.10.10"
+          ],
+          "lab": "建 training.local 正反向区域与 www/portal/PTR 记录，配好条件转发到 partner.local，用 Resolve-DnsName 与 nslookup 双向验证，最后开启老化清理并解释两个时间参数。"
+        },
+        {
+          "title": "5.3 IIS Web 与 FTP over SSL",
+          "objective": "能部署 IIS，建站点与绑定、配应用程序池与 HTTPS，搭 FTP over SSL，并从日志定位 4xx/5xx 与 FTP 登录失败",
+          "topics": [
+            "IIS 角色组件与安装",
+            "站点、应用程序与虚拟目录",
+            "绑定与主机头",
+            "应用程序池与运行身份",
+            "自签证书与 HTTPS 绑定",
+            "FTP 站点与 SSL 设置",
+            "日志与失败请求跟踪"
+          ],
+          "commands": [
+            "Install-WindowsFeature Web-Server,Web-Mgmt-Console,Web-Ftp-Server,Web-Ftp-Ext -IncludeManagementTools",
+            "New-WebSite -Name \"Training\" -PhysicalPath C:\\inetpub\\training -Port 80 -HostHeader training.local",
+            "New-WebBinding -Name \"Training\" -Protocol https -Port 443 -HostHeader training.local",
+            "New-SelfSignedCertificate -DnsName training.local -CertStoreLocation \"Cert:\\LocalMachine\\My\"",
+            "(Get-WebBinding -Name \"Training\" -Protocol https).AddSslCertificate(\"<证书指纹>\",\"My\")",
+            "New-WebAppPool -Name \"TrainingPool\"; Set-ItemProperty \"IIS:\\Sites\\Training\" -Name applicationPool -Value TrainingPool",
+            "New-WebFtpSite -Name \"FTP\" -Port 21 -PhysicalPath C:\\ftp",
+            "Set-ItemProperty \"IIS:\\Sites\\FTP\" -Name ftpServer.security.ssl.SslState -Value 1",
+            "Get-Website; Get-WebAppPoolState"
+          ],
+          "lab": "建 training.local 站点（80/443 双绑定、独立应用池），配 FTP over SSL（自签证书 + 只读账号），用浏览器与 FTP 客户端各验一次，并从日志里找出一次 404 与一次 550。"
+        }
+      ]
+    },
+    {
+      "code": "M1-6",
+      "title": "第6章 PowerShell 自动化运维",
+      "units": [
+        {
+          "title": "6.1 PowerShell 基础与脚本编写",
+          "objective": "掌握 Cmdlet、对象管道、变量与作用域、流程控制、函数与错误处理，能写出可复用的服务器巡检脚本",
+          "topics": [
+            "动词-名词命名与帮助系统",
+            "对象与管道（不是文本流）",
+            "格式化输出与 CSV/HTML 导出",
+            "变量、数组与哈希表",
+            "if / foreach / switch",
+            "函数、参数与校验",
+            "try-catch-finally 与 ErrorAction"
+          ],
+          "commands": [
+            "Get-Help Get-Service -Examples",
+            "Get-Command -Verb Get -Module Storage",
+            "Get-Service | Where-Object Status -eq 'Stopped' | Select-Object Name,DisplayName",
+            "Get-ChildItem C:\\Windows\\Logs -Recurse -Filter *.etl | Measure-Object -Property Length -Sum",
+            "Get-Service | Where-Object { $_.StartType -eq 'Automatic' -and $_.Status -ne 'Running' } | Export-Csv C:\\Reports\\stopped.csv -NoTypeInformation -Encoding UTF8",
+            "function Get-DiskFree { param([string]$Drive = 'C') [math]::Round((Get-PSDrive $Drive).Free / 1GB, 2) }",
+            "try { Get-Content C:\\nofile.txt -ErrorAction Stop } catch { Write-Warning $_.Exception.Message }"
+          ],
+          "lab": "写一个巡检脚本：输出磁盘剩余、自动启动但未运行的服务、近 24 小时系统错误日志、最近补丁日期，结果导出 CSV 与 HTML 各一份，路径缺失用 try/catch 容错。"
+        },
+        {
+          "title": "6.2 批量运维、远程会话与 DSC 入门",
+          "objective": "能用 WinRM 与计划任务做批量运维，会跨机执行脚本并留痕，理解并跑通一个最小 DSC 配置",
+          "topics": [
+            "WinRM 信任与远程会话",
+            "Invoke-Command 与 PSSession",
+            "批量 AD / 文件 / 服务操作",
+            "计划任务与运行身份",
+            "转录与日志留痕",
+            "DSC 概念：配置、编译、应用、漂移"
+          ],
+          "commands": [
+            "Enable-PSRemoting -SkipNetworkProfileCheck -Force",
+            "Test-WSMan -ComputerName SRV01",
+            "Invoke-Command -ComputerName SRV01,SRV02 -ScriptBlock { Get-Service Spooler } -Credential (Get-Credential)",
+            "$s = New-PSSession -ComputerName SRV01 -Credential (Get-Credential); Copy-Item -ToSession $s .\\check.ps1 -Destination C:\\Scripts",
+            "Register-ScheduledTask -TaskName \"Daily-Inventory\" -Trigger (New-ScheduledTaskTrigger -Daily -At 2:00) -Action (New-ScheduledTaskAction -Execute \"powershell.exe\" -Argument \"-File C:\\Scripts\\check.ps1\") -User \"SYSTEM\"",
+            "Configuration WebBaseline { Import-DscResource -ModuleName PSDesiredStateConfiguration; WindowsFeature IIS { Name = \"Web-Server\"; Ensure = \"Present\" } }",
+            "WebBaseline -OutputPath C:\\DSC\\Web; Start-DscConfiguration -Path C:\\DSC\\Web -Wait -Verbose",
+            "Get-DscConfiguration"
+          ],
+          "lab": "对两台成员机一次收集服务与磁盘信息并汇总成表；把巡检脚本注册成每天 02:00 运行的计划任务；写一个只安装 IIS 的 DSC 配置并应用，用 Get-DscConfiguration 证明状态一致。"
+        }
+      ]
+    }
+  ]
+}
