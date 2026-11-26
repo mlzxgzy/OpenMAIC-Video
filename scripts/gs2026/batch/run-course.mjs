@@ -38,10 +38,10 @@ function countsOf(items) {
 }
 
 while (Date.now() < deadline) {
-  const detail = await api(`/api/courses/${courseId}`, { cookie });
-  const items = detail.items ?? [];
-  const counts = countsOf(items);
-  const explainPlanned = items.filter((i) => i.kind === 'explain' && i.status === 'planned');
+  let detail = await api(`/api/courses/${courseId}`, { cookie });
+  let items = detail.items ?? [];
+  let counts = countsOf(items);
+  let explainPlanned = items.filter((i) => i.kind === 'explain' && i.status === 'planned');
   const line = `ready ${counts.ready ?? 0} · queued ${counts.queued ?? 0} · producing ${counts.producing ?? 0} · failed ${counts.failed ?? 0} · planned ${counts.planned ?? 0}`;
   if (line !== lastLine) {
     log(line);
@@ -62,6 +62,16 @@ while (Date.now() < deadline) {
       `已触发排产：queued=${plan.queued ?? 0} dispatched=${plan.dispatched ?? 0}${plan.pumpError ? ` pumpError=${plan.pumpError}` : ''}`,
     );
     started = true;
+    // 排产后立刻重读一次：否则本轮仍拿排产前的 counts 判定「已收尾」而提前退出。
+    detail = await api(`/api/courses/${courseId}`, { cookie });
+    items = detail.items ?? [];
+    counts = countsOf(items);
+    explainPlanned = items.filter((i) => i.kind === 'explain' && i.status === 'planned');
+    const queuedLine = `ready ${counts.ready ?? 0} · queued ${counts.queued ?? 0} · producing ${counts.producing ?? 0} · failed ${counts.failed ?? 0} · planned ${counts.planned ?? 0}`;
+    if (queuedLine !== lastLine) {
+      log(queuedLine);
+      lastLine = queuedLine;
+    }
   }
 
   const failed = items.filter((item) => item.status === 'failed');
