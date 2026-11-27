@@ -337,5 +337,5 @@ node .tmp/qa/dump-scenes.mjs
 
 - **P0=0、P1=0、P2=0**：第一段 t14/t15 五条 5/5 全过；第二段 t17 十三条 13/13 全过（5.1 截断已修复并复检：4 块 blank/vclip/hclip 全 0，`code-rects.sh stage-6MnfQPoMqPsE` exit 0）。
 - S-13 关闭。13+5 共 18 条重做/返修片全部通过，deck 基线 13 个 stage 0 残留，4.4 内容回归恢复。
-- **放行结论：可交付**。`/data1` 同步时需注意：M2-CH05 交付包内 5.1 仍需由 packager 替换为 `5.1 bind9 DNS 服务-4.mp4`（418 s），其余 12 条与 M1/M2 其他包不变。
+- **放行结论：可交付**。`/data1` 同步时需注意：M2-CH05 包内现有 5.1 视频（`M2-CH05-VIDEO-5.1-bind9 DNS 服务.mp4`，10:24，13,047,591 B，sha e8439edd…，417.9 s）**仍是截断版**（抽 144 s 帧第 11 行仍半截），必须替换为最新 `.course-media` 的 `5.1 bind9 DNS 服务-4.mp4`（sha 627d8035…，13,116,054 B，417.9 s）；替换后 M2-CH05 的 CSV/SHA256SUMS 需重算。其余 12 条与 M1/M2 其他包不变。
 - 证据目录：`docs/gs2026/qa-evidence/`（`q1-t17-5.1-line11-clipped.jpg` 修复前、`q1-t17-5.1-line11-fixed.jpg` 修复后、`q1-t17-4.4-content-restored.jpg`）。
