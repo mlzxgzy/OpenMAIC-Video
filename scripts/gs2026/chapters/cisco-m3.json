@@ -1,0 +1,546 @@
+{
+  "module": "M3",
+  "name": "网络构建（Cisco）",
+  "platform": "cisco",
+  "chapters": [
+    {
+      "code": "M3-1",
+      "title": "第1章 网络基础与仿真环境",
+      "units": [
+        {
+          "title": "1.1 Cisco IOS 命令行基础与设备管理",
+          "objective": "能在交换机/路由器上完成模式切换、主机名与口令配置、配置保存与恢复",
+          "topics": [
+            "用户模式/特权模式/全局配置模式",
+            "hostname 与 enable secret",
+            "service password-encryption",
+            "配置保存与备份",
+            "show version 读硬件信息",
+            "恢复出厂配置"
+          ],
+          "commands": [
+            "enable",
+            "configure terminal",
+            "hostname SW1",
+            "enable secret Gs2026@Lab",
+            "service password-encryption",
+            "end",
+            "copy running-config startup-config",
+            "show version"
+          ],
+          "lab": "在模拟器里给两台设备改名、设特权口令、保存配置并重启验证。"
+        },
+        {
+          "title": "1.2 接口配置与链路连通性",
+          "objective": "能配置交换机与路由器的物理接口并验证链路状态",
+          "topics": [
+            "interface 与 description",
+            "no shutdown",
+            "speed/duplex 手工设置",
+            "三层接口 IP 地址",
+            "show ip interface brief",
+            "show interfaces status"
+          ],
+          "commands": [
+            "interface GigabitEthernet0/1",
+            "description To-SRV01",
+            "switchport mode access",
+            "no shutdown",
+            "interface GigabitEthernet0/0",
+            "ip address 192.168.10.1 255.255.255.0",
+            "show ip interface brief",
+            "show interfaces status"
+          ],
+          "lab": "把 SW1 与 R1 互连接口起来，用 show 系列命令确认 up/up。"
+        },
+        {
+          "title": "1.3 VLAN 划分与 Trunk 配置",
+          "objective": "能创建 VLAN、把接入口划入 VLAN，并用 802.1Q Trunk 跨交换机打通",
+          "topics": [
+            "VLAN 创建与命名",
+            "access 口划分",
+            "trunk 封装与允许列表",
+            "native VLAN",
+            "show vlan brief",
+            "show interfaces trunk"
+          ],
+          "commands": [
+            "vlan 10",
+            "name Sales",
+            "interface GigabitEthernet0/10",
+            "switchport mode access",
+            "switchport access vlan 10",
+            "interface GigabitEthernet0/24",
+            "switchport trunk encapsulation dot1q",
+            "switchport mode trunk"
+          ],
+          "lab": "两台交换机各建 VLAN 10/20，用 Trunk 打通并验证同 VLAN 互通、跨 VLAN 不通。"
+        }
+      ]
+    },
+    {
+      "code": "M3-2",
+      "title": "第2章 交换技术",
+      "units": [
+        {
+          "title": "2.1 STP 原理与根桥调整",
+          "objective": "能解释 STP 选举过程并调整根桥与端口角色，消除二层环路",
+          "topics": [
+            "STP 选举（根桥/根端口/指定端口）",
+            "端口状态与收敛",
+            "Rapid PVST+",
+            "根桥主备设置",
+            "PortFast 与 BPDU Guard",
+            "show spanning-tree 解读"
+          ],
+          "commands": [
+            "spanning-tree mode rapid-pvst",
+            "spanning-tree vlan 10,20 root primary",
+            "spanning-tree vlan 30 root secondary",
+            "interface range GigabitEthernet0/1-2",
+            "spanning-tree portfast",
+            "spanning-tree bpduguard enable",
+            "show spanning-tree",
+            "show spanning-tree root"
+          ],
+          "lab": "搭三角形环路，观察阻塞端口，再调整优先级把根桥换到汇聚交换机。"
+        },
+        {
+          "title": "2.2 链路聚合 EtherChannel",
+          "objective": "能把多条物理链路聚合成一条逻辑链路并验证负载分担",
+          "topics": [
+            "LACP 与 PAgP 模式",
+            "channel-group 绑定",
+            "Port-channel 接口配置",
+            "成员口一致性要求",
+            "show etherchannel summary",
+            "聚合链路排错"
+          ],
+          "commands": [
+            "interface range GigabitEthernet0/1-2",
+            "channel-group 1 mode active",
+            "interface Port-channel1",
+            "switchport mode trunk",
+            "switchport trunk allowed vlan 10,20,30",
+            "show etherchannel summary",
+            "show lacp neighbor",
+            "show interfaces Port-channel1"
+          ],
+          "lab": "两台交换机用两条线做 LACP 聚合，拔掉一条验证业务不中断。"
+        },
+        {
+          "title": "2.3 VLAN 间路由（单臂路由与 SVI）",
+          "objective": "能用路由器子接口和三层交换机 SVI 两种方式实现 VLAN 间互通",
+          "topics": [
+            "单臂路由子接口",
+            "encapsulation dot1Q",
+            "三层交换机 ip routing",
+            "SVI 配置",
+            "默认网关规划",
+            "show ip route 验证"
+          ],
+          "commands": [
+            "interface GigabitEthernet0/0.10",
+            "encapsulation dot1Q 10",
+            "ip address 192.168.10.1 255.255.255.0",
+            "ip routing",
+            "interface Vlan10",
+            "ip address 192.168.10.1 255.255.255.0",
+            "no shutdown",
+            "show ip route"
+          ],
+          "lab": "分别用单臂路由和 SVI 打通 VLAN 10/20，比较两种方案。"
+        },
+        {
+          "title": "2.4 二层网络排错：MAC 表、ARP 与 Trunk 验证",
+          "objective": "能定位二层不通的常见原因（VLAN 未放行、Trunk 未协商、MAC 表异常）",
+          "topics": [
+            "MAC 地址表查看与清除",
+            "ARP 表查看",
+            "Trunk 允许列表核对",
+            "CDP 邻居发现",
+            "VLAN 与接口不匹配",
+            "show interfaces switchport"
+          ],
+          "commands": [
+            "show mac address-table",
+            "show mac address-table interface GigabitEthernet0/10",
+            "clear mac address-table dynamic",
+            "show arp",
+            "show interfaces trunk",
+            "show interfaces switchport",
+            "show cdp neighbors detail",
+            "show vlan brief"
+          ],
+          "lab": "人为制造 VLAN 未放行与 native VLAN 不一致故障，用 show 命令定位。"
+        }
+      ]
+    },
+    {
+      "code": "M3-3",
+      "title": "第3章 路由基础与动态路由",
+      "units": [
+        {
+          "title": "3.1 静态路由与浮动静态路由",
+          "objective": "能配置直连/默认/浮动静态路由并验证选路",
+          "topics": [
+            "路由表结构与最长匹配",
+            "默认路由",
+            "管理距离与浮动静态",
+            "下一跳与出接口写法",
+            "show ip route 解读",
+            "递归查找问题"
+          ],
+          "commands": [
+            "ip route 0.0.0.0 0.0.0.0 203.0.113.1",
+            "ip route 192.168.30.0 255.255.255.0 10.0.0.2",
+            "ip route 192.168.30.0 255.255.255.0 10.0.0.6 10",
+            "show ip route",
+            "show ip route static",
+            "show ip route 192.168.30.0",
+            "ping 192.168.30.10",
+            "traceroute 192.168.30.10"
+          ],
+          "lab": "主链路正常走静态、主链路 down 后浮动静态接管，验证切换。"
+        },
+        {
+          "title": "3.2 OSPF 单区域配置与邻居建立",
+          "objective": "能配置单区域 OSPF、建立邻居并读懂邻居状态与路由",
+          "topics": [
+            "router ospf 与 network 宣告",
+            "router-id",
+            "Hello/Dead 计时器",
+            "邻居状态机",
+            "passive-interface",
+            "show ip ospf neighbor"
+          ],
+          "commands": [
+            "router ospf 1",
+            "router-id 1.1.1.1",
+            "network 192.168.10.0 0.0.0.255 area 0",
+            "network 10.0.0.0 0.0.0.3 area 0",
+            "passive-interface GigabitEthernet0/1",
+            "show ip ospf neighbor",
+            "show ip ospf interface brief",
+            "show ip route ospf"
+          ],
+          "lab": "三台路由器跑单区域 OSPF，观察 DR/BDR 选举与路由收敛。"
+        },
+        {
+          "title": "3.3 OSPF 多区域、开销与路由汇总",
+          "objective": "能划分多区域、调整 cost 影响选路并在 ABR 上做区域间汇总",
+          "topics": [
+            "区域划分与 ABR/ASBR",
+            "cost 与参考带宽",
+            "area range 汇总",
+            "stub 区域",
+            "LSDB 查看",
+            "多区域故障排查"
+          ],
+          "commands": [
+            "router ospf 1",
+            "area 1 range 172.16.0.0 255.255.0.0",
+            "area 1 stub",
+            "interface GigabitEthernet0/1",
+            "ip ospf cost 50",
+            "ip ospf 1 area 1",
+            "show ip ospf database",
+            "show ip ospf border-routers"
+          ],
+          "lab": "把网络拆成 area 0/1/2，做汇总与 stub，验证路由表变化。"
+        }
+      ]
+    },
+    {
+      "code": "M3-4",
+      "title": "第4章 广域网",
+      "units": [
+        {
+          "title": "4.1 PPP 与 PPPoE 接入配置",
+          "objective": "能配置 PPP 封装、CHAP 认证与 PPPoE 客户端拨号",
+          "topics": [
+            "PPP 与 HDLC 区别",
+            "PAP/CHAP 认证",
+            "虚拟模板与拨号接口",
+            "PPPoE 会话建立",
+            "MTU/MRU 调整",
+            "show pppoe session"
+          ],
+          "commands": [
+            "interface Serial0/0/0",
+            "encapsulation ppp",
+            "ppp authentication chap",
+            "username R2 password Gs2026@Lab",
+            "interface Dialer1",
+            "encapsulation ppp",
+            "pppoe-client dial-pool-number 1",
+            "show pppoe session"
+          ],
+          "lab": "两台路由器背靠背做 CHAP 认证，再配 PPPoE 拨号上网并验证。"
+        },
+        {
+          "title": "4.2 NAT：静态 NAT、动态 NAT 与 PAT",
+          "objective": "能配置三种 NAT 并验证地址转换与端口复用",
+          "topics": [
+            "inside/outside 接口标记",
+            "静态一对一 NAT",
+            "地址池动态 NAT",
+            "PAT（overload）",
+            "ACL 匹配内网流量",
+            "show ip nat translations"
+          ],
+          "commands": [
+            "ip nat inside source static 192.168.10.10 203.0.113.10",
+            "ip nat pool PUB 203.0.113.20 203.0.113.30 netmask 255.255.255.0",
+            "ip nat inside source list 1 pool PUB overload",
+            "access-list 1 permit 192.168.10.0 0.0.0.255",
+            "interface GigabitEthernet0/0",
+            "ip nat inside",
+            "interface GigabitEthernet0/1",
+            "ip nat outside"
+          ],
+          "lab": "内网三台终端经 PAT 访问外网服务器，再用静态 NAT 发布内部 Web。"
+        },
+        {
+          "title": "4.3 DHCP 服务与中继",
+          "objective": "能在路由器上配置 DHCP 地址池与 ip helper-address 中继",
+          "topics": [
+            "地址池与排除地址",
+            "默认网关/DNS 下发",
+            "DHCP 中继",
+            "租期与绑定查看",
+            "DHCP 故障排查",
+            "show ip dhcp binding"
+          ],
+          "commands": [
+            "ip dhcp excluded-address 192.168.10.1 192.168.10.9",
+            "ip dhcp pool LAN10",
+            "network 192.168.10.0 255.255.255.0",
+            "default-router 192.168.10.1",
+            "dns-server 192.168.10.53",
+            "interface GigabitEthernet0/0.10",
+            "ip helper-address 192.168.10.5",
+            "show ip dhcp binding"
+          ],
+          "lab": "R1 做 DHCP 服务器，跨网段用 helper-address 给 PC 分配地址。"
+        }
+      ]
+    },
+    {
+      "code": "M3-5",
+      "title": "第5章 高可靠性",
+      "units": [
+        {
+          "title": "5.1 HSRP 网关冗余",
+          "objective": "能配置 HSRP 主备网关、优先级与上行链路跟踪",
+          "topics": [
+            "虚拟 IP 与虚拟 MAC",
+            "优先级与抢占",
+            "track 联动",
+            "组与版本",
+            "show standby 解读",
+            "切换验证"
+          ],
+          "commands": [
+            "interface Vlan10",
+            "standby 10 ip 192.168.10.1",
+            "standby 10 priority 120",
+            "standby 10 preempt",
+            "track 1 interface GigabitEthernet0/1 line-protocol",
+            "standby 10 track 1 decrement 30",
+            "show standby",
+            "show standby brief"
+          ],
+          "lab": "两台三层交换机做 HSRP，断开主设备上行后验证网关自动切换。"
+        },
+        {
+          "title": "5.2 VRRP 与网关冗余排错",
+          "objective": "能配置 VRRP 并与 HSRP 对比，定位双主/不切换问题",
+          "topics": [
+            "VRRP 与 HSRP 差异",
+            "vrrp 组与优先级",
+            "抢占与延迟",
+            "track 对象",
+            "show vrrp",
+            "常见故障（认证/组号/接口状态）"
+          ],
+          "commands": [
+            "interface Vlan20",
+            "vrrp 20 ip 192.168.20.1",
+            "vrrp 20 priority 120",
+            "vrrp 20 preempt",
+            "vrrp 20 track 1 decrement 20",
+            "show vrrp",
+            "show vrrp brief",
+            "show track"
+          ],
+          "lab": "把 HSRP 方案改造成 VRRP，比对 show 输出并做切换演练。"
+        },
+        {
+          "title": "5.3 堆叠与冗余链路设计",
+          "objective": "能配置交换机堆叠优先级与冗余链路，理解环路与收敛",
+          "topics": [
+            "堆叠成员与优先级",
+            "堆叠带宽与主备",
+            "双上行与 STP 配合",
+            "EtherChannel 跨设备聚合",
+            "show switch",
+            "show switch stack-ports"
+          ],
+          "commands": [
+            "switch 1 priority 15",
+            "switch 2 priority 1",
+            "show switch",
+            "show switch stack-ports",
+            "show switch stack-member-number",
+            "show redundancy",
+            "show etherchannel summary",
+            "show spanning-tree summary"
+          ],
+          "lab": "两台交换机堆叠成一台逻辑设备，做双上行并验证单点故障不影响业务。"
+        }
+      ]
+    },
+    {
+      "code": "M3-6",
+      "title": "第6章 网络安全",
+      "units": [
+        {
+          "title": "6.1 端口安全与 DHCP Snooping",
+          "objective": "能限制接入端口 MAC 数量、绑定 sticky MAC 并防止私接 DHCP",
+          "topics": [
+            "port-security 三种违规动作",
+            "sticky MAC",
+            "MAC 数量限制",
+            "DHCP Snooping 信任端口",
+            "DAI 简介",
+            "show port-security"
+          ],
+          "commands": [
+            "interface GigabitEthernet0/10",
+            "switchport port-security",
+            "switchport port-security maximum 2",
+            "switchport port-security mac-address sticky",
+            "switchport port-security violation restrict",
+            "ip dhcp snooping",
+            "ip dhcp snooping vlan 10",
+            "show port-security interface GigabitEthernet0/10"
+          ],
+          "lab": "接入端口限制 1 台终端，换机后触发违规并观察日志。"
+        },
+        {
+          "title": "6.2 ACL：标准、扩展与部署位置",
+          "objective": "能编写标准/扩展 ACL 并部署在正确的接口方向",
+          "topics": [
+            "通配符掩码",
+            "标准 ACL 与就近原则",
+            "扩展 ACL 五元组",
+            "命名 ACL",
+            "隐式 deny any",
+            "show access-lists 验证"
+          ],
+          "commands": [
+            "access-list 10 permit 192.168.10.0 0.0.0.255",
+            "access-list 100 permit tcp 192.168.10.0 0.0.0.255 any eq 80",
+            "ip access-list extended WEB-FILTER",
+            "deny tcp any host 192.168.20.10 eq 80",
+            "permit ip any any",
+            "interface GigabitEthernet0/0.10",
+            "ip access-group 100 in",
+            "show access-lists"
+          ],
+          "lab": "只允许销售 VLAN 访问服务器 80 端口，其余拒绝，并验证规则命中计数。"
+        },
+        {
+          "title": "6.3 SSH 远程管理与 AAA 认证",
+          "objective": "能关闭 Telnet、启用 SSHv2 并接入 RADIUS 做 AAA 认证",
+          "topics": [
+            "RSA 密钥生成",
+            "本地用户与 privilege",
+            "line vty transport input ssh",
+            "aaa new-model",
+            "RADIUS 服务器组",
+            "show ip ssh"
+          ],
+          "commands": [
+            "username admin privilege 15 secret Gs2026@Lab",
+            "ip domain-name gs2026.local",
+            "crypto key generate rsa modulus 2048",
+            "ip ssh version 2",
+            "line vty 0 4",
+            "transport input ssh",
+            "login local",
+            "show ip ssh"
+          ],
+          "lab": "在 R1 上启用 SSH，用本地用户登录；再把认证切到 RADIUS 并验证回退。"
+        }
+      ]
+    },
+    {
+      "code": "M3-7",
+      "title": "第7章 网络排错",
+      "units": [
+        {
+          "title": "7.1 show/traceroute/debug 排错方法",
+          "objective": "能按分层思路用 show、ping、traceroute、debug 定位故障",
+          "topics": [
+            "自下而上排错法",
+            "接口/路由/邻居/ACL 检查顺序",
+            "traceroute 逐跳定位",
+            "debug 使用与关闭",
+            "logging 与 terminal monitor",
+            "show processes cpu"
+          ],
+          "commands": [
+            "show ip interface brief",
+            "show interfaces status",
+            "show ip route",
+            "show ip ospf neighbor",
+            "ping 192.168.20.10 repeat 5",
+            "traceroute 203.0.113.10",
+            "debug ip icmp",
+            "undebug all"
+          ],
+          "lab": "给出一张故障拓扑（接口 down + 静态路由写错），限时定位并恢复。"
+        },
+        {
+          "title": "7.2 综合故障定位：VLAN、STP、OSPF 与 NAT 联合排查",
+          "objective": "能处理跨层综合故障（VLAN 未放行、STP 阻塞、OSPF 邻居不通、NAT 未命中）",
+          "topics": [
+            "Trunk 允许列表核对",
+            "STP 不一致端口",
+            "OSPF 邻居卡在 INIT/EXSTART",
+            "NAT 转换表为空的原因",
+            "ACL 拦截判断",
+            "show tech-support 收集"
+          ],
+          "commands": [
+            "show spanning-tree inconsistentports",
+            "show spanning-tree blockedports",
+            "show etherchannel summary",
+            "show ip ospf neighbor detail",
+            "show ip nat translations",
+            "show access-lists",
+            "show logging",
+            "show tech-support"
+          ],
+          "lab": "在 5 台设备的综合拓扑里定位 4 处人为故障，逐条给出证据与修复命令。"
+        }
+      ]
+    }
+  ],
+  "explain_selection": [
+    "1.1",
+    "1.3",
+    "2.1",
+    "2.2",
+    "2.3",
+    "3.1",
+    "3.2",
+    "4.2",
+    "5.1",
+    "6.2",
+    "6.3",
+    "7.1"
+  ]
+}

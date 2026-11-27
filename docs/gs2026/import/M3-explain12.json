@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "module": "M3",
+  "name": "网络构建（Cisco）",
+  "items": [
+    {
+      "title": "1.1 Cisco IOS 命令行基础与设备管理",
+      "kind": "explain",
+      "groupLabel": "第1章 网络基础与仿真环境",
+      "brief": "第1章 网络基础与仿真环境·1.1 Cisco IOS 命令行基础与设备管理。目标：能在交换机/路由器上完成模式切换、主机名与口令配置、配置保存与恢复。覆盖：用户模式/特权模式/全局配置模式、hostname 与 enable secret、service password-encryption、配置保存与备份、show version 读硬件信息、恢复出厂配置。关键命令：enable；configure terminal；hostname SW1；enable secret Gs2026@Lab；service password-encryption；end；copy running-config startup-config；show version。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "1.3 VLAN 划分与 Trunk 配置",
+      "kind": "explain",
+      "groupLabel": "第1章 网络基础与仿真环境",
+      "brief": "第1章 网络基础与仿真环境·1.3 VLAN 划分与 Trunk 配置。目标：能创建 VLAN、把接入口划入 VLAN，并用 802.1Q Trunk 跨交换机打通。覆盖：VLAN 创建与命名、access 口划分、trunk 封装与允许列表、native VLAN、show vlan brief、show interfaces trunk。关键命令：vlan 10；name Sales；interface GigabitEthernet0/10；switchport mode access；switchport access vlan 10；interface GigabitEthernet0/24；switchport trunk encapsulation dot1q；switchport mode trunk。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "2.1 STP 原理与根桥调整",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.1 STP 原理与根桥调整。目标：能解释 STP 选举过程并调整根桥与端口角色，消除二层环路。覆盖：STP 选举（根桥/根端口/指定端口）、端口状态与收敛、Rapid PVST+、根桥主备设置、PortFast 与 BPDU Guard、show spanning-tree 解读。关键命令：spanning-tree mode rapid-pvst；spanning-tree vlan 10,20 root primary；spanning-tree vlan 30 root secondary；interface range GigabitEthernet0/1-2；spanning-tree portfast；spanning-tree bpduguard enable；show spanning-tree；show spanning-tree root。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "2.2 链路聚合 EtherChannel",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.2 链路聚合 EtherChannel。目标：能把多条物理链路聚合成一条逻辑链路并验证负载分担。覆盖：LACP 与 PAgP 模式、channel-group 绑定、Port-channel 接口配置、成员口一致性要求、show etherchannel summary、聚合链路排错。关键命令：interface range GigabitEthernet0/1-2；channel-group 1 mode active；interface Port-channel1；switchport mode trunk；switchport trunk allowed vlan 10,20,30；show etherchannel summary；show lacp neighbor；show interfaces Port-channel1。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "2.3 VLAN 间路由（单臂路由与 SVI）",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.3 VLAN 间路由（单臂路由与 SVI）。目标：能用路由器子接口和三层交换机 SVI 两种方式实现 VLAN 间互通。覆盖：单臂路由子接口、encapsulation dot1Q、三层交换机 ip routing、SVI 配置、默认网关规划、show ip route 验证。关键命令：interface GigabitEthernet0/0.10；encapsulation dot1Q 10；ip address 192.168.10.1 255.255.255.0；ip routing；interface Vlan10；ip address 192.168.10.1 255.255.255.0；no shutdown；show ip route。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "3.1 静态路由与浮动静态路由",
+      "kind": "explain",
+      "groupLabel": "第3章 路由基础与动态路由",
+      "brief": "第3章 路由基础与动态路由·3.1 静态路由与浮动静态路由。目标：能配置直连/默认/浮动静态路由并验证选路。覆盖：路由表结构与最长匹配、默认路由、管理距离与浮动静态、下一跳与出接口写法、show ip route 解读、递归查找问题。关键命令：ip route 0.0.0.0 0.0.0.0 203.0.113.1；ip route 192.168.30.0 255.255.255.0 10.0.0.2；ip route 192.168.30.0 255.255.255.0 10.0.0.6 10；show ip route；show ip route static；show ip route 192.168.30.0；ping 192.168.30.10；traceroute 192.168.30.10。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "3.2 OSPF 单区域配置与邻居建立",
+      "kind": "explain",
+      "groupLabel": "第3章 路由基础与动态路由",
+      "brief": "第3章 路由基础与动态路由·3.2 OSPF 单区域配置与邻居建立。目标：能配置单区域 OSPF、建立邻居并读懂邻居状态与路由。覆盖：router ospf 与 network 宣告、router-id、Hello/Dead 计时器、邻居状态机、passive-interface、show ip ospf neighbor。关键命令：router ospf 1；router-id 1.1.1.1；network 192.168.10.0 0.0.0.255 area 0；network 10.0.0.0 0.0.0.3 area 0；passive-interface GigabitEthernet0/1；show ip ospf neighbor；show ip ospf interface brief；show ip route ospf。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "4.2 NAT：静态 NAT、动态 NAT 与 PAT",
+      "kind": "explain",
+      "groupLabel": "第4章 广域网",
+      "brief": "第4章 广域网·4.2 NAT：静态 NAT、动态 NAT 与 PAT。目标：能配置三种 NAT 并验证地址转换与端口复用。覆盖：inside/outside 接口标记、静态一对一 NAT、地址池动态 NAT、PAT（overload）、ACL 匹配内网流量、show ip nat translations。关键命令：ip nat inside source static 192.168.10.10 203.0.113.10；ip nat pool PUB 203.0.113.20 203.0.113.30 netmask 255.255.255.0；ip nat inside source list 1 pool PUB overload；access-list 1 permit 192.168.10.0 0.0.0.255；interface GigabitEthernet0/0；ip nat inside；interface GigabitEthernet0/1；ip nat outside。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "5.1 HSRP 网关冗余",
+      "kind": "explain",
+      "groupLabel": "第5章 高可靠性",
+      "brief": "第5章 高可靠性·5.1 HSRP 网关冗余。目标：能配置 HSRP 主备网关、优先级与上行链路跟踪。覆盖：虚拟 IP 与虚拟 MAC、优先级与抢占、track 联动、组与版本、show standby 解读、切换验证。关键命令：interface Vlan10；standby 10 ip 192.168.10.1；standby 10 priority 120；standby 10 preempt；track 1 interface GigabitEthernet0/1 line-protocol；standby 10 track 1 decrement 30；show standby；show standby brief。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "6.2 ACL：标准、扩展与部署位置",
+      "kind": "explain",
+      "groupLabel": "第6章 网络安全",
+      "brief": "第6章 网络安全·6.2 ACL：标准、扩展与部署位置。目标：能编写标准/扩展 ACL 并部署在正确的接口方向。覆盖：通配符掩码、标准 ACL 与就近原则、扩展 ACL 五元组、命名 ACL、隐式 deny any、show access-lists 验证。关键命令：access-list 10 permit 192.168.10.0 0.0.0.255；access-list 100 permit tcp 192.168.10.0 0.0.0.255 any eq 80；ip access-list extended WEB-FILTER；deny tcp any host 192.168.20.10 eq 80；permit ip any any；interface GigabitEthernet0/0.10；ip access-group 100 in；show access-lists。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "6.3 SSH 远程管理与 AAA 认证",
+      "kind": "explain",
+      "groupLabel": "第6章 网络安全",
+      "brief": "第6章 网络安全·6.3 SSH 远程管理与 AAA 认证。目标：能关闭 Telnet、启用 SSHv2 并接入 RADIUS 做 AAA 认证。覆盖：RSA 密钥生成、本地用户与 privilege、line vty transport input ssh、aaa new-model、RADIUS 服务器组、show ip ssh。关键命令：username admin privilege 15 secret Gs2026@Lab；ip domain-name gs2026.local；crypto key generate rsa modulus 2048；ip ssh version 2；line vty 0 4；transport input ssh；login local；show ip ssh。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    },
+    {
+      "title": "7.1 show/traceroute/debug 排错方法",
+      "kind": "explain",
+      "groupLabel": "第7章 网络排错",
+      "brief": "第7章 网络排错·7.1 show/traceroute/debug 排错方法。目标：能按分层思路用 show、ping、traceroute、debug 定位故障。覆盖：自下而上排错法、接口/路由/邻居/ACL 检查顺序、traceroute 逐跳定位、debug 使用与关闭、logging 与 terminal monitor、show processes cpu。关键命令：show ip interface brief；show interfaces status；show ip route；show ip ospf neighbor；ping 192.168.20.10 repeat 5；traceroute 203.0.113.10；debug ip icmp；undebug all。要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。"
+    }
+  ]
+}
