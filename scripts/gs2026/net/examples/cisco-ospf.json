@@ -1,0 +1,125 @@
+{
+  "lab": "gs2026-cisco",
+  "tenant": 0,
+  "title": "Cisco M3：2×c3725 路由 + c3725(NM-16ESW) 交换（VLAN10/20 + trunk + OSPF 单区域）",
+  "nodes": [
+    {
+      "name": "R1",
+      "kind": "cisco",
+      "model": "Cisco 3725 dynamips / IOS 12.4(15)T14"
+    },
+    {
+      "name": "R2",
+      "kind": "cisco",
+      "model": "Cisco 3725 dynamips / IOS 12.4(15)T14"
+    },
+    {
+      "name": "SW1",
+      "kind": "cisco",
+      "model": "Cisco 3725 dynamips + NM-16ESW（16 口交换模块）"
+    }
+  ],
+  "steps": [
+    {
+      "node": "SW1",
+      "caption": "SW1 建 VLAN 与 trunk",
+      "settleMs": 700,
+      "commands": [
+        "enable",
+        "configure terminal",
+        "vlan 10",
+        "name VLAN10",
+        "vlan 20",
+        "name VLAN20",
+        "interface FastEthernet1/0",
+        "switchport trunk encapsulation dot1q",
+        "switchport mode trunk",
+        "no shutdown",
+        "interface FastEthernet1/1",
+        "switchport mode access",
+        "switchport access vlan 20",
+        "no shutdown",
+        "interface FastEthernet1/2",
+        "switchport mode access",
+        "switchport access vlan 10",
+        "no shutdown",
+        "end",
+        "show vlan brief",
+        "write memory"
+      ]
+    },
+    {
+      "node": "R1",
+      "caption": "R1 单臂路由（f0/0.10 / f0/0.20）",
+      "settleMs": 700,
+      "commands": [
+        "enable",
+        "configure terminal",
+        "interface FastEthernet0/0",
+        "no shutdown",
+        "interface FastEthernet0/0.10",
+        "encapsulation dot1Q 10",
+        "ip address 10.10.10.1 255.255.255.0",
+        "interface FastEthernet0/0.20",
+        "encapsulation dot1Q 20",
+        "ip address 10.20.20.1 255.255.255.0",
+        "end",
+        "show ip interface brief"
+      ]
+    },
+    {
+      "node": "R2",
+      "caption": "R2 接入 VLAN20",
+      "settleMs": 700,
+      "commands": [
+        "enable",
+        "configure terminal",
+        "interface FastEthernet0/0",
+        "ip address 10.20.20.2 255.255.255.0",
+        "no shutdown",
+        "end"
+      ]
+    },
+    {
+      "node": "R1",
+      "caption": "R1 启动 OSPF",
+      "settleMs": 700,
+      "commands": [
+        "configure terminal",
+        "router ospf 1",
+        "network 10.20.20.0 0.0.0.255 area 0",
+        "end"
+      ]
+    },
+    {
+      "node": "R2",
+      "caption": "R2 启动 OSPF",
+      "settleMs": 700,
+      "commands": [
+        "configure terminal",
+        "router ospf 1",
+        "network 10.20.20.0 0.0.0.255 area 0",
+        "end"
+      ]
+    },
+    {
+      "node": "R1",
+      "caption": "OSPF 邻居与连通性验证",
+      "settleMs": 1500,
+      "timeoutMs": 90000,
+      "commands": [
+        "show ip ospf neighbor",
+        "ping 10.20.20.2 repeat 5"
+      ]
+    },
+    {
+      "node": "SW1",
+      "caption": "SW1 校验 VLAN 与 trunk",
+      "settleMs": 700,
+      "commands": [
+        "show vlan brief",
+        "show interfaces trunk"
+      ]
+    }
+  ]
+}

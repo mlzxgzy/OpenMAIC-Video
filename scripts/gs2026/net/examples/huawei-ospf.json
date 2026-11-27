@@ -1,0 +1,23 @@
+{
+  "lab": "gs2026-huawei",
+  "tenant": 0,
+  "title": "Huawei M4：2×AR1220（GE0/0/0 互联 + OSPF 单区域）",
+  "nodes": [
+    { "name": "AR1", "kind": "huawei", "model": "Huawei AR1220 / VRP 5.170 (V300R022C00SPC100)", "login": { "username": "admin", "password": "Huawei@123" }, "readyTimeoutMs": 300000 },
+    { "name": "AR2", "kind": "huawei", "model": "Huawei AR1220 / VRP 5.170 (V300R022C00SPC100)", "login": { "username": "admin", "password": "Huawei@123" }, "readyTimeoutMs": 300000 }
+  ],
+  "steps": [
+    { "node": "AR1", "caption": "AR1 接口地址与 OSPF", "settleMs": 900, "commands": [
+      "system-view", "sysname AR1",
+      "interface GigabitEthernet0/0/0", "ip address 10.0.12.1 24", "quit",
+      "ospf 1", "area 0", "network 10.0.12.0 0.0.0.255", "quit", "quit", "quit",
+      "display ip interface brief" ] },
+    { "node": "AR2", "caption": "AR2 接口地址与 OSPF", "settleMs": 900, "commands": [
+      "system-view", "sysname AR2",
+      "interface GigabitEthernet0/0/0", "ip address 10.0.12.2 24", "quit",
+      "ospf 1", "area 0", "network 10.0.12.0 0.0.0.255", "quit", "quit", "quit",
+      "display ip interface brief" ] },
+    { "node": "AR1", "caption": "OSPF 邻居与连通性", "settleMs": 1500, "timeoutMs": 90000, "commands": [
+      "display ospf peer brief", "ping -c 5 10.0.12.2" ] }
+  ]
+}
