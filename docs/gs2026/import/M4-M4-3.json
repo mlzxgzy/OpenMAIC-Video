@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "module": "M4-3",
+  "chapter": "第3章 路由基础",
+  "items": [
+    {
+      "title": "3.1 IP 编址与直连路由",
+      "kind": "explain",
+      "groupLabel": "第3章 路由基础",
+      "brief": "第3章 路由基础·3.1 IP 编址与直连路由。目标：能规划接口地址并区分二层口与三层口，用 display ip interface brief、display ip routing-table 判断直连路由是否生成。覆盖：接口 IP 编址与掩码、undo portswitch 转三层口、直连路由生成条件（接口 up + 地址）、display ip routing-table 字段含义、ARP 表与 ping 验证、地址配错导致的常见故障。关键命令：interface GigabitEthernet0/0/0；undo portswitch；ip address 192.168.12.1 24；display ip interface brief；display ip routing-table；display arp；ping -c 4 192.168.12.2。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "3.2 静态路由与默认路由",
+      "kind": "explain",
+      "groupLabel": "第3章 路由基础",
+      "brief": "第3章 路由基础·3.2 静态路由与默认路由。目标：能为远端网段与缺省出口配置静态路由，会用 preference 调整优先级，看懂 display ip routing-table 中下一跳与出接口。覆盖：静态路由语法与出接口/下一跳、默认路由 0.0.0.0/0、路由优先级 preference、路由递归与下一跳可达性、tracert 验证转发路径、静态路由常见错误。关键命令：ip route-static 10.1.1.0 255.255.255.0 192.168.12.2；ip route-static 0.0.0.0 0.0.0.0 192.168.12.2；ip route-static 10.1.1.0 255.255.255.0 192.168.12.2 preference 70；display ip routing-table；display ip routing-table protocol static；tracert 10.1.1.1；ping -a 192.168.12.1 10.1.1.1。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "实操：路由基础综合演练",
+      "kind": "lab",
+      "groupLabel": "第3章 路由基础",
+      "brief": "实操：路由基础综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（接口 IP 编址与掩码、undo portswitch 转三层口、直连路由生成条件（接口 up + 地址）、display ip routing-table 字段含义）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    }
+  ]
+}

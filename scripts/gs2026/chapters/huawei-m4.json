@@ -1,0 +1,623 @@
+{
+  "module": "M4",
+  "name": "网络排错（华为 VRP）",
+  "version": "1",
+  "platform": "huawei",
+  "chapters": [
+    {
+      "code": "M4-1",
+      "title": "第1章 VRP 基础与设备管理",
+      "units": [
+        {
+          "title": "1.1 设备登录与 VRP 命令行基础",
+          "objective": "能通过 Console 与 SSH 登录华为设备，准确区分 <AR1> 用户视图与 [AR1] 系统视图，会用 ? 与 Tab 补全、history 与 display 命令完成信息查看与配置保存",
+          "topics": [
+            "Console 与 mini USB 登录方式",
+            "用户视图 <AR1>、系统视图 [AR1] 与子视图切换",
+            "quit、return 与视图层级",
+            "命令补全、? 帮助与 history",
+            "命令级别与用户权限",
+            "display 常用信息查看",
+            "save 保存与重启后配置生效"
+          ],
+          "commands": [
+            "display version",
+            "system-view",
+            "sysname AR1",
+            "display current-configuration",
+            "display saved-configuration",
+            "save",
+            "quit",
+            "return",
+            "display clock"
+          ],
+          "lab": "登录 AR1，把设备名改为 AR1、配置 LoopBack0 192.168.10.1/24，save 后重启，验证 display current-configuration 中配置仍在。",
+          "explain": true
+        },
+        {
+          "title": "1.2 配置文件管理与 FTP/TFTP 备份恢复",
+          "objective": "能备份、恢复和回滚设备配置：会用 TFTP/FTP 把 vrpcfg.zip 传到 PC，会清空配置后重新导入，并说清保存与未保存配置的差别",
+          "topics": [
+            "vrpcfg.zip 与配置文件存储位置",
+            "TFTP 客户端上传下载",
+            "设备作 FTP 服务器的用户与目录",
+            "配置文件备份与恢复流程",
+            "reset saved-configuration 的风险",
+            "版本文件与补丁文件管理"
+          ],
+          "commands": [
+            "save",
+            "display saved-configuration",
+            "tftp 192.168.10.100 get vrpcfg.zip",
+            "tftp 192.168.10.100 put vrpcfg.zip",
+            "ftp 192.168.10.100",
+            "ftp server enable",
+            "local-user ftpuser password irreversible-cipher Huawei@123",
+            "local-user ftpuser ftp-directory flash:",
+            "reset saved-configuration"
+          ],
+          "lab": "在 PC 上启动 TFTP 服务，把 AR1 的 vrpcfg.zip 下载备份，改错配置后用备份文件恢复，验证恢复后 display current-configuration 与备份一致。",
+          "explain": true
+        },
+        {
+          "title": "1.3 用户、VTY 与 SSH 远程管理",
+          "objective": "能配置本地用户、VTY 线路与 SSH，实现安全远程登录，并用 ACL 限制登录源",
+          "topics": [
+            "AAA 与本地用户配置",
+            "VTY 0 4 与 authentication-mode",
+            "stelnet server enable 与 SSH 用户",
+            "RSA 密钥对生成",
+            "ACL 限制登录源",
+            "display users 与踢出会话"
+          ],
+          "commands": [
+            "aaa",
+            "local-user admin password irreversible-cipher Huawei@123",
+            "local-user admin privilege level 15",
+            "local-user admin service-type ssh",
+            "user-interface vty 0 4",
+            "authentication-mode aaa",
+            "protocol inbound ssh",
+            "stelnet server enable",
+            "rsa local-key-pair create",
+            "ssh user admin authentication-type password",
+            "display users"
+          ],
+          "lab": "为 AR1 配置 admin 本地用户、VTY 仅允许 SSH 登录，用 PC 的 SSH 客户端登录并截图验证，再用 ACL 禁止一个测试地址登录。",
+          "explain": false
+        },
+        {
+          "title": "1.4 设备文件系统与版本升级",
+          "objective": "会在 flash 上查看、删除、上传文件，能完成 VRP 版本与补丁升级并设置下次启动加载的文件",
+          "topics": [
+            "flash 目录结构与 pwd、dir",
+            "文件复制、删除与空间查看",
+            "版本文件上传与 startup system-software",
+            "补丁文件加载",
+            "display startup 与下次启动校验",
+            "升级失败的回退办法"
+          ],
+          "commands": [
+            "dir",
+            "pwd",
+            "cd flash:",
+            "mkdir backup",
+            "copy vrpcfg.zip backup/vrpcfg.zip",
+            "delete /unreserved vrpcfg.zip",
+            "tftp 192.168.10.100 put vrpcc.cc",
+            "startup system-software vrpcc.cc",
+            "display startup",
+            "display patch-information"
+          ],
+          "lab": "把 flash 中的配置文件备份到 backup 目录，上传一个版本文件并设置下次启动加载，用 display startup 验证后恢复原启动文件。",
+          "explain": false
+        }
+      ]
+    },
+    {
+      "code": "M4-2",
+      "title": "第2章 交换技术",
+      "units": [
+        {
+          "title": "2.1 VLAN 划分与 Access 接口配置",
+          "objective": "能按业务规划 VLAN 并批量创建，把接入口配成 Access 划入指定 VLAN，用 display vlan 验证端口归属",
+          "topics": [
+            "VLAN 与广播域",
+            "vlan batch 批量创建",
+            "Access 接口与 port default vlan",
+            "VLAN 描述与端口加入",
+            "display vlan 与 display port vlan 验证",
+            "常见错误：接口未 undo shutdown"
+          ],
+          "commands": [
+            "system-view",
+            "vlan batch 10 20 30",
+            "vlan 10",
+            "description office",
+            "interface GigabitEthernet0/0/1",
+            "port link-type access",
+            "port default vlan 10",
+            "undo shutdown",
+            "display vlan",
+            "display port vlan active"
+          ],
+          "lab": "在 SW1 上创建 VLAN 10/20，把 0/0/1 划入 VLAN 10、0/0/2 划入 VLAN 20，用 display vlan 与 display port vlan active 截图验证。",
+          "explain": true
+        },
+        {
+          "title": "2.2 Trunk 与三层 VLAN 间路由",
+          "objective": "能配置 Trunk 允许指定 VLAN 通过，并在三层交换机上用 Vlanif 接口实现 VLAN 间路由，会用 display interface brief 检查接口状态",
+          "topics": [
+            "Trunk 与 802.1Q 标签",
+            "port trunk allow-pass vlan",
+            "PVID 与 native VLAN",
+            "Vlanif 三层接口与 IP 编址",
+            "VLAN 间路由转发路径",
+            "Trunk 不通的排查顺序"
+          ],
+          "commands": [
+            "interface GigabitEthernet0/0/24",
+            "port link-type trunk",
+            "port trunk allow-pass vlan 10 20",
+            "port trunk pvid vlan 1",
+            "interface Vlanif10",
+            "ip address 192.168.10.1 24",
+            "display interface brief",
+            "display vlan 10",
+            "display ip interface brief"
+          ],
+          "lab": "把 SW1 与 SW2 之间配成 Trunk 允许 VLAN 10/20，在 SW1 上配 Vlanif10/20 作为网关，两台 PC 跨 VLAN ping 通并截图。",
+          "explain": true
+        },
+        {
+          "title": "2.3 STP/RSTP 防环与根桥控制",
+          "objective": "能开启 RSTP、指定根桥与备份根桥，用 display stp 判断端口角色与阻塞状态，定位环路导致的广播风暴",
+          "topics": [
+            "二层环路与广播风暴",
+            "STP/RSTP 端口角色与状态",
+            "stp root primary 与优先级",
+            "边缘端口 stp edged-port",
+            "display stp brief 判读",
+            "环路故障的现场处理"
+          ],
+          "commands": [
+            "stp mode rstp",
+            "stp root primary",
+            "stp root secondary",
+            "stp priority 4096",
+            "interface GigabitEthernet0/0/3",
+            "stp edged-port enable",
+            "display stp",
+            "display stp brief",
+            "display stp root"
+          ],
+          "lab": "在三台交换机组成的环路上开启 RSTP，指定 SW1 为根桥，用 display stp brief 记录各端口角色，拔线观察收敛后端口角色变化。",
+          "explain": false
+        },
+        {
+          "title": "2.4 链路聚合 Eth-Trunk 与 LACP",
+          "objective": "能创建 Eth-Trunk 并把多个物理口加入，配置 LACP 静态模式，验证带宽叠加与单链路故障时的切换",
+          "topics": [
+            "链路聚合的作用与限制",
+            "手工模式与 LACP 静态模式",
+            "trunkport 批量加入与成员口一致性",
+            "display eth-trunk 判读",
+            "成员口 up/down 与负载分担",
+            "跨设备聚合的注意点"
+          ],
+          "commands": [
+            "interface Eth-Trunk 1",
+            "mode lacp-static",
+            "trunkport GigabitEthernet0/0/1",
+            "trunkport GigabitEthernet0/0/2",
+            "display eth-trunk 1",
+            "display interface Eth-Trunk 1",
+            "display lacp peer"
+          ],
+          "lab": "用两个物理口做 LACP 静态聚合，display eth-trunk 1 显示两个成员口 Selected，断开一条后业务不中断。",
+          "explain": false
+        }
+      ]
+    },
+    {
+      "code": "M4-3",
+      "title": "第3章 路由基础",
+      "units": [
+        {
+          "title": "3.1 IP 编址与直连路由",
+          "objective": "能规划接口地址并区分二层口与三层口，用 display ip interface brief、display ip routing-table 判断直连路由是否生成",
+          "topics": [
+            "接口 IP 编址与掩码",
+            "undo portswitch 转三层口",
+            "直连路由生成条件（接口 up + 地址）",
+            "display ip routing-table 字段含义",
+            "ARP 表与 ping 验证",
+            "地址配错导致的常见故障"
+          ],
+          "commands": [
+            "interface GigabitEthernet0/0/0",
+            "undo portswitch",
+            "ip address 192.168.12.1 24",
+            "display ip interface brief",
+            "display ip routing-table",
+            "display arp",
+            "ping -c 4 192.168.12.2"
+          ],
+          "lab": "给 AR1 的 G0/0/0 配 192.168.12.1/24，AR2 配 .2/24，验证 display ip routing-table 出现直连网段、ping 通对端。",
+          "explain": true
+        },
+        {
+          "title": "3.2 静态路由与默认路由",
+          "objective": "能为远端网段与缺省出口配置静态路由，会用 preference 调整优先级，看懂 display ip routing-table 中下一跳与出接口",
+          "topics": [
+            "静态路由语法与出接口/下一跳",
+            "默认路由 0.0.0.0/0",
+            "路由优先级 preference",
+            "路由递归与下一跳可达性",
+            "tracert 验证转发路径",
+            "静态路由常见错误"
+          ],
+          "commands": [
+            "ip route-static 10.1.1.0 255.255.255.0 192.168.12.2",
+            "ip route-static 0.0.0.0 0.0.0.0 192.168.12.2",
+            "ip route-static 10.1.1.0 255.255.255.0 192.168.12.2 preference 70",
+            "display ip routing-table",
+            "display ip routing-table protocol static",
+            "tracert 10.1.1.1",
+            "ping -a 192.168.12.1 10.1.1.1"
+          ],
+          "lab": "在 AR1/AR2 上配置去往 10.1.1.0/24 的静态路由与默认路由，用 tracert 记录三条设备的转发路径，再改 preference 观察选路变化。",
+          "explain": true
+        },
+        {
+          "title": "3.3 OSPF 单区域配置与邻居排错",
+          "objective": "能配置 OSPF 单区域、宣告网段并建立邻居，会用 display ospf peer brief 判断邻居状态与失败原因",
+          "topics": [
+            "OSPF 进程、router-id 与 area 0",
+            "network 宣告与接口使能",
+            "邻居状态机与 Hello 参数",
+            "display ospf peer brief 判读",
+            "display ospf routing 与 lsdb",
+            "silent-interface 与常见邻居不通原因"
+          ],
+          "commands": [
+            "ospf 1 router-id 1.1.1.1",
+            "area 0",
+            "network 192.168.12.0 0.0.0.255",
+            "silent-interface GigabitEthernet0/0/2",
+            "display ospf peer brief",
+            "display ospf routing",
+            "display ospf interface",
+            "display ospf lsdb"
+          ],
+          "lab": "两台 AR 跑 OSPF 单区域，邻居 Full 后用 display ospf routing 看到对方环回口路由，故意改错 area 观察邻居停留在 Down/Init 并定位原因。",
+          "explain": false
+        }
+      ]
+    },
+    {
+      "code": "M4-4",
+      "title": "第4章 高级路由",
+      "units": [
+        {
+          "title": "4.1 BGP 邻居建立与路由宣告",
+          "objective": "能配置 EBGP/IBGP 邻居并宣告网段，用 display bgp peer 与 display bgp routing-table 判断邻居状态与路由是否生效",
+          "topics": [
+            "AS 号与 EBGP/IBGP 区别",
+            "peer as-number 与 router-id",
+            "network 宣告与下一跳可达",
+            "peer next-hop-local",
+            "display bgp peer / routing-table 判读",
+            "BGP 邻居不通的排查点"
+          ],
+          "commands": [
+            "bgp 65001",
+            "router-id 1.1.1.1",
+            "peer 192.168.12.2 as-number 65002",
+            "ipv4-family unicast",
+            "network 192.168.10.0 255.255.255.0",
+            "peer 192.168.12.2 next-hop-local",
+            "display bgp peer",
+            "display bgp routing-table",
+            "display bgp routing-table peer 192.168.12.2 advertised-routes"
+          ],
+          "lab": "AR1（AS 65001）与 AR2（AS 65002）建 EBGP 邻居，宣告各自环回网段并互相学到，用 display bgp routing-table 截图说明 *> 标记。",
+          "explain": true
+        },
+        {
+          "title": "4.2 路由策略：ACL、ip-prefix 与 route-policy",
+          "objective": "能用 ACL 与 ip-prefix 匹配路由、用 route-policy 做过滤和改属性，并验证策略对 BGP 宣告与接收的实际效果",
+          "topics": [
+            "ACL 匹配路由前缀的局限",
+            "ip ip-prefix 与 greater-equal/less-equal",
+            "route-policy 节点与 if-match/apply",
+            "BGP 邻居上应用 export/import 方向",
+            "display route-policy 与 display ip ip-prefix 验证",
+            "策略不生效的排查顺序"
+          ],
+          "commands": [
+            "acl number 2000",
+            "rule 5 permit source 192.168.10.0 0.0.0.255",
+            "ip ip-prefix p1 permit 192.168.10.0 24",
+            "ip ip-prefix p2 permit 192.168.0.0 16 greater-equal 24 less-equal 24",
+            "route-policy rp1 permit node 10",
+            "if-match ip-prefix p1",
+            "apply cost 200",
+            "bgp 65001",
+            "peer 192.168.12.2 route-policy rp1 export",
+            "display route-policy",
+            "display ip ip-prefix"
+          ],
+          "lab": "只允许 192.168.10.0/24 宣告给邻居、把另一网段 MED 改成 200，用 display bgp routing-table 与邻居 advertised-routes 验证过滤与属性生效。",
+          "explain": true
+        },
+        {
+          "title": "4.3 OSPF 多区域与路由引入",
+          "objective": "能划分 OSPF 多区域，在 ABR 上做区域间汇总，在 ASBR 上把静态/直连路由引入 OSPF 并控制开销",
+          "topics": [
+            "骨干区域与区域间路由",
+            "ABR 与 ASBR 角色",
+            "import-route 引入外部路由",
+            "asbr-summary 与 abr-summary 汇总",
+            "display ospf lsdb 中 LSA 类型",
+            "引入环路的预防"
+          ],
+          "commands": [
+            "ospf 1 router-id 1.1.1.1",
+            "area 1",
+            "network 192.168.1.0 0.0.0.255",
+            "import-route static cost 50",
+            "asbr-summary 10.1.0.0 255.255.0.0",
+            "display ospf lsdb",
+            "display ospf abr-asbr",
+            "display ospf routing"
+          ],
+          "lab": "把三台设备划成 area 0 与 area 1，在 ABR 上汇总 area 1 网段，在 ASBR 上引入静态路由，用 display ospf lsdb 对比汇总前后 LSA 数量。",
+          "explain": false
+        }
+      ]
+    },
+    {
+      "code": "M4-5",
+      "title": "第5章 MPLS VPN（L3VPN 基础）",
+      "units": [
+        {
+          "title": "5.1 MPLS 与 LDP 基础配置",
+          "objective": "能开启 MPLS 与 LDP，建立 LSP 并看懂 display mpls lsp、display mpls ldp peer 中的标签与下一跳",
+          "topics": [
+            "MPLS 标签与 LSP",
+            "mpls lsr-id 与 mpls 使能",
+            "接口 mpls ldp enable",
+            "LDP 会话建立条件",
+            "display mpls lsp / ldp peer 判读",
+            "标签转发与 IP 转发的差别"
+          ],
+          "commands": [
+            "mpls lsr-id 1.1.1.1",
+            "mpls",
+            "interface GigabitEthernet0/0/0",
+            "mpls",
+            "mpls ldp enable",
+            "display mpls ldp peer",
+            "display mpls lsp",
+            "display mpls interface",
+            "display mpls ldp session"
+          ],
+          "lab": "两台 PE 之间开启 MPLS 与 LDP，display mpls ldp peer 显示 Operational，display mpls lsp 能看到去往对端环回口的 LSP 与出标签。",
+          "explain": true
+        },
+        {
+          "title": "5.2 VPN 实例与 VRF 绑定",
+          "objective": "能创建 VPN 实例、配置 RD/RT 并把接口绑定到 VRF，理解 RD 区分路由、RT 控制引入导出",
+          "topics": [
+            "VRF 与路由隔离",
+            "route-distinguisher（RD）作用",
+            "vpn-target（RT）import/export",
+            "ip binding vpn-instance 绑定接口",
+            "display ip vpn-instance 与 VRF 路由表",
+            "RD/RT 配错导致不通"
+          ],
+          "commands": [
+            "ip vpn-instance vpn1",
+            "route-distinguisher 1:1",
+            "vpn-target 1:1 both",
+            "interface GigabitEthernet0/0/1",
+            "ip binding vpn-instance vpn1",
+            "ip address 10.1.1.1 24",
+            "display ip vpn-instance",
+            "display ip vpn-instance vpn1",
+            "display ip routing-table vpn-instance vpn1"
+          ],
+          "lab": "在 PE 上创建 vpn1 并绑定客户侧接口，display ip routing-table vpn-instance vpn1 看到客户网段，全局路由表里不再出现该网段。",
+          "explain": true
+        },
+        {
+          "title": "5.3 BGP VPNv4 与 PE-CE 路由交换",
+          "objective": "能在 PE 间启用 VPNv4 邻居、在 VRF 地址族里引入 PE-CE 路由，端到端验证两个站点私网互访",
+          "topics": [
+            "MP-BGP 与 VPNv4 地址族",
+            "PE 间 peer enable ipv4-family vpnv4",
+            "VRF 地址族 import-route",
+            "display bgp vpnv4 all routing-table",
+            "PE-CE 静态/OSPF 对接",
+            "私网不通的分层排查"
+          ],
+          "commands": [
+            "bgp 65001",
+            "ipv4-family vpnv4",
+            "peer 2.2.2.2 enable",
+            "ipv4-family vpn-instance vpn1",
+            "import-route direct",
+            "import-route static",
+            "display bgp vpnv4 all peer",
+            "display bgp vpnv4 all routing-table",
+            "display ip routing-table vpn-instance vpn1"
+          ],
+          "lab": "两个 PE 建 VPNv4 邻居，各自把 VRF 内直连网段引入，两个站点 PC 互 ping 通并用 display bgp vpnv4 all routing-table 说明路由来源。",
+          "explain": false
+        }
+      ]
+    },
+    {
+      "code": "M4-6",
+      "title": "第6章 高可靠与安全",
+      "units": [
+        {
+          "title": "6.1 VRRP 与 BFD 联动",
+          "objective": "能配置 VRRP 主备与抢占、用 BFD 快速检测链路故障，验证主备切换时间与业务恢复",
+          "topics": [
+            "VRRP 虚拟 IP 与优先级",
+            "preempt-mode 与抢占延迟",
+            "track 上行接口联动降优先级",
+            "BFD 会话与检测参数",
+            "display vrrp / display bfd session 判读",
+            "主备切换的验证方法"
+          ],
+          "commands": [
+            "interface Vlanif10",
+            "vrrp vrid 1 virtual-ip 192.168.10.254",
+            "vrrp vrid 1 priority 120",
+            "vrrp vrid 1 preempt-mode timer delay 20",
+            "vrrp vrid 1 track interface GigabitEthernet0/0/24 reduced 30",
+            "bfd",
+            "display vrrp",
+            "display vrrp statistics",
+            "display bfd session all"
+          ],
+          "lab": "两台交换机做 VRRP 主备，PC 网关指向虚拟 IP；断开主设备上行口，观察备设备升主、PC 继续 ping 通并记录切换时间。",
+          "explain": true
+        },
+        {
+          "title": "6.2 ACL 与流量过滤",
+          "objective": "能用基本/高级 ACL 限制源地址与端口访问，把 ACL 应用到接口方向并验证放行与拒绝结果",
+          "topics": [
+            "基本 ACL 2000-2999 与高级 ACL 3000-3999",
+            "rule 匹配顺序与步长",
+            "traffic-filter 应用方向",
+            "ACL 与 NAT/策略路由的配合",
+            "display acl 与命中计数",
+            "ACL 不生效的排查"
+          ],
+          "commands": [
+            "acl number 2000",
+            "rule 5 permit source 192.168.10.0 0.0.0.255",
+            "rule 10 deny",
+            "interface GigabitEthernet0/0/1",
+            "traffic-filter inbound acl 2000",
+            "acl number 3000",
+            "rule 5 permit tcp destination-port eq 80",
+            "rule 10 deny ip",
+            "display acl 2000",
+            "display acl all"
+          ],
+          "lab": "用高级 ACL 只允许 192.168.10.0/24 访问服务器的 80 端口、拒绝其余访问，从两台 PC 验证结果并查看 display acl 命中计数。",
+          "explain": true
+        },
+        {
+          "title": "6.3 SSH 加固与设备安全管理",
+          "objective": "能从关闭 Telnet 到只留 SSH 完成设备加固，配置登录源限制、口令策略与日志审计",
+          "topics": [
+            "禁用 Telnet、仅允许 SSH",
+            "SSH 用户与认证方式",
+            "ACL 限制管理网段",
+            "本地口令复杂度与过期",
+            "登录日志与操作审计",
+            "配置备份与变更留痕"
+          ],
+          "commands": [
+            "stelnet server enable",
+            "ssh user admin authentication-type password",
+            "ssh user admin service-type stelnet",
+            "user-interface vty 0 4",
+            "protocol inbound ssh",
+            "acl number 2001",
+            "rule 5 permit source 192.168.10.100 0",
+            "user-interface vty 0 4",
+            "acl 2001 inbound",
+            "display ssh server status",
+            "display local-user"
+          ],
+          "lab": "把设备改成只允许管理网段 SSH 登录，关闭 Telnet，用非管理网段 PC 验证被拒绝、管理网段可登录并截图。",
+          "explain": false
+        }
+      ]
+    },
+    {
+      "code": "M4-7",
+      "title": "第7章 网络排错",
+      "units": [
+        {
+          "title": "7.1 display 系列排错命令",
+          "objective": "能按「物理层→数据链路→路由→应用」顺序选择合适的 display 命令定位故障，并读懂接口计数器的异常增长",
+          "topics": [
+            "display interface 与错误计数",
+            "display ip interface brief 快速巡检",
+            "display arp / mac-address 定位终端",
+            "display ip routing-table 查路由缺失",
+            "display logbuffer / trapbuffer 看告警",
+            "display cpu-usage / memory-usage / alarm"
+          ],
+          "commands": [
+            "display interface GigabitEthernet0/0/1",
+            "display ip interface brief",
+            "display arp",
+            "display mac-address",
+            "display ip routing-table",
+            "display logbuffer",
+            "display cpu-usage",
+            "display memory-usage",
+            "display alarm active"
+          ],
+          "lab": "人为制造接口 down、地址冲突与路由缺失三种故障，只用 display 命令逐一定位，并写出每条命令的判断依据。",
+          "explain": true
+        },
+        {
+          "title": "7.2 debugging 与日志分析",
+          "objective": "能按需开启 debugging 并用 terminal monitor 观察报文，事后及时 undo，避免 CPU 被调试占满",
+          "topics": [
+            "debugging 的适用范围与风险",
+            "terminal monitor / debugging",
+            "display debugging 查看已开启项",
+            "ping 不通时看 ICMP 调试",
+            "日志级别与 info-center",
+            "undo debugging all 收尾"
+          ],
+          "commands": [
+            "terminal monitor",
+            "terminal debugging",
+            "debugging ip icmp",
+            "display debugging",
+            "ping -c 2 192.168.12.2",
+            "display logbuffer reverse",
+            "undo debugging all"
+          ],
+          "lab": "在一台设备上开 ICMP 调试，另一台 ping 它，观察调试输出定位丢包方向，结束后关闭全部调试并截图 display debugging。",
+          "explain": false
+        },
+        {
+          "title": "7.3 抓包与端到端故障定位",
+          "objective": "能用设备侧抓包与 ping/tracert 组合完成端到端定位，写出含现象、证据、根因、处置的排错记录",
+          "topics": [
+            "capture-packet 抓包与文件取回",
+            "ping/tracert 分段定位",
+            "VRF 与策略路由下的路径确认",
+            "MTU 与分片问题识别",
+            "排错记录的结构化写法",
+            "故障复盘与预防措施"
+          ],
+          "commands": [
+            "capture-packet interface GigabitEthernet0/0/1 destination file flash:cap.pcap",
+            "display capture-packet",
+            "ping -c 4 -a 192.168.12.1 10.1.1.1",
+            "tracert -a 192.168.12.1 10.1.1.1",
+            "display ip routing-table verbose",
+            "tftp 192.168.10.100 put cap.pcap",
+            "display current-configuration | include acl"
+          ],
+          "lab": "对一条跨三跳的业务流做端到端排错：先 ping/tracert 收敛范围，再在可疑设备抓包取回 PC 分析，最后按「现象-证据-根因-处置」写成排错单。",
+          "explain": false
+        }
+      ]
+    }
+  ]
+}

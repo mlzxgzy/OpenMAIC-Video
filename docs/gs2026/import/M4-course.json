@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "module": "M4",
+  "name": "网络排错（华为 VRP）",
+  "items": [
+    {
+      "title": "1.1 设备登录与 VRP 命令行基础",
+      "kind": "explain",
+      "groupLabel": "第1章 VRP 基础与设备管理",
+      "brief": "第1章 VRP 基础与设备管理·1.1 设备登录与 VRP 命令行基础。目标：能通过 Console 与 SSH 登录华为设备，准确区分 <AR1> 用户视图与 [AR1] 系统视图，会用 ? 与 Tab 补全、history 与 display 命令完成信息查看与配置保存。覆盖：Console 与 mini USB 登录方式、用户视图 <AR1>、系统视图 [AR1] 与子视图切换、quit、return 与视图层级、命令补全、? 帮助与 history、命令级别与用户权限、display 常用信息查看、save 保存与重启后配置生效。关键命令：display version；system-view；sysname AR1；display current-configuration；display saved-configuration；save；quit；return。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "1.2 配置文件管理与 FTP/TFTP 备份恢复",
+      "kind": "explain",
+      "groupLabel": "第1章 VRP 基础与设备管理",
+      "brief": "第1章 VRP 基础与设备管理·1.2 配置文件管理与 FTP/TFTP 备份恢复。目标：能备份、恢复和回滚设备配置：会用 TFTP/FTP 把 vrpcfg.zip 传到 PC，会清空配置后重新导入，并说清保存与未保存配置的差别。覆盖：vrpcfg.zip 与配置文件存储位置、TFTP 客户端上传下载、设备作 FTP 服务器的用户与目录、配置文件备份与恢复流程、reset saved-configuration 的风险、版本文件与补丁文件管理。关键命令：save；display saved-configuration；tftp 192.168.10.100 get vrpcfg.zip；tftp 192.168.10.100 put vrpcfg.zip；ftp 192.168.10.100；ftp server enable；local-user ftpuser password irreversible-cipher Huawei@123；local-user ftpuser ftp-directory flash:。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "2.1 VLAN 划分与 Access 接口配置",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.1 VLAN 划分与 Access 接口配置。目标：能按业务规划 VLAN 并批量创建，把接入口配成 Access 划入指定 VLAN，用 display vlan 验证端口归属。覆盖：VLAN 与广播域、vlan batch 批量创建、Access 接口与 port default vlan、VLAN 描述与端口加入、display vlan 与 display port vlan 验证、常见错误：接口未 undo shutdown。关键命令：system-view；vlan batch 10 20 30；vlan 10；description office；interface GigabitEthernet0/0/1；port link-type access；port default vlan 10；undo shutdown。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "2.2 Trunk 与三层 VLAN 间路由",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.2 Trunk 与三层 VLAN 间路由。目标：能配置 Trunk 允许指定 VLAN 通过，并在三层交换机上用 Vlanif 接口实现 VLAN 间路由，会用 display interface brief 检查接口状态。覆盖：Trunk 与 802.1Q 标签、port trunk allow-pass vlan、PVID 与 native VLAN、Vlanif 三层接口与 IP 编址、VLAN 间路由转发路径、Trunk 不通的排查顺序。关键命令：interface GigabitEthernet0/0/24；port link-type trunk；port trunk allow-pass vlan 10 20；port trunk pvid vlan 1；interface Vlanif10；ip address 192.168.10.1 24；display interface brief；display vlan 10。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "3.1 IP 编址与直连路由",
+      "kind": "explain",
+      "groupLabel": "第3章 路由基础",
+      "brief": "第3章 路由基础·3.1 IP 编址与直连路由。目标：能规划接口地址并区分二层口与三层口，用 display ip interface brief、display ip routing-table 判断直连路由是否生成。覆盖：接口 IP 编址与掩码、undo portswitch 转三层口、直连路由生成条件（接口 up + 地址）、display ip routing-table 字段含义、ARP 表与 ping 验证、地址配错导致的常见故障。关键命令：interface GigabitEthernet0/0/0；undo portswitch；ip address 192.168.12.1 24；display ip interface brief；display ip routing-table；display arp；ping -c 4 192.168.12.2。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "3.2 静态路由与默认路由",
+      "kind": "explain",
+      "groupLabel": "第3章 路由基础",
+      "brief": "第3章 路由基础·3.2 静态路由与默认路由。目标：能为远端网段与缺省出口配置静态路由，会用 preference 调整优先级，看懂 display ip routing-table 中下一跳与出接口。覆盖：静态路由语法与出接口/下一跳、默认路由 0.0.0.0/0、路由优先级 preference、路由递归与下一跳可达性、tracert 验证转发路径、静态路由常见错误。关键命令：ip route-static 10.1.1.0 255.255.255.0 192.168.12.2；ip route-static 0.0.0.0 0.0.0.0 192.168.12.2；ip route-static 10.1.1.0 255.255.255.0 192.168.12.2 preference 70；display ip routing-table；display ip routing-table protocol static；tracert 10.1.1.1；ping -a 192.168.12.1 10.1.1.1。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "4.1 BGP 邻居建立与路由宣告",
+      "kind": "explain",
+      "groupLabel": "第4章 高级路由",
+      "brief": "第4章 高级路由·4.1 BGP 邻居建立与路由宣告。目标：能配置 EBGP/IBGP 邻居并宣告网段，用 display bgp peer 与 display bgp routing-table 判断邻居状态与路由是否生效。覆盖：AS 号与 EBGP/IBGP 区别、peer as-number 与 router-id、network 宣告与下一跳可达、peer next-hop-local、display bgp peer / routing-table 判读、BGP 邻居不通的排查点。关键命令：bgp 65001；router-id 1.1.1.1；peer 192.168.12.2 as-number 65002；ipv4-family unicast；network 192.168.10.0 255.255.255.0；peer 192.168.12.2 next-hop-local；display bgp peer；display bgp routing-table。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "4.2 路由策略：ACL、ip-prefix 与 route-policy",
+      "kind": "explain",
+      "groupLabel": "第4章 高级路由",
+      "brief": "第4章 高级路由·4.2 路由策略：ACL、ip-prefix 与 route-policy。目标：能用 ACL 与 ip-prefix 匹配路由、用 route-policy 做过滤和改属性，并验证策略对 BGP 宣告与接收的实际效果。覆盖：ACL 匹配路由前缀的局限、ip ip-prefix 与 greater-equal/less-equal、route-policy 节点与 if-match/apply、BGP 邻居上应用 export/import 方向、display route-policy 与 display ip ip-prefix 验证、策略不生效的排查顺序。关键命令：acl number 2000；rule 5 permit source 192.168.10.0 0.0.0.255；ip ip-prefix p1 permit 192.168.10.0 24；ip ip-prefix p2 permit 192.168.0.0 16 greater-equal 24 less-equal 24；route-policy rp1 permit node 10；if-match ip-prefix p1；apply cost 200；bgp 65001。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "5.1 MPLS 与 LDP 基础配置",
+      "kind": "explain",
+      "groupLabel": "第5章 MPLS VPN（L3VPN 基础）",
+      "brief": "第5章 MPLS VPN（L3VPN 基础）·5.1 MPLS 与 LDP 基础配置。目标：能开启 MPLS 与 LDP，建立 LSP 并看懂 display mpls lsp、display mpls ldp peer 中的标签与下一跳。覆盖：MPLS 标签与 LSP、mpls lsr-id 与 mpls 使能、接口 mpls ldp enable、LDP 会话建立条件、display mpls lsp / ldp peer 判读、标签转发与 IP 转发的差别。关键命令：mpls lsr-id 1.1.1.1；mpls；interface GigabitEthernet0/0/0；mpls；mpls ldp enable；display mpls ldp peer；display mpls lsp；display mpls interface。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "5.2 VPN 实例与 VRF 绑定",
+      "kind": "explain",
+      "groupLabel": "第5章 MPLS VPN（L3VPN 基础）",
+      "brief": "第5章 MPLS VPN（L3VPN 基础）·5.2 VPN 实例与 VRF 绑定。目标：能创建 VPN 实例、配置 RD/RT 并把接口绑定到 VRF，理解 RD 区分路由、RT 控制引入导出。覆盖：VRF 与路由隔离、route-distinguisher（RD）作用、vpn-target（RT）import/export、ip binding vpn-instance 绑定接口、display ip vpn-instance 与 VRF 路由表、RD/RT 配错导致不通。关键命令：ip vpn-instance vpn1；route-distinguisher 1:1；vpn-target 1:1 both；interface GigabitEthernet0/0/1；ip binding vpn-instance vpn1；ip address 10.1.1.1 24；display ip vpn-instance；display ip vpn-instance vpn1。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "6.1 VRRP 与 BFD 联动",
+      "kind": "explain",
+      "groupLabel": "第6章 高可靠与安全",
+      "brief": "第6章 高可靠与安全·6.1 VRRP 与 BFD 联动。目标：能配置 VRRP 主备与抢占、用 BFD 快速检测链路故障，验证主备切换时间与业务恢复。覆盖：VRRP 虚拟 IP 与优先级、preempt-mode 与抢占延迟、track 上行接口联动降优先级、BFD 会话与检测参数、display vrrp / display bfd session 判读、主备切换的验证方法。关键命令：interface Vlanif10；vrrp vrid 1 virtual-ip 192.168.10.254；vrrp vrid 1 priority 120；vrrp vrid 1 preempt-mode timer delay 20；vrrp vrid 1 track interface GigabitEthernet0/0/24 reduced 30；bfd；display vrrp；display vrrp statistics。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "6.2 ACL 与流量过滤",
+      "kind": "explain",
+      "groupLabel": "第6章 高可靠与安全",
+      "brief": "第6章 高可靠与安全·6.2 ACL 与流量过滤。目标：能用基本/高级 ACL 限制源地址与端口访问，把 ACL 应用到接口方向并验证放行与拒绝结果。覆盖：基本 ACL 2000-2999 与高级 ACL 3000-3999、rule 匹配顺序与步长、traffic-filter 应用方向、ACL 与 NAT/策略路由的配合、display acl 与命中计数、ACL 不生效的排查。关键命令：acl number 2000；rule 5 permit source 192.168.10.0 0.0.0.255；rule 10 deny；interface GigabitEthernet0/0/1；traffic-filter inbound acl 2000；acl number 3000；rule 5 permit tcp destination-port eq 80；rule 10 deny ip。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "7.1 display 系列排错命令",
+      "kind": "explain",
+      "groupLabel": "第7章 网络排错",
+      "brief": "第7章 网络排错·7.1 display 系列排错命令。目标：能按「物理层→数据链路→路由→应用」顺序选择合适的 display 命令定位故障，并读懂接口计数器的异常增长。覆盖：display interface 与错误计数、display ip interface brief 快速巡检、display arp / mac-address 定位终端、display ip routing-table 查路由缺失、display logbuffer / trapbuffer 看告警、display cpu-usage / memory-usage / alarm。关键命令：display interface GigabitEthernet0/0/1；display ip interface brief；display arp；display mac-address；display ip routing-table；display logbuffer；display cpu-usage；display memory-usage。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "实操：VRP 基础与设备管理综合演练",
+      "kind": "lab",
+      "groupLabel": "第1章 VRP 基础与设备管理",
+      "brief": "实操：VRP 基础与设备管理综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（Console 与 mini USB 登录方式、用户视图 <AR1>、系统视图 [AR1] 与子视图切换、quit、return 与视图层级、命令补全、? 帮助与 history）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    },
+    {
+      "title": "实操：交换技术综合演练",
+      "kind": "lab",
+      "groupLabel": "第2章 交换技术",
+      "brief": "实操：交换技术综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（VLAN 与广播域、vlan batch 批量创建、Access 接口与 port default vlan、VLAN 描述与端口加入）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    },
+    {
+      "title": "实操：路由基础综合演练",
+      "kind": "lab",
+      "groupLabel": "第3章 路由基础",
+      "brief": "实操：路由基础综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（接口 IP 编址与掩码、undo portswitch 转三层口、直连路由生成条件（接口 up + 地址）、display ip routing-table 字段含义）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    },
+    {
+      "title": "实操：高级路由综合演练",
+      "kind": "lab",
+      "groupLabel": "第4章 高级路由",
+      "brief": "实操：高级路由综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（AS 号与 EBGP/IBGP 区别、peer as-number 与 router-id、network 宣告与下一跳可达、peer next-hop-local）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    },
+    {
+      "title": "实操：MPLS VPN（L3VPN 基础）综合演练",
+      "kind": "lab",
+      "groupLabel": "第5章 MPLS VPN（L3VPN 基础）",
+      "brief": "实操：MPLS VPN（L3VPN 基础）综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（MPLS 标签与 LSP、mpls lsr-id 与 mpls 使能、接口 mpls ldp enable、LDP 会话建立条件）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    },
+    {
+      "title": "实操：高可靠与安全综合演练",
+      "kind": "lab",
+      "groupLabel": "第6章 高可靠与安全",
+      "brief": "实操：高可靠与安全综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（VRRP 虚拟 IP 与优先级、preempt-mode 与抢占延迟、track 上行接口联动降优先级、BFD 会话与检测参数）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    },
+    {
+      "title": "实操：网络排错综合演练",
+      "kind": "lab",
+      "groupLabel": "第7章 网络排错",
+      "brief": "实操：网络排错综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（display interface 与错误计数、display ip interface brief 快速巡检、display arp / mac-address 定位终端、display ip routing-table 查路由缺失）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    }
+  ]
+}

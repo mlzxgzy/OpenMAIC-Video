@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "module": "M4-1",
+  "chapter": "第1章 VRP 基础与设备管理",
+  "items": [
+    {
+      "title": "1.1 设备登录与 VRP 命令行基础",
+      "kind": "explain",
+      "groupLabel": "第1章 VRP 基础与设备管理",
+      "brief": "第1章 VRP 基础与设备管理·1.1 设备登录与 VRP 命令行基础。目标：能通过 Console 与 SSH 登录华为设备，准确区分 <AR1> 用户视图与 [AR1] 系统视图，会用 ? 与 Tab 补全、history 与 display 命令完成信息查看与配置保存。覆盖：Console 与 mini USB 登录方式、用户视图 <AR1>、系统视图 [AR1] 与子视图切换、quit、return 与视图层级、命令补全、? 帮助与 history、命令级别与用户权限、display 常用信息查看、save 保存与重启后配置生效。关键命令：display version；system-view；sysname AR1；display current-configuration；display saved-configuration；save；quit；return。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "1.2 配置文件管理与 FTP/TFTP 备份恢复",
+      "kind": "explain",
+      "groupLabel": "第1章 VRP 基础与设备管理",
+      "brief": "第1章 VRP 基础与设备管理·1.2 配置文件管理与 FTP/TFTP 备份恢复。目标：能备份、恢复和回滚设备配置：会用 TFTP/FTP 把 vrpcfg.zip 传到 PC，会清空配置后重新导入，并说清保存与未保存配置的差别。覆盖：vrpcfg.zip 与配置文件存储位置、TFTP 客户端上传下载、设备作 FTP 服务器的用户与目录、配置文件备份与恢复流程、reset saved-configuration 的风险、版本文件与补丁文件管理。关键命令：save；display saved-configuration；tftp 192.168.10.100 get vrpcfg.zip；tftp 192.168.10.100 put vrpcfg.zip；ftp 192.168.10.100；ftp server enable；local-user ftpuser password irreversible-cipher Huawei@123；local-user ftpuser ftp-directory flash:。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "实操：VRP 基础与设备管理综合演练",
+      "kind": "lab",
+      "groupLabel": "第1章 VRP 基础与设备管理",
+      "brief": "实操：VRP 基础与设备管理综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（Console 与 mini USB 登录方式、用户视图 <AR1>、系统视图 [AR1] 与子视图切换、quit、return 与视图层级、命令补全、? 帮助与 history）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    }
+  ]
+}

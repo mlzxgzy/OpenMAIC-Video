@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "module": "M4-5",
+  "chapter": "第5章 MPLS VPN（L3VPN 基础）",
+  "items": [
+    {
+      "title": "5.1 MPLS 与 LDP 基础配置",
+      "kind": "explain",
+      "groupLabel": "第5章 MPLS VPN（L3VPN 基础）",
+      "brief": "第5章 MPLS VPN（L3VPN 基础）·5.1 MPLS 与 LDP 基础配置。目标：能开启 MPLS 与 LDP，建立 LSP 并看懂 display mpls lsp、display mpls ldp peer 中的标签与下一跳。覆盖：MPLS 标签与 LSP、mpls lsr-id 与 mpls 使能、接口 mpls ldp enable、LDP 会话建立条件、display mpls lsp / ldp peer 判读、标签转发与 IP 转发的差别。关键命令：mpls lsr-id 1.1.1.1；mpls；interface GigabitEthernet0/0/0；mpls；mpls ldp enable；display mpls ldp peer；display mpls lsp；display mpls interface。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "5.2 VPN 实例与 VRF 绑定",
+      "kind": "explain",
+      "groupLabel": "第5章 MPLS VPN（L3VPN 基础）",
+      "brief": "第5章 MPLS VPN（L3VPN 基础）·5.2 VPN 实例与 VRF 绑定。目标：能创建 VPN 实例、配置 RD/RT 并把接口绑定到 VRF，理解 RD 区分路由、RT 控制引入导出。覆盖：VRF 与路由隔离、route-distinguisher（RD）作用、vpn-target（RT）import/export、ip binding vpn-instance 绑定接口、display ip vpn-instance 与 VRF 路由表、RD/RT 配错导致不通。关键命令：ip vpn-instance vpn1；route-distinguisher 1:1；vpn-target 1:1 both；interface GigabitEthernet0/0/1；ip binding vpn-instance vpn1；ip address 10.1.1.1 24；display ip vpn-instance；display ip vpn-instance vpn1。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "实操：MPLS VPN（L3VPN 基础）综合演练",
+      "kind": "lab",
+      "groupLabel": "第5章 MPLS VPN（L3VPN 基础）",
+      "brief": "实操：MPLS VPN（L3VPN 基础）综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（MPLS 标签与 LSP、mpls lsr-id 与 mpls 使能、接口 mpls ldp enable、LDP 会话建立条件）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "module": "M4-2",
+  "chapter": "第2章 交换技术",
+  "items": [
+    {
+      "title": "2.1 VLAN 划分与 Access 接口配置",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.1 VLAN 划分与 Access 接口配置。目标：能按业务规划 VLAN 并批量创建，把接入口配成 Access 划入指定 VLAN，用 display vlan 验证端口归属。覆盖：VLAN 与广播域、vlan batch 批量创建、Access 接口与 port default vlan、VLAN 描述与端口加入、display vlan 与 display port vlan 验证、常见错误：接口未 undo shutdown。关键命令：system-view；vlan batch 10 20 30；vlan 10；description office；interface GigabitEthernet0/0/1；port link-type access；port default vlan 10；undo shutdown。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "2.2 Trunk 与三层 VLAN 间路由",
+      "kind": "explain",
+      "groupLabel": "第2章 交换技术",
+      "brief": "第2章 交换技术·2.2 Trunk 与三层 VLAN 间路由。目标：能配置 Trunk 允许指定 VLAN 通过，并在三层交换机上用 Vlanif 接口实现 VLAN 间路由，会用 display interface brief 检查接口状态。覆盖：Trunk 与 802.1Q 标签、port trunk allow-pass vlan、PVID 与 native VLAN、Vlanif 三层接口与 IP 编址、VLAN 间路由转发路径、Trunk 不通的排查顺序。关键命令：interface GigabitEthernet0/0/24；port link-type trunk；port trunk allow-pass vlan 10 20；port trunk pvid vlan 1；interface Vlanif10；ip address 192.168.10.1 24；display interface brief；display vlan 10。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "实操：交换技术综合演练",
+      "kind": "lab",
+      "groupLabel": "第2章 交换技术",
+      "brief": "实操：交换技术综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（VLAN 与广播域、vlan batch 批量创建、Access 接口与 port default vlan、VLAN 描述与端口加入）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "module": "M4-4",
+  "chapter": "第4章 高级路由",
+  "items": [
+    {
+      "title": "4.1 BGP 邻居建立与路由宣告",
+      "kind": "explain",
+      "groupLabel": "第4章 高级路由",
+      "brief": "第4章 高级路由·4.1 BGP 邻居建立与路由宣告。目标：能配置 EBGP/IBGP 邻居并宣告网段，用 display bgp peer 与 display bgp routing-table 判断邻居状态与路由是否生效。覆盖：AS 号与 EBGP/IBGP 区别、peer as-number 与 router-id、network 宣告与下一跳可达、peer next-hop-local、display bgp peer / routing-table 判读、BGP 邻居不通的排查点。关键命令：bgp 65001；router-id 1.1.1.1；peer 192.168.12.2 as-number 65002；ipv4-family unicast；network 192.168.10.0 255.255.255.0；peer 192.168.12.2 next-hop-local；display bgp peer；display bgp routing-table。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "4.2 路由策略：ACL、ip-prefix 与 route-policy",
+      "kind": "explain",
+      "groupLabel": "第4章 高级路由",
+      "brief": "第4章 高级路由·4.2 路由策略：ACL、ip-prefix 与 route-policy。目标：能用 ACL 与 ip-prefix 匹配路由、用 route-policy 做过滤和改属性，并验证策略对 BGP 宣告与接收的实际效果。覆盖：ACL 匹配路由前缀的局限、ip ip-prefix 与 greater-equal/less-equal、route-policy 节点与 if-match/apply、BGP 邻居上应用 export/import 方向、display route-policy 与 display ip ip-prefix 验证、策略不生效的排查顺序。关键命令：acl number 2000；rule 5 permit source 192.168.10.0 0.0.0.255；ip ip-prefix p1 permit 192.168.10.0 24；ip ip-prefix p2 permit 192.168.0.0 16 greater-equal 24 less-equal 24；route-policy rp1 permit node 10；if-match ip-prefix p1；apply cost 200；bgp 65001。要求：以真实可复现的 VRP 命令为主线，代码块语言标注 vrp，命令与 display 回显分行，带 <AR1> / [AR1] 之类提示符；页数 9-11 页；骨架固定：封面 → 任务描述 → 任务分析 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。"
+    },
+    {
+      "title": "实操：高级路由综合演练",
+      "kind": "lab",
+      "groupLabel": "第4章 高级路由",
+      "brief": "实操：高级路由综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（AS 号与 EBGP/IBGP 区别、peer as-number 与 router-id、network 宣告与下一跳可达、peer next-hop-local）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。"
+    }
+  ]
+}

@@ -7,7 +7,7 @@
  * 用法：
  *   node check-deck.mjs --course course-…                     # 全部讲解条目
  *   node check-deck.mjs --course course-… --chapter 第1章      # 只查某一章
- *   node check-deck.mjs --course course-… --platform windows   # 强制平台口径
+ *   node check-deck.mjs --course course-… --platform windows|linux|huawei|cisco   # 强制平台口径
  *   node check-deck.mjs --course course-… --json /tmp/d.json   # 明细落盘
  *
  * 退出码：0 全过；1 有不合格条目；2 用法错误。
@@ -25,8 +25,15 @@ const GREETING = /大家好|各位同学|同学们好|同学好|欢迎来到|我
 const LINUX_TRACES = /\bDebian\b|\bUbuntu\b|\bCentOS\b|\bRocky\b|\bbookworm\b|root@|\/etc\/|\bapt(-get)?\s+|\bsystemctl\b|\bifconfig\b|\biproute2\b|\bnetstat\b|\bbash\b|\bnano\b/;
 const WINDOWS_TRACES =
   /\bWindows\b|PS C:\\|Get-(WindowsFeature|ADUser|Service|NetIP)|New-ADUser|Install-WindowsFeature|dism\b|\bwmic\b|C:\\Windows|服务器管理器/;
+/** Cisco IOS 与华为 VRP 互斥：一家课里出现另一家的命令/提示符就算污染。 */
+const CISCO_TRACES =
+  /\bCisco\b|\bIOS\b|show running-config|configure terminal|enable secret|no shutdown|write memory|\bswitchport\b|ip route \d|router ospf|ip access-list/;
+const HUAWEI_TRACES =
+  /\bVRP\b|\bHuawei\b|华为|system-view|display current-configuration|\bsysname\b|undo shutdown|\bsave\b.*配置|\[AR\d|\[SW\d|<AR\d|<SW\d|gigabitethernet0\/0\/\d/i;
 
 const WINDOWS_MARKERS = /\bwindows\b|winsrv|powershell|active directory|\bad ds\b|域控|组策略|hyper-?v|bitlocker|\bntfs\b|\biis\b|\bgpo\b/i;
+const HUAWEI_MARKERS = /\bvrp\b|华为|huawei|system-view|\bAR\d{2,4}\b|display current-configuration|\[AR\d|<AR\d|5700|5735|6120/i;
+const CISCO_MARKERS = /\bcisco\b|\bIOS\b|SW1>|R1\(config|show running-config|configure terminal|switchport|packet tracer/i;
 
 /** 命令样文本：Windows 动词-名词、PS 提示符、盘符提示符；以及常见 CMD 命令。 */
 const COMMAND_LINE = new RegExp(
@@ -35,6 +42,8 @@ const COMMAND_LINE = new RegExp(
     '(?:^|\\n)\\s*[A-Z]:\\\\[^\\n>]*>',
     '[A-Z][a-z]+-[A-Z][A-Za-z]+', // Get-NetIPConfiguration 之类
     '\\b(?:netsh|diskpart|dism|bcdedit|wmic|reg|icacls|net user|net localgroup|gpupdate|gpresult|dcdiag|nltest|robocopy|schtasks|wevtutil)\\b',
+    '\\b(?:system-view|sysname|display current-configuration|display version|undo (?:shutdown|vlan)|port link-type|port default vlan|ip route-static|vlan batch|stelnet server enable)\\b',
+    '(?:^|\\n)\\s*(?:<[A-Z]{2,4}\\d|\\[[A-Z]{2,4}\\d)',
   ].join('|'),
 );
 
@@ -98,7 +107,19 @@ function detectPlatform(course, item) {
   const blob = [course?.title, course?.goal, item.title, item.groupLabel, item.brief]
     .filter(Boolean)
     .join('\n');
+  // 顺序与 lib/course-desk/requirement.ts 的 detectRequirementPlatform 保持一致。
+  if (HUAWEI_MARKERS.test(blob)) return 'huawei';
+  if (CISCO_MARKERS.test(blob)) return 'cisco';
   return WINDOWS_MARKERS.test(blob) ? 'windows' : 'linux';
+}
+
+/** 其它平台痕迹的并集：网络设备课里 Linux/Windows/另一家厂商都算污染。 */
+function foreignTraces(platform) {
+  const join = (...patterns) => new RegExp(patterns.map((p) => p.source).join('|'), 'i');
+  if (platform === 'windows') return LINUX_TRACES;
+  if (platform === 'huawei') return join(LINUX_TRACES, WINDOWS_TRACES, CISCO_TRACES);
+  if (platform === 'cisco') return join(LINUX_TRACES, WINDOWS_TRACES, HUAWEI_TRACES);
+  return WINDOWS_TRACES;
 }
 
 function checkItem({ course, item, scenes, platform }) {
@@ -152,6 +173,24 @@ function checkItem({ course, item, scenes, platform }) {
       else notes.push('纯 cmdlet 清单（无提示符），按口径可接受');
     }
   }
+  if (platform === 'huawei' || platform === 'cisco') {
+    const wantLanguage = platform === 'huawei' ? /vrp|text|shell|^sh$/i : /cisco|cli|text/i;
+    const foreignLanguages = codeLanguages.filter((language) => !wantLanguage.test(language));
+    if (foreignLanguages.length > 0) {
+      problems.push(
+        `代码块语言不是 ${platform === 'huawei' ? 'vrp（或 text）' : 'cisco（或 cli）'}：${foreignLanguages.join(',')}`,
+      );
+    }
+    const promptRe =
+      platform === 'huawei'
+        ? /(?:^|\n)\s*(?:<AR\d|\[AR\d|<SW\d|\[SW\d)/
+        : /(?:^|\n)\s*(?:[A-Z]{2,4}\d)(?:\(config[^)]*\))?[>#]/;
+    if (codeElements.length > 0 && !promptRe.test(codeText)) {
+      problems.push(
+        `命令块缺提示符：${platform === 'huawei' ? '<AR1> / [AR1]' : 'SW1# / SW1(config)#'}`,
+      );
+    }
+  }
 
   // 旁白：每页都要有，且不能是问候开场。
   const silentPages = ordered.filter((scene) => !narrationText(scene)).map((scene) => scene.order);
@@ -163,7 +202,7 @@ function checkItem({ course, item, scenes, platform }) {
 
   // 平台污染。
   const all = `${bodyAll}\n${codeText}\n${narration}`;
-  const traces = platform === 'windows' ? LINUX_TRACES : WINDOWS_TRACES;
+  const traces = foreignTraces(platform);
   const hits = [...new Set((all.match(new RegExp(traces.source, 'g')) ?? []).map((hit) => hit.trim()))];
   if (hits.length > 0) problems.push(`平台污染：${hits.slice(0, 6).join('、')}`);
 
