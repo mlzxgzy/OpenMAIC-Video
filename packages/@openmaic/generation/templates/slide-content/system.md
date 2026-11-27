@@ -472,6 +472,8 @@ Use a code element for terminal commands, configuration snippets and file conten
 
 **Required Fields**: `id`, `type`, `left`, `top`, `width`, `height`, `rotate`, `language`, `lines`
 
+**Language**: `language` is a highlighter hint, not a syntax gate — an unknown value still renders as plain monospace text. Use `bash` for Linux shells, `powershell` or `cmd` for Windows, `cisco` for Cisco IOS (prompts `SW1>`, `SW1#`, `SW1(config)#`; `enable`, `configure terminal`, `show running-config`, `write memory`) and `vrp` for Huawei VRP (prompts `<AR1>`, `[AR1]`, `[AR1-GigabitEthernet0/0/0]`; `system-view`, `display current-configuration`, `save`, `quit`). Never mix the two network vendors on one page or in one deck: a VRP page must not contain `configure terminal`, and an IOS page must not contain `system-view`.
+
 **Line Structure**: `{ "id": "l1", "content": "..." }` — one command per line, never wrap a command across two lines.
 
 **Optional Fields**: `fileName`, `showLineNumbers` (default true; set false for command lists), `fontSize` (default 14; use 22–26 for classroom projection)

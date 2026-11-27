@@ -12,7 +12,7 @@ import type { OwnerPrincipal } from '@/lib/server/identity';
 import { generationRunConfig } from '@/lib/server/generation/run/config';
 import { ActiveRunLimitError } from '@/lib/server/generation/run/store';
 import { startGenerationRun } from '@/lib/server/generation/run/start';
-import { buildExplainRequirement } from '@/lib/course-desk/requirement';
+import { buildExplainRequirement, detectRequirementPlatform } from '@/lib/course-desk/requirement';
 import { buildTaskDeckDesign } from '@/lib/course-desk/deck';
 import { hashBrief } from '@/lib/course-desk/status';
 import { COURSE_DESK_ACTIVE_RUN_STATES, type CourseDeskRunState } from '@/lib/course-desk/types';
@@ -65,6 +65,14 @@ function explainRequirement(item: QueuedProductionItem): string {
   });
 }
 
+/** 条目所属平台的判定输入：requirement 与 deckDesign 必须用同一个平台，否则命令与口径会打架。 */
+function platformOf(item: QueuedProductionItem) {
+  return detectRequirementPlatform({
+    course: { title: item.courseTitle, goal: item.courseGoal },
+    item: { title: item.title, brief: item.brief, groupLabel: item.groupLabel, kind: 'explain' },
+  });
+}
+
 /**
  * 派发一条：先建 run，再在事务里认领条目。认领失败说明条目被删/被别的
  * 请求抢先派发，run 已经建出来——M1 不回收它，记日志了事。
@@ -83,6 +91,7 @@ async function dispatchOne(
         chapterLabel: item.groupLabel,
         title: item.title,
         brief: item.brief,
+        platform: platformOf(item),
       }),
       materialIds: item.materialIds,
       interactive: false,

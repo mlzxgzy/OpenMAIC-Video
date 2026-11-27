@@ -86,3 +86,101 @@ describe('buildTaskDeckDesign · 服务类条目的核心页措辞', () => {
     expect(`${coreOne?.coreInfo}${coreTwo?.coreInfo}`).not.toContain('建账号');
   });
 });
+
+describe('buildTaskDeckDesign · 网络设备平台命令', () => {
+  const ciscoBase = {
+    courseTitle: '模块3 网络构建（交换路由体系）',
+    chapterLabel: '第2章 交换技术',
+    title: '任务二：VLAN 与 Trunk 配置',
+  };
+  const huaweiBase = {
+    courseTitle: '模块4 网络排错（VRP 平台）',
+    chapterLabel: '第2章 交换技术',
+    title: '任务二：VLAN 与 Trunk 配置',
+  };
+  const codeOf = (design: ReturnType<typeof buildTaskDeckDesign>, title: string) =>
+    design.pages.find((p) => p.title === title)?.code ?? '';
+  const coreOf = (design: ReturnType<typeof buildTaskDeckDesign>) =>
+    `${codeOf(design, '任务实施：核心操作（一）')}\n${codeOf(design, '任务实施：核心操作（二）')}`;
+
+  it('Cisco 平台按 IOS 命令表抽命令：show 进准备/验证页，进配置命令进核心页', () => {
+    const brief = [
+      '先看现状（用户视图）：',
+      'SW1>show version',
+      'SW1>show ip interface brief',
+      '进全局配置模式：',
+      'enable',
+      'configure terminal',
+      'interface GigabitEthernet0/1',
+      'switchport mode trunk',
+      'switchport trunk allowed vlan 10,20',
+      '最后验证并保存：',
+      'SW1#show vlan brief',
+      'write memory',
+    ].join('\n');
+    const design = buildTaskDeckDesign({ ...ciscoBase, brief, platform: 'cisco' });
+    const all = design.pages.map((p) => p.code ?? '').join('\n');
+    // 设备提示符不是命令本身，不能留在代码块里
+    expect(all).not.toContain('SW1>');
+    expect(all).not.toContain('SW1#');
+    expect(codeOf(design, '任务实施：准备环境')).toContain('show version');
+    expect(coreOf(design)).toContain('interface GigabitEthernet0/1');
+    expect(coreOf(design)).toContain('switchport trunk allowed vlan 10,20');
+    expect(codeOf(design, '任务实施：验证结果')).toContain('show vlan brief');
+    expect(codeOf(design, '任务实施：验证结果')).toContain('write memory');
+    // Cisco 课里不许出现华为命令
+    expect(all).not.toContain('system-view');
+    expect(all).not.toContain('display ');
+    expect(design.pages.find((p) => p.title === '任务实施：准备环境')?.emphasis).toEqual([
+      '先查后改',
+      '接口与地址',
+      '备份配置',
+    ]);
+  });
+
+  it('华为平台按 VRP 命令表抽命令，且不混进 Cisco 命令', () => {
+    const brief = [
+      '先看现状（用户视图）：',
+      '<AR1>display version',
+      '<AR1>display ip interface brief',
+      '<AR1>display vlan',
+      '进系统视图改名并配接口：',
+      '<AR1>system-view',
+      '[AR1]sysname AR1',
+      '[AR1]interface GigabitEthernet0/0/0',
+      '[AR1-GigabitEthernet0/0/0]ip address 192.168.12.1 24',
+      '[AR1-GigabitEthernet0/0/0]quit',
+      '最后查看并保存：',
+      '<AR1>display current-configuration',
+      '<AR1>save',
+    ].join('\n');
+    const design = buildTaskDeckDesign({ ...huaweiBase, brief, platform: 'huawei' });
+    const all = design.pages.map((p) => p.code ?? '').join('\n');
+    expect(all).not.toContain('<AR1>');
+    expect(all).not.toContain('[AR1]');
+    expect(codeOf(design, '任务实施：准备环境')).toContain('display version');
+    expect(codeOf(design, '任务实施：准备环境')).toContain('display vlan');
+    expect(coreOf(design)).toContain('sysname AR1');
+    expect(coreOf(design)).toContain('interface GigabitEthernet0/0/0');
+    expect(coreOf(design)).toContain('ip address 192.168.12.1 24');
+    expect(codeOf(design, '任务实施：验证结果')).toContain('display current-configuration');
+    expect(codeOf(design, '任务实施：验证结果')).toContain('save');
+    // 华为课里不许出现 Cisco 命令
+    expect(all).not.toContain('configure terminal');
+    expect(all).not.toContain('write memory');
+    expect(all).not.toContain('switchport');
+  });
+
+  it('不传平台时网络设备命令不会被当成 Linux 命令抽进 deck', () => {
+    const brief = [
+      'system-view',
+      'sysname AR1',
+      'display current-configuration',
+      'save',
+      'write memory',
+      'switchport mode trunk',
+    ].join('\n');
+    const design = buildTaskDeckDesign({ ...base, brief });
+    for (const page of design.pages) expect(page.code).toBeUndefined();
+  });
+});

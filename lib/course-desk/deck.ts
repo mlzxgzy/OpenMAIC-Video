@@ -10,6 +10,7 @@
  * 生成器不再自拟目录，只负责把每一页写扎实。命令从 brief 里抽，抽不到就留空，
  * 由生成器按该页目标补。
  */
+import type { RequirementPlatform } from './requirement';
 import type { DeckDesign, DeckDesignPage } from '@/lib/types/generation';
 
 export const TASK_DECK_SECTIONS = [
@@ -20,9 +21,22 @@ export const TASK_DECK_SECTIONS = [
   '任务拓展',
 ] as const;
 
-/** brief 里哪些行看起来是命令。 */
+/**
+ * brief 里哪些行看起来是命令。
+ *
+ * Linux/Windows 课共用这张表（历史行为，逐字保留）；网络设备课的命令在下面按厂商
+ * 另开两张表——「命令原文」是照着敲的东西，混进别家命令就废了，所以不合并成一张大表。
+ */
 const COMMAND_START =
   /^(?:sudo\s+)?(?:apt|dpkg|useradd|groupadd|usermod|userdel|groupdel|gpasswd|passwd|chage|chpasswd|setfacl|getfacl|chattr|lsattr|visudo|faillock|pam_tally2|id|whoami|stat|ls|cat|chmod|chown|umask|install|mkdir|touch|echo|grep|awk|sed|systemctl|journalctl|cp|mv|ln|tar|find|openssl|ss|ping|dig|ip|hostnamectl|timedatectl|locale|mysql_secure_installation|mysql_install_db|mysqladmin|mysqldump|mysql|mariadb|named-checkconf|named-checkzone|rndc|nft|iptables|ufw|postconf|postfix|doveadm|smbpasswd|smbclient|testparm|htpasswd|apache2ctl|certbot|crontab|logrotate)\b/;
+
+/** Cisco IOS 命令：进配置、开接口、划 VLAN、跑路由协议、看结果、存配置。 */
+const CISCO_COMMAND_START =
+  /^(?:enable|configure\s+terminal|conf\s+t|end|exit|show\s+\S+|write\s+memory|copy\s+running-config|interface\s+\S+|vlan\s+\S+|switchport\s+\S+|router\s+(?:ospf|bgp|rip|eigrp|isis)\b|ip\s+\S+|no\s+\S+|spanning-tree\s+\S+|access-list\s+\S+|line\s+(?:console|vty|aux)\b|banner\s+\S+|hostname\s+\S+|username\s+\S+|clock\s+set\b|crypto\s+\S+|service\s+\S+|logging\s+\S+|ntp\s+\S+|snmp-server\s+\S+|ping\s+\S+|traceroute\s+\S+|telnet\s+\S+|ssh\s+\S+)\b/;
+
+/** 华为 VRP 命令：system-view 进系统视图、interface 进接口视图、save 存配置。 */
+const HUAWEI_COMMAND_START =
+  /^(?:system-view|sysname\s+\S+|display\s+\S+|save|quit|return|undo\s+\S+|interface\s+\S+|vlan\s+\S+|port\s+\S+|stp\s+\S+|vrrp\s+\S+|ip\s+\S+|acl\s+\S+|rule\s+\S+|ospf\s+\S+|bgp\s+\S+|user-interface\s+\S+|aaa|local-user\s+\S+|clock\s+\S+|ssh\s+\S+|telnet\s+\S+|ping\s+\S+|tracert\s+\S+|snmp-agent\s+\S+|info-center\s+\S+)\b/;
 
 /** 装包、看版本、看当前状态这类「准备」命令。 */
 const SETUP_START =
@@ -32,26 +46,69 @@ const SETUP_START =
 const VERIFY_START =
   /^(?:sudo\s+)?(?:id|stat|getfacl|lsattr|ls\s+-l|cat\s+\/etc\/(?:passwd|shadow|group|gshadow)|sudo\s+-l|faillock|passwd\s+-S|ss|systemctl\s+status)\b/;
 
+/** Cisco 的准备命令：先看版本与接口现状。 */
+const CISCO_SETUP_START =
+  /^(?:enable|show\s+(?:version|ip\s+interface\s+brief|interfaces?|vlan\s+brief|running-config)|configure\s+terminal)\b/;
+
+/** Cisco 的验证命令：show 族 + 存配置 + 连通性测试。 */
+const CISCO_VERIFY_START =
+  /^(?:show\s+\S+|write\s+memory|copy\s+running-config\s+startup-config|ping\s+\S+|traceroute\s+\S+)\b/;
+
+/** 华为的准备命令：先看版本与接口现状。 */
+const HUAWEI_SETUP_START =
+  /^(?:system-view|display\s+(?:version|ip\s+interface\s+brief|interface\s+brief|vlan|current-configuration))\b/;
+
+/** 华为的验证命令：display 族 + save + 连通性测试。 */
+const HUAWEI_VERIFY_START = /^(?:display\s+\S+|save|ping\s+\S+|tracert\s+\S+)\b/;
+
 export interface TaskDeckInput {
   courseTitle: string;
   chapterLabel: string | null;
   title: string;
   brief: string | null;
+  /**
+   * 平台。决定从 brief 里按哪一家的命令表抽命令；不传按 Linux/Windows 通用表
+   * （历史行为，输出逐字节不变）。
+   */
+  platform?: RequirementPlatform;
 }
 
-function commandsOf(brief: string | null): string[] {
+interface CommandTable {
+  command: RegExp;
+  setup: RegExp;
+  verify: RegExp;
+}
+
+function commandTableOf(platform: RequirementPlatform | undefined): CommandTable {
+  switch (platform) {
+    case 'cisco':
+      return { command: CISCO_COMMAND_START, setup: CISCO_SETUP_START, verify: CISCO_VERIFY_START };
+    case 'huawei':
+      return {
+        command: HUAWEI_COMMAND_START,
+        setup: HUAWEI_SETUP_START,
+        verify: HUAWEI_VERIFY_START,
+      };
+    default:
+      return { command: COMMAND_START, setup: SETUP_START, verify: VERIFY_START };
+  }
+}
+
+function commandsOf(brief: string | null, table: CommandTable): string[] {
   if (!brief) return [];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of brief.split(/\r?\n/)) {
-    // brief 里命令常写成「- useradd -m alice」「`id alice`」「$ id alice」或裸行。
+    // brief 里命令常写成「- useradd -m alice」「`id alice`」「$ id alice」「SW1# show version」
+    // 或裸行；设备提示符（SW1# / <AR1> / [AR1-GigabitEthernet0/0/0]）不是命令的一部分。
     const line = raw
       .replace(/^[\s>*-]+/, '')
       .replace(/^\$\s+/, '')
       .replace(/^`+|`+$/g, '')
+      .replace(/^(?:<[^>\s]+>|\[[^\]\s]+\]|[A-Za-z][\w.-]*[#>])\s*/, '')
       .trim();
     if (!line || line.length > 160) continue;
-    if (!COMMAND_START.test(line)) continue;
+    if (!table.command.test(line)) continue;
     if (seen.has(line)) continue;
     seen.add(line);
     out.push(line);
@@ -59,7 +116,10 @@ function commandsOf(brief: string | null): string[] {
   return out;
 }
 
-function splitCommands(commands: string[]): {
+function splitCommands(
+  commands: string[],
+  table: CommandTable,
+): {
   setup: string[];
   core: string[];
   verify: string[];
@@ -68,8 +128,8 @@ function splitCommands(commands: string[]): {
   const verify: string[] = [];
   const core: string[] = [];
   for (const command of commands) {
-    if (SETUP_START.test(command) && setup.length < 3) setup.push(command);
-    else if (VERIFY_START.test(command) && verify.length < 4) verify.push(command);
+    if (table.setup.test(command) && setup.length < 3) setup.push(command);
+    else if (table.verify.test(command) && verify.length < 4) verify.push(command);
     else if (core.length < 8) core.push(command);
   }
   return { setup, core, verify };
@@ -88,11 +148,14 @@ function page(
 
 export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
   const chapter = input.chapterLabel?.trim() || '本章';
-  const commands = commandsOf(input.brief);
-  const { setup, core, verify } = splitCommands(commands);
+  const table = commandTableOf(input.platform);
+  const commands = commandsOf(input.brief, table);
+  const { setup, core, verify } = splitCommands(commands, table);
   const half = Math.ceil(core.length / 2);
   const coreFirst = core.slice(0, half);
   const coreSecond = core.slice(half);
+  // 网络设备课没有「装包」「账号/组/权限」这些 Linux 侧话术，准备页与自评页换成设备口径。
+  const isNetwork = input.platform === 'cisco' || input.platform === 'huawei';
 
   const pages: DeckDesignPage[] = [
     page(
@@ -118,13 +181,17 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
     page(
       order++,
       '任务实施：准备环境',
-      '确认系统版本与现有状态，装齐本任务需要的包，必要时先备份。',
-      setup.length > 0
-        ? '先看现状再动手：版本、已存在的账号/组/权限，以及要安装的软件包。'
-        : '先看现状再动手：系统版本、已存在的账号/组/权限，以及要安装的软件包。',
+      isNetwork
+        ? '确认设备型号与 IOS/VRP 版本、现有配置与接口状态，核对链路与地址规划，动手前先备份配置。'
+        : '确认系统版本与现有状态，装齐本任务需要的包，必要时先备份。',
+      isNetwork
+        ? '先看现状再动手：设备版本、接口状态与现有配置，改之前先备份。'
+        : setup.length > 0
+          ? '先看现状再动手：版本、已存在的账号/组/权限，以及要安装的软件包。'
+          : '先看现状再动手：系统版本、已存在的账号/组/权限，以及要安装的软件包。',
       'demo',
       {
-        emphasis: ['先查后改', '装包', '备份'],
+        emphasis: isNetwork ? ['先查后改', '接口与地址', '备份配置'] : ['先查后改', '装包', '备份'],
         ...(setup.length > 0 ? { code: setup.join('\n') } : {}),
       },
     ),
@@ -177,7 +244,9 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
       order++,
       '任务自评',
       '让学员对着清单自查：哪几条已经做到，哪几条要回去重做。',
-      '5 条可勾选的自评项，每条都能在终端里验证。',
+      isNetwork
+        ? '5 条可勾选的自评项，每条都能在设备命令行里验证。'
+        : '5 条可勾选的自评项，每条都能在终端里验证。',
       'summary',
       { emphasis: ['逐条自查', '不通过就重做'] },
     ),
