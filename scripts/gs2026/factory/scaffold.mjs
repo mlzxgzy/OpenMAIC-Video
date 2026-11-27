@@ -34,7 +34,15 @@ function parseArgs(argv) {
   return args;
 }
 
-function explainBrief(chapter, unit, platform = 'linux') {
+// 课程性质从 spec.name 取：「网络排错（华为 VRP）」→「网络排错」。括号里是平台说明，
+// 不进正文；平台声明因此跟着 spec 走，换一门华为/思科课不会还写着「网络排错课」。
+function courseKindOf(name) {
+  return String(name ?? '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .trim();
+}
+
+function explainBrief(chapter, unit, platform = 'linux', courseKind = '') {
   const commands = unit.commands?.slice(0, 8).join('；') ?? '';
   const tail =
     platform === 'windows'
@@ -55,10 +63,10 @@ function explainBrief(chapter, unit, platform = 'linux') {
           ]
         : platform === 'huawei'
           ? [
-              '平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）网络排错课，全部操作在设备命令行完成；',
-              '提示符写成 <AR1>（用户视图）或 [AR1]（系统视图），用 system-view 进系统视图、display 查状态、save 保存配置；',
+              `平台声明：本课是华为 VRP（AR 系列路由器、S 系列交换机）${courseKind ? `${courseKind}课` : '设备课'}，全部操作在设备命令行完成；`,
+              '提示符写成 <AR1>（用户视图）、[AR1]（系统视图）、[AR1-GigabitEthernet0/0/0]（接口视图），用 system-view 进系统视图、display current-configuration 看当前配置、save 保存配置、quit 退回上一级；',
               '不要出现 Cisco IOS 命令（show running-config、configure terminal、hostname、no shutdown、enable），也不要出现其它操作系统的命令、路径与提示符（sudo、apt、systemctl、root@、/etc/ 之类）。',
-              '实验环境：AR1/AR2 路由器、SW1/SW2 交换机，设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。',
+              '实验环境：AR1/AR2（华为 AR6120 路由器，VRP V300R022）、SW1/SW2（华为 S5735 交换机），基于 GNS3 2.2 搭建；设备互联 192.168.12.0/24，管理网段 192.168.10.0/24，AS 65001/65002。',
             ]
           : ['术语按 Debian 12 现行版本，避免过时写法（ifconfig、netstat 等）。'];
   const skeleton =
@@ -99,12 +107,12 @@ function labBrief(chapter, platform = 'linux') {
     return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在 Cisco IOS 设备（真实设备或 EVE-NG / Cisco Packet Tracer）上完成本章核心操作（${topics}）并逐条验证：命令与回显必须真实，代码块用 IOS 提示符（SW1#、R1(config)#），录制为终端操作视频；不得混入其它平台或厂商的命令与提示符。`;
   }
   if (platform === 'huawei') {
-    return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在华为 VRP 设备（真实设备或 eNSP / EVE-NG 中的 AR、S 系列）上完成本章核心操作（${topics}）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。`;
+    return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在华为 VRP 设备（真实设备或 GNS3 2.2 中的 AR6120 / S5735）上完成本章核心操作（${topics}）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。`;
   }
   return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。以真实终端完成本章核心操作（${topics}）并逐条验证；录制为终端操作视频，命令与输出必须真实。`;
 }
 
-function buildChapterItems(chapter, platform = 'linux') {
+function buildChapterItems(chapter, platform = 'linux', courseKind = '') {
   // unit.explain === false 的知识单元只进手册（不生成讲解课件）；缺省 true，历史输出不变。
   const items = chapter.units
     .filter((unit) => unit.explain !== false)
@@ -112,7 +120,7 @@ function buildChapterItems(chapter, platform = 'linux') {
       title: unit.title,
       kind: 'explain',
       groupLabel: chapter.title,
-      brief: explainBrief(chapter, unit, platform),
+      brief: explainBrief(chapter, unit, platform, courseKind),
     }));
   items.push({
     title: `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练`,
@@ -146,13 +154,14 @@ const platform =
       : spec.platform === 'huawei'
         ? 'huawei'
         : 'linux';
+const courseKind = courseKindOf(spec.name);
 const all = [];
 for (const chapter of spec.chapters) {
   if (!chapter.code || !chapter.title || !Array.isArray(chapter.units)) {
     console.error(`章节缺字段: ${JSON.stringify(chapter)?.slice(0, 80)}`);
     process.exit(1);
   }
-  const doc = buildChapterItems(chapter, platform);
+  const doc = buildChapterItems(chapter, platform, courseKind);
   const file = path.join(outDir, `${spec.module ?? 'module'}-${chapter.code}.json`);
   fs.writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
   all.push(...doc.items);
