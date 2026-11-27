@@ -95,13 +95,13 @@ function promptQuiz(ch) {
 本章讲解单元：
 ${unitsText(ch)}
 
-请出 20 道章节题，返回 JSON：
+请出 25 道章节题，返回 JSON：
 {"title":"第${ch.no}章 章节题库","chapter":"M2 第${ch.no}章","items":[
  {"no":1,"type":"单选题","unit":"1.1","difficulty":"易","stem":"题干","A":"选项A","B":"选项B","C":"选项C","D":"选项D","answer":"B","explain":"结论式解析","points":2.5}
 ]}
 硬性要求：
 - 恰好 20 题，严格按下面顺序和题型输出，不得多也不得少：
-  第 1-12 题 = 单选题（12 道）；第 13-16 题 = 多选题（4 道）；第 17-20 题 = 判断题（4 道）。每题 points=2.5。
+  第 1-15 题 = 单选题（15 道）；第 16-20 题 = 多选题（5 道）；第 21-25 题 = 判断题（5 道）。每题 points=2.5。
 - 每道题都只有 A、B、C、D 四个选项，绝不允许出现 E 选项，答案最多 4 个字母。
 - 单选题 answer 为一个字母；多选题 answer 为 2-4 个按字母升序的字母（如 "ACD"）；判断题不带选项字段，answer 为 "对" 或 "错"。
 - unit 写本章单元号（如 ${ch.explains[0].title.slice(0, 3)}）或 "综合"；difficulty 取 易/中/难。
@@ -193,7 +193,7 @@ async function generate(env, label, prompt, validateFn, maxTries = 3) {
     console.log(`  [${label}] 校验未过：${lastErr.slice(0, 400)}`);
     messages.push({ role: 'assistant', content: text }, {
       role: 'user',
-      content: `上次输出有这些问题：\n- ${errs.slice(0, 14).join('\n- ')}\n请修正后重新输出完整 JSON。注意：每题只有 A/B/C/D 四个选项，答案不得含 E；解析 40-100 字；题型顺序必须是第1-12题单选、第13-16题多选、第17-20题判断。若涉及评分表：rows 的 task 只能取 tasks 里已有的"任务一…任务六"，不得出现"通用/全局"；rows.points 合计必须精确等于 100，tasks.points 合计也必须等于 100。`,
+      content: `上次输出有这些问题：\n- ${errs.slice(0, 14).join('\n- ')}\n请修正后重新输出完整 JSON。注意：每题只有 A/B/C/D 四个选项，答案不得含 E；解析 40-100 字；题型顺序必须是第1-15题单选、第16-20题多选、第21-25题判断。若涉及评分表：rows 的 task 只能取 tasks 里已有的"任务一…任务六"，不得出现"通用/全局"；rows.points 合计必须精确等于 100，tasks.points 合计也必须等于 100。`,
     });
   }
   throw new Error(`[${label}] 生成失败：${lastErr}`);
@@ -202,7 +202,7 @@ async function generate(env, label, prompt, validateFn, maxTries = 3) {
 function validateQuiz(payload) {
   const errs = [];
   const items = payload.items ?? [];
-  if (items.length !== 20) errs.push(`quiz.items 应为 20，实际 ${items.length}`);
+  if (items.length !== 25) errs.push(`quiz.items 应为 25，实际 ${items.length}`);
   const byType = { 单选题: 0, 多选题: 0, 判断题: 0 };
   items.forEach((it, idx) => {
     byType[it.type] = (byType[it.type] ?? 0) + 1;
@@ -227,10 +227,10 @@ function validateQuiz(payload) {
       errs.push(`第 ${n} 题题型非法：${it.type}`);
     }
   });
-  if (byType.单选题 !== 12 || byType.多选题 !== 4 || byType.判断题 !== 4) errs.push(`题型配比不符：${JSON.stringify(byType)}（要求顺序：1-12 单选、13-16 多选、17-20 判断）`);
-  const expected = [...Array(12).fill('单选题'), ...Array(4).fill('多选题'), ...Array(4).fill('判断题')];
+  if (byType.单选题 !== 15 || byType.多选题 !== 5 || byType.判断题 !== 5) errs.push(`题型配比不符：${JSON.stringify(byType)}（要求顺序：1-15 单选、16-20 多选、21-25 判断）`);
+  const expected = [...Array(15).fill('单选题'), ...Array(5).fill('多选题'), ...Array(5).fill('判断题')];
   items.forEach((it, i) => {
-    if (expected[i] && it.type !== expected[i]) errs.push(`第 ${it.no ?? i + 1} 题应为 ${expected[i]}，实际 ${it.type}（严格按 1-12 单选、13-16 多选、17-20 判断）`);
+    if (expected[i] && it.type !== expected[i]) errs.push(`第 ${it.no ?? i + 1} 题应为 ${expected[i]}，实际 ${it.type}（严格按 1-15 单选、16-20 多选、21-25 判断）`);
   });
   return errs;
 }
@@ -306,18 +306,18 @@ function balanceScoring(sc) {
   return { t, r };
 }
 
-function buildStaged(ch, tagName, stageDirPath) {
+function buildStaged(ch, tagName, stageDirPath, quizOnly) {
   mkdirSync(stageDirPath, { recursive: true });
   const run = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, stdio: 'inherit' });
   const tbDocx = join(stageDirPath, `${tagName}-TASKBOOK-V1.0.docx`);
   const exDocx = join(stageDirPath, `${tagName}-EXAM-V1.0.docx`);
   const qzXlsx = join(stageDirPath, `${tagName}-QUIZ-V1.0.xlsx`);
   const scXlsx = join(stageDirPath, `${tagName}-SCORING-V1.0.xlsx`);
-  run('node', ['scripts/gs2026/taskbook/build.mjs', '--content', jsonPaths.taskbook, '--out', tbDocx]);
+  if (!quizOnly) run('node', ['scripts/gs2026/taskbook/build.mjs', '--content', jsonPaths.taskbook, '--out', tbDocx]);
   run('node', ['scripts/gs2026/exam/build.mjs', '--content', jsonPaths.quiz, '--out', exDocx]);
   run('python3', ['scripts/gs2026/quiz/build.py', '--data', jsonPaths.quiz, '--out', qzXlsx]);
-  run('python3', ['scripts/gs2026/scoring/build.py', '--content', jsonPaths.scoring, '--out', scXlsx]);
-  run('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', stageDirPath, tbDocx, exDocx]);
+  if (!quizOnly) run('python3', ['scripts/gs2026/scoring/build.py', '--content', jsonPaths.scoring, '--out', scXlsx]);
+  run('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', stageDirPath, ...(quizOnly ? [exDocx] : [tbDocx, exDocx])]);
   return {
     docx: [tbDocx, exDocx],
     xlsx: [qzXlsx, scXlsx],
@@ -340,6 +340,7 @@ const main = async () => {
     writeFileSync(jsonPaths.quiz, JSON.stringify(quizDoc, null, 1) + '\n');
     console.log(`  quiz OK：${quizDoc.items.length} 题 → ${jsonPaths.quiz}`);
 
+    if (!args['quiz-only']) {
     const task = await generate(env, 'taskbook+scoring', promptTask(ch), validateTask);
     task.taskbook.meta = { series: '上海工商职业技术学院 · 世赛网络系统管理集训资源', title: `实训任务书：${ch.label.replace(/^第\d+章\s*/, '')}`, code: `GS-2026-LINUX-M2-C${chapterNo}-LAB`, version: 'V1.0', date: '2026-11-26', module: '模块二 Linux 系统管理', chapter: ch.label, ...task.taskbook.meta };
     task.scoring.meta = { ...task.scoring.meta, title: `评分细则：${ch.label.replace(/^第\d+章\s*/, '')}`, code: `GS-2026-LINUX-M2-C${chapterNo}-SCORE`, version: 'V1.0', date: '2026-11-26' };
@@ -347,11 +348,12 @@ const main = async () => {
     console.log(`  scoring 归一：tasks=${sums.t} 分，rows=${sums.r} 分`);
     writeFileSync(jsonPaths.taskbook, JSON.stringify(task.taskbook, null, 1) + '\n');
     writeFileSync(jsonPaths.scoring, JSON.stringify(task.scoring, null, 1) + '\n');
+    }
     console.log(`  taskbook/scoring OK → ${jsonPaths.taskbook} 等 2 份`);
   }
 
   if (!args['gen-only']) {
-    const out = buildStaged(ch, tag, stageDir);
+    const out = buildStaged(ch, tag, stageDir, args['quiz-only'] === true);
     console.log(`  docx: ${out.docx.join(', ')}`);
     console.log(`  xlsx: ${out.xlsx.join(', ')}`);
     console.log(`  pdf : ${out.pdf.join(', ')}`);

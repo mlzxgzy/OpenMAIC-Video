@@ -84,12 +84,12 @@ function promptQuiz(ch) {
 本章讲解单元：
 ${unitsText(ch)}
 
-请出 12 道章节题，返回 JSON：
+请出 22 道章节题，返回 JSON：
 {"title":"第${ch.no}章 章节题库","chapter":"M3 第${ch.no}章","items":[
  {"no":1,"type":"单选题","unit":"1.1","difficulty":"易","stem":"题干","A":"选项A","B":"选项B","C":"选项C","D":"选项D","answer":"B","explain":"结论式解析","points":2.5}
 ]}
 硬性要求：
-- 恰好 12 题，严格按顺序：第 1-5 题 = 单选题（5 道）；第 6-9 题 = 多选题（4 道）；第 10-12 题 = 判断题（3 道）。每题 points=2.5。
+- 恰好 22 题，严格按顺序：第 1-14 题 = 单选题（14 道）；第 15-18 题 = 多选题（4 道）；第 19-22 题 = 判断题（4 道）。每题 points=2.5。
 - 只有 A、B、C、D 四个选项，绝不出现 E 选项。
 - 单选 answer 一个字母；多选 answer 2-4 个升序字母（如 "ACD"）；判断题不带选项，answer 为 "对" 或 "错"。
 - 题目围绕 Cisco IOS 配置与 show 命令输出（如 show vlan brief、show ip route、show ip ospf neighbor）。
@@ -208,8 +208,8 @@ function offending(text) {
 function validateQuiz(payload) {
   const errs = [];
   const items = payload.items ?? [];
-  if (items.length !== 12) errs.push(`quiz.items 应为 12，实际 ${items.length}`);
-  const expected = [...Array(5).fill('单选题'), ...Array(4).fill('多选题'), ...Array(3).fill('判断题')];
+  if (items.length !== 22) errs.push(`quiz.items 应为 22，实际 ${items.length}`);
+  const expected = [...Array(14).fill('单选题'), ...Array(4).fill('多选题'), ...Array(4).fill('判断题')];
   items.forEach((it, i) => {
     const n = it.no ?? i + 1;
     if (expected[i] && it.type !== expected[i]) errs.push(`第 ${n} 题应为 ${expected[i]}，实际 ${it.type}`);
@@ -290,18 +290,18 @@ function balanceScoring(sc) {
   return { t, r };
 }
 
-function buildStaged(tagName, dir) {
+function buildStaged(tagName, dir, quizOnly) {
   mkdirSync(dir, { recursive: true });
   const run = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, stdio: 'inherit' });
   const tbDocx = join(dir, `${tagName}-TASKBOOK-V1.0.docx`);
   const exDocx = join(dir, `${tagName}-EXAM-V1.0.docx`);
   const qzXlsx = join(dir, `${tagName}-QUIZ-V1.0.xlsx`);
   const scXlsx = join(dir, `${tagName}-SCORING-V1.0.xlsx`);
-  run('node', ['scripts/gs2026/taskbook/build.mjs', '--content', jsonPaths.taskbook, '--out', tbDocx]);
+  if (!quizOnly) run('node', ['scripts/gs2026/taskbook/build.mjs', '--content', jsonPaths.taskbook, '--out', tbDocx]);
   run('node', ['scripts/gs2026/exam/build.mjs', '--content', jsonPaths.quiz, '--out', exDocx]);
   run('python3', ['scripts/gs2026/quiz/build.py', '--data', jsonPaths.quiz, '--out', qzXlsx]);
-  run('python3', ['scripts/gs2026/scoring/build.py', '--content', jsonPaths.scoring, '--out', scXlsx]);
-  run('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', dir, tbDocx, exDocx]);
+  if (!quizOnly) run('python3', ['scripts/gs2026/scoring/build.py', '--content', jsonPaths.scoring, '--out', scXlsx]);
+  run('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', dir, ...(quizOnly ? [exDocx] : [tbDocx, exDocx])]);
   return { docx: [tbDocx, exDocx], xlsx: [qzXlsx, scXlsx], pdf: [tbDocx.replace(/\.docx$/, '.pdf'), exDocx.replace(/\.docx$/, '.pdf')] };
 }
 
@@ -318,6 +318,7 @@ const main = async () => {
     const quizDoc = normalizeQuiz(quiz, ch);
     writeFileSync(jsonPaths.quiz, JSON.stringify(quizDoc, null, 1) + '\n');
     console.log(`  quiz OK：${quizDoc.items.length} 题 → ${jsonPaths.quiz}`);
+    if (!args['quiz-only']) {
     const task = await generate(env, 'taskbook+scoring', promptTask(ch), validateTask);
     task.taskbook.meta = { series: '上海工商职业技术学院 · 世赛网络系统管理集训资源', title: `实训任务书：${ch.label.replace(/^第\d+章\s*/, '')}`, code: `GS-2026-NET-M3-C${chapterNo}-LAB`, version: 'V1.0', date: '2026-11-27', module: '模块三 网络构建（Cisco）', chapter: ch.label, ...task.taskbook.meta };
     task.scoring.meta = { ...task.scoring.meta, title: `评分细则：${ch.label.replace(/^第\d+章\s*/, '')}`, code: `GS-2026-NET-M3-C${chapterNo}-SCORE`, version: 'V1.0', date: '2026-11-27' };
@@ -325,11 +326,12 @@ const main = async () => {
     console.log(`  scoring 归一：tasks=${sums.t} 分，rows=${sums.r} 分`);
     writeFileSync(jsonPaths.taskbook, JSON.stringify(task.taskbook, null, 1) + '\n');
     writeFileSync(jsonPaths.scoring, JSON.stringify(task.scoring, null, 1) + '\n');
+    }
     console.log(`  taskbook/scoring OK → ${jsonPaths.taskbook}`);
   }
 
   if (!args['gen-only']) {
-    const out = buildStaged(tag, stageDir);
+    const out = buildStaged(tag, stageDir, args['quiz-only'] === true);
     console.log(`  docx: ${out.docx.join(', ')}`);
     console.log(`  xlsx: ${out.xlsx.join(', ')}`);
     console.log(`  pdf : ${out.pdf.join(', ')}`);
