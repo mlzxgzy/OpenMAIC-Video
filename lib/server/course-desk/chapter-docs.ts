@@ -11,6 +11,11 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
+import {
+  buildChapterDocDraftPrompt,
+  chapterDocDraftSystem,
+  detectChapterPlatform,
+} from '@/lib/course-desk/chapter-doc-prompt';
 import type { CourseDeskCourseRecord, CourseDeskItemView } from '@/lib/course-desk/types';
 import { callLLM } from '@/lib/ai/llm';
 import {
@@ -89,54 +94,10 @@ export function groupItemsIntoChapters(items: CourseDeskItemView[]): ChapterItem
   return [...chapters.values()];
 }
 
-const DRAFT_SYSTEM = [
-  '你是职业教育网络系统管理专业的教材编辑。',
-  '根据本章的任务清单写一份学员手册（Markdown），供 Debian 12 实训课使用。',
-  '只输出 Markdown 正文，不要解释、不要客套话、不要出现"作为 AI"。',
-].join('\n');
-
 const EDIT_SYSTEM = [
   '你是职业教育教材编辑，正在修改一份 Markdown 学员手册。',
   '按用户的修改要求返回修改后的完整 Markdown；保留原有标题层级与代码块，不要输出解释。',
 ].join('\n');
-
-function itemsOutline(items: CourseDeskItemView[]): string {
-  return items
-    .map((item, index) => {
-      const kind = item.kind === 'lab' ? '实操' : '讲解';
-      return `${index + 1}. [${kind}] ${item.title}\n   说明：${item.brief?.trim() || '（未填写）'}`;
-    })
-    .join('\n');
-}
-
-function buildDraftPrompt(
-  course: Pick<CourseDeskCourseRecord, 'title' | 'goal'>,
-  chapter: ChapterItems,
-): string {
-  return [
-    `课程：${course.title}`,
-    course.goal?.trim() ? `课程目标：${course.goal.trim()}` : '',
-    `本章：${chapter.groupLabel}`,
-    `本章任务清单：`,
-    itemsOutline(chapter.items),
-    '',
-    '请按下面的骨架写一份完整的手册（1200–2200 字，具体到命令与输出）：',
-    `# ${chapter.groupLabel}`,
-    '## 本章概览',
-    '## 学习目标',
-    '## 任务一：<标题>（每个任务一节，节内用 ### 任务说明 / ### 操作步骤 / ### 验证方式）',
-    '## 常见问题',
-    '## 本章小结',
-    '',
-    '要求：',
-    '- 操作步骤写成有序列表，每一步用一句动作说明 + ```bash 代码块；命令按 Debian 12 真实可用来写；',
-    '- 命令要能直接复制执行，路径与字段名写具体（如 /etc/passwd、UID_MIN）；',
-    '- 不写问候语与空话，不复述"本节将介绍"这类句子；',
-    '- 章节标题用 #，任务用 ##，小节用 ###。',
-  ]
-    .filter(Boolean)
-    .join('\n');
-}
 
 function buildEditPrompt(markdown: string, instruction: string): string {
   return [
@@ -179,11 +140,16 @@ export async function draftChapterMarkdown(input: {
   signal?: AbortSignal;
 }): Promise<string> {
   const model = await resolveDocModel(input.ownerId);
+  const platform = detectChapterPlatform(input.course, input.chapter);
   const result = await callLLM(
     {
       model: model.model,
-      system: DRAFT_SYSTEM,
-      prompt: buildDraftPrompt(input.course, input.chapter),
+      system: chapterDocDraftSystem(platform),
+      prompt: buildChapterDocDraftPrompt({
+        course: input.course,
+        chapter: input.chapter,
+        platform,
+      }),
       maxOutputTokens: Math.min(model.modelInfo?.outputWindow ?? 8192, 16000),
       abortSignal: input.signal,
     },
