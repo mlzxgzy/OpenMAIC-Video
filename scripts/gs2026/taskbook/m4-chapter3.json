@@ -1,0 +1,236 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：路由基础与排错",
+  "code": "GS-2026-NET-M4-C3-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第3章 路由基础"
+ },
+ "background": "本实验基于 GNS3 模拟环境，部署两台 AR6120 路由器（AR1、AR2）和两台 S5735 交换机（SW1、SW2）。现有拓扑中，AR1 与 AR2 通过 GigabitEthernet0/0/0 互联，网段为 192.168.12.0/24；SW1 连接 AR1 的 GE0/0/1，划分 VLAN 10 (192.168.10.0/24) 作为管理网段。当前故障现象为 PC1 无法访问远端服务器网段 10.1.1.0/24。学员需完成接口三层化配置、直连路由验证、静态路由及默认路由部署，并排查因掩码错误或下一跳不可达导致的通信中断问题，最终实现全网互通。",
+ "objectives": [
+  "能正确识别二层交换端口与三层路由端口，并使用 undo portswitch 命令将 SW1 或 AR 上的特定接口转换为三层模式。",
+  "能准确配置接口 IP 地址与子网掩码，并通过 display ip interface brief 确认接口状态为 up/up。",
+  "能理解直连路由生成条件，通过 display ip routing-table 验证直连网段是否自动加入路由表。",
+  "能配置指向远端网段的静态路由，区分出接口与下一跳 IP 的配置差异及其对递归查找的影响。",
+  "能配置默认路由以简化出口流量转发，并调整路由优先级 preference 以优化路径选择。",
+  "能使用 ping 和 tracert 工具验证连通性，定位 ARP 解析失败或路由黑洞等常见故障点。"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "严禁在实验中引入任何非华为设备或 VRP 命令语法，所有操作必须基于 VRP 平台。",
+   "配置静态路由时，若指定出接口，请确保该接口已开启且物理链路正常，否则可能导致路由无效。",
+   "每次修改配置后，务必保存配置（save），防止重启丢失数据影响评分。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "接口三层化与直连路由验证",
+   "brief": "将 SW1 连接 AR1 的接口转换为三层口，配置 IP 地址，并在 AR1 上配置互联接口 IP。验证两端直连路由是否正确生成，确保底层链路可达。",
+   "designMinutes": 15,
+   "deliverable": "display ip interface brief 截图及 display ip routing-table 中直连路由条目截图",
+   "steps": [
+    {
+     "text": "进入 SW1 系统视图，将 GE0/0/1 接口转换为三层模式并配置管理网段 IP。",
+     "command": "interface GigabitEthernet0/0/1; undo portswitch; ip address 192.168.10.1 255.255.255.0; undo shutdown"
+    },
+    {
+     "text": "进入 AR1 系统视图，配置互联接口 GE0/0/0 的 IP 地址。",
+     "command": "interface GigabitEthernet0/0/0; ip address 192.168.12.1 255.255.255.0; undo shutdown"
+    },
+    {
+     "text": "查看 AR1 接口状态，确认物理层和协议层均为 up。",
+     "command": "display ip interface brief"
+    },
+    {
+     "text": "查看 AR1 路由表，确认存在 192.168.12.0/24 的直连路由。",
+     "command": "display ip routing-table protocol direct"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "ARP 表项与连通性测试",
+   "brief": "在 AR1 和 AR2 之间执行 ping 测试，观察 ARP 表项生成情况。若不通，检查掩码配置或接口状态，记录 ARP 交互过程。",
+   "designMinutes": 10,
+   "deliverable": "ping 结果截图及 display arp 表项截图",
+   "steps": [
+    {
+     "text": "从 AR1 ping AR2 的互联接口 IP，测试基本连通性。",
+     "command": "ping 192.168.12.2"
+    },
+    {
+     "text": "查看 AR1 的 ARP 表，确认是否学习到 AR2 接口的 MAC 地址。",
+     "command": "display arp"
+    },
+    {
+     "text": "若 ping 不通，检查 AR2 接口配置是否正确，必要时修正掩码。",
+     "command": "display current-configuration interface GigabitEthernet0/0/0"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "配置远端网段静态路由",
+   "brief": "假设 AR2 后端连接服务器网段 10.1.1.0/24。在 AR1 上配置指向该网段的静态路由，下一跳为 AR2 的互联接口 IP。",
+   "designMinutes": 15,
+   "deliverable": "display ip routing-table 中包含静态路由条目的截图",
+   "steps": [
+    {
+     "text": "进入 AR1 系统视图，配置去往 10.1.1.0/24 的静态路由。",
+     "command": "ip route-static 10.1.1.0 255.255.255.0 192.168.12.2"
+    },
+    {
+     "text": "查看 AR1 路由表，确认静态路由条目存在且有效。",
+     "command": "display ip routing-table protocol static"
+    },
+    {
+     "text": "在 AR2 上配置回程路由，确保双向可达。",
+     "command": "ip route-static 192.168.10.0 255.255.255.0 192.168.12.1"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "配置默认路由与优先级调整",
+   "brief": "在 AR1 上配置一条默认路由指向 AR2，用于处理未知目的地的流量。同时演示如何通过 preference 参数调整静态路由优先级。",
+   "designMinutes": 10,
+   "deliverable": "包含默认路由及自定义优先级的路由表截图",
+   "steps": [
+    {
+     "text": "在 AR1 上配置默认路由，下一跳为 AR2。",
+     "command": "ip route-static 0.0.0.0 0.0.0.0 192.168.12.2"
+    },
+    {
+     "text": "删除原有静态路由，重新配置并设置优先级为 100（高于默认值 60）。",
+     "command": "undo ip route-static 10.1.1.0 255.255.255.0 192.168.12.2; ip route-static 10.1.1.0 255.255.255.0 192.168.12.2 preference 100"
+    },
+    {
+     "text": "查看路由表中该条目的优先级字段。",
+     "command": "display ip routing-table 10.1.1.0"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "路由递归与下一跳可达性排错",
+   "brief": "模拟下一跳不可达场景（如断开 AR2 接口或错误配置下一跳 IP），观察路由表变化。理解静态路由依赖直连路由的原理。",
+   "designMinutes": 15,
+   "deliverable": "故障复现时的路由表缺失截图及修复后的恢复截图",
+   "steps": [
+    {
+     "text": "在 AR1 上配置一条下一跳不存在的静态路由。",
+     "command": "ip route-static 172.16.1.0 255.255.255.0 192.168.12.99"
+    },
+    {
+     "text": "查看路由表，确认该路由未生效或显示为无效。",
+     "command": "display ip routing-table 172.16.1.0"
+    },
+    {
+     "text": "修正下一跳为正确的 AR2 接口 IP，使路由生效。",
+     "command": "undo ip route-static 172.16.1.0 255.255.255.0 192.168.12.99; ip route-static 172.16.1.0 255.255.255.0 192.168.12.2"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合路径追踪与故障隔离",
+   "brief": "结合前述配置，使用 tracert 命令从 SW1 追踪到远端网段的路径。分析每一跳的延迟与丢包情况，验证整体路由逻辑的正确性。",
+   "designMinutes": 20,
+   "deliverable": "tracert 输出结果截图及最终连通性验证报告",
+   "steps": [
+    {
+     "text": "从 SW1 发起对远端目标 IP 的路由追踪。",
+     "command": "tracert 10.1.1.1"
+    },
+    {
+     "text": "分析追踪结果，确认第一跳为 AR1，第二跳为 AR2。",
+     "command": "display ip routing-table"
+    },
+    {
+     "text": "执行最终 ping 测试，确保端到端连通。",
+     "command": "ping -a 192.168.10.1 10.1.1.1"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "SW1 接口已转为三层且 IP 配置正确",
+   "command": "display ip interface brief",
+   "expected": "GE0/0/1 状态为 up，IP 为 192.168.10.1/24"
+  },
+  {
+   "no": 2,
+   "check": "AR1 互联接口 IP 配置正确",
+   "command": "display ip interface brief",
+   "expected": "GE0/0/0 状态为 up，IP 为 192.168.12.1/24"
+  },
+  {
+   "no": 3,
+   "check": "AR1 存在直连路由",
+   "command": "display ip routing-table protocol direct",
+   "expected": "包含 192.168.12.0/24 和 192.168.10.0/24 条目"
+  },
+  {
+   "no": 4,
+   "check": "AR1 与 AR2 二层连通",
+   "command": "ping 192.168.12.2",
+   "expected": "Reply from 192.168.12.2: bytes=56..."
+  },
+  {
+   "no": 5,
+   "check": "AR1 ARP 表项正常",
+   "command": "display arp",
+   "expected": "存在 192.168.12.2 对应的 MAC 地址"
+  },
+  {
+   "no": 6,
+   "check": "AR1 存在指向 10.1.1.0/24 的静态路由",
+   "command": "display ip routing-table protocol static",
+   "expected": "Destination 10.1.1.0/24, NextHop 192.168.12.2"
+  },
+  {
+   "no": 7,
+   "check": "AR1 存在默认路由",
+   "command": "display ip routing-table 0.0.0.0",
+   "expected": "存在 0.0.0.0/0 条目，下一跳为 192.168.12.2"
+  },
+  {
+   "no": 8,
+   "check": "端到端连通性验证",
+   "command": "tracert 10.1.1.1",
+   "expected": "路径经过 192.168.12.1 -> 192.168.12.2 -> 10.1.1.1"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据 display 命令回显与 ping/tracert 测试结果客观打分，配置错误导致不通扣功能分，未保存或未规范命名扣规范分。"
+ },
+ "submit": [
+  "完整的 GNS3 拓扑文件 (.gns3)",
+  "各设备最终配置文件导出文本 (.cfg)",
+  "关键验证步骤的屏幕截图合集 (PNG/JPG)",
+  "实验总结文档，包含故障排查思路与命令解释 (PDF)"
+ ]
+}

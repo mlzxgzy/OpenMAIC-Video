@@ -1,0 +1,244 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第6章 高可靠与安全",
+  "code": "GS-2026-NET-M4-C6-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第6章 高可靠与安全"
+ },
+ "background": "某企业园区网核心层采用双交换机 SW1/SW2 与双路由器 AR1/AR2 架构。当前存在单点故障风险，且缺乏精细化的流量控制。本次实训旨在通过配置 VRRP 实现网关冗余，利用 BFD 加速链路故障检测，并部署 ACL 对管理网段进行访问控制。拓扑中 SW1/SW2 互联及下联 PC 属于 VLAN 10 (192.168.10.0/24)，SW1 上联 AR1、SW2 上联 AR2 属于 VLAN 12 (192.168.12.0/24)。需确保主备切换时间小于 3 秒，并验证 ACL 过滤效果。",
+ "objectives": [
+  "能在 SW1/SW2 上正确配置 VRRP 组，设定虚拟 IP 为 192.168.10.254，优先级分别为 120 和 100。",
+  "能配置 VRRP 抢占模式及延迟时间，避免网络震荡导致频繁切换。",
+  "能在 SW1/SW2 上启用 BFD 会话并与 VRRP 联动，实现毫秒级故障检测。",
+  "能配置基本 ACL 限制非授权主机访问设备管理接口。",
+  "能配置高级 ACL 禁止特定源地址访问互联网出口方向。",
+  "能通过 display 命令验证 VRRP 状态、BFD 会话及 ACL 命中计数。"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "所有操作必须在 system-view 模式下执行，保存配置使用 save 命令。",
+   "BFD 会话建立需要两端参数匹配，注意 min-transmit-interval 等定时器设置。",
+   "ACL 应用方向 in/out 需根据数据流向仔细判断，错误方向会导致策略不生效。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "基础网络连通性检查",
+   "brief": "确认 SW1/SW2 的 VLAN 10 和 VLAN 12 配置正确，接口状态 Up，IP 地址配置无误，确保底层二层/三层互通正常，为后续高可靠配置奠定基础。",
+   "designMinutes": 10,
+   "deliverable": "display vlan brief 和 display ip interface brief 截图",
+   "steps": [
+    {
+     "text": "在 SW1 上查看 VLAN 信息",
+     "command": "display vlan brief"
+    },
+    {
+     "text": "在 SW1 上查看接口 IP 状态",
+     "command": "display ip interface brief"
+    },
+    {
+     "text": "测试 SW1 到 AR1 的连通性",
+     "command": "ping 192.168.12.1"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "配置 VRRP 主备网关",
+   "brief": "在 SW1 和 SW2 的 Vlanif10 接口上配置 VRRP。SW1 为主用（Master），优先级 120；SW2 为备用（Backup），优先级 100。开启抢占模式，延迟 20 秒。",
+   "designMinutes": 15,
+   "deliverable": "display vrrp 输出，显示 Master/Backup 状态",
+   "steps": [
+    {
+     "text": "进入 SW1 的 Vlanif10 接口",
+     "command": "interface Vlanif10"
+    },
+    {
+     "text": "配置 VRRP 虚拟 IP 和优先级",
+     "command": "vrrp vrid 1 virtual-ip 192.168.10.254\nvrrp vrid 1 priority 120"
+    },
+    {
+     "text": "配置抢占模式及延迟",
+     "command": "vrrp vrid 1 preempt-mode timer delay 20"
+    },
+    {
+     "text": "在 SW2 上执行类似配置，优先级设为 100",
+     "command": "interface Vlanif10\nvrrp vrid 1 virtual-ip 192.168.10.254\nvrrp vrid 1 priority 100"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "配置 BFD 快速检测",
+   "brief": "在 SW1/SW2 的上行接口（连接 AR1/AR2 的接口）配置 BFD 会话，用于检测上行链路故障。将 BFD 与 VRRP 关联，当 BFD 检测到下行或上行故障时触发 VRRP 切换。",
+   "designMinutes": 20,
+   "deliverable": "display bfd session all 输出，状态为 Up",
+   "steps": [
+    {
+     "text": "全局启用 BFD",
+     "command": "bfd"
+    },
+    {
+     "text": "在 SW1 上行接口配置 BFD 会话",
+     "command": "interface GigabitEthernet0/0/1\nbfd bind peer-ip 192.168.12.1 source-ip 192.168.12.2 auto"
+    },
+    {
+     "text": "在 SW1 Vlanif10 绑定 BFD 会话以联动 VRRP",
+     "command": "interface Vlanif10\nvrrp vrid 1 track bfd-session 1 increased 30"
+    },
+    {
+     "text": "在 SW2 上执行对应配置",
+     "command": "bfd\ninterface GigabitEthernet0/0/1\nbfd bind peer-ip 192.168.12.2 source-ip 192.168.12.3 auto\ninterface Vlanif10\nvrrp vrid 1 track bfd-session 1 increased 30"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "配置基本 ACL 管理控制",
+   "brief": "创建基本 ACL 2000，允许 192.168.10.0/24 网段访问设备，拒绝其他源地址。将其应用到 SW1/SW2 的管理接口入方向，保护设备安全。",
+   "designMinutes": 15,
+   "deliverable": "display acl 2000 输出，包含 permit/deny 规则",
+   "steps": [
+    {
+     "text": "创建基本 ACL 2000",
+     "command": "acl number 2000\nrule 5 permit source 192.168.10.0 0.0.0.255\nrule 10 deny"
+    },
+    {
+     "text": "在 SW1 管理接口应用 ACL",
+     "command": "interface Vlanif10\ntraffic-filter inbound acl 2000"
+    },
+    {
+     "text": "在 SW2 管理接口应用 ACL",
+     "command": "interface Vlanif10\ntraffic-filter inbound acl 2000"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "配置高级 ACL 流量过滤",
+   "brief": "创建高级 ACL 3000，禁止 PC1 (192.168.10.10) 访问外网 HTTP 服务 (目的端口 80)。在 SW1 下行接口出方向应用该 ACL。",
+   "designMinutes": 15,
+   "deliverable": "display acl 3000 输出，命中计数增加",
+   "steps": [
+    {
+     "text": "创建高级 ACL 3000",
+     "command": "acl number 3000\nrule 5 deny tcp source 192.168.10.10 0 destination-port eq 80\nrule 10 permit ip"
+    },
+    {
+     "text": "在 SW1 下行接口应用 ACL",
+     "command": "interface GigabitEthernet0/0/2\ntraffic-filter outbound acl 3000"
+    },
+    {
+     "text": "模拟 PC1 发起 HTTP 请求并查看命中",
+     "command": "display acl 3000"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合故障切换验证",
+   "brief": "断开 SW1 上行链路，观察 VRRP 是否因 BFD 检测失败而切换至 SW2。恢复链路后，验证 SW1 是否在延迟后重新抢占为主用。记录切换过程和时间。",
+   "designMinutes": 25,
+   "deliverable": "切换前后的 display vrrp 对比截图，日志记录",
+   "steps": [
+    {
+     "text": "查看初始 VRRP 状态",
+     "command": "display vrrp"
+    },
+    {
+     "text": "关闭 SW1 上行接口模拟故障",
+     "command": "interface GigabitEthernet0/0/1\nshutdown"
+    },
+    {
+     "text": "立即查看 SW2 的 VRRP 状态",
+     "command": "display vrrp"
+    },
+    {
+     "text": "恢复 SW1 接口，等待 20 秒后查看状态",
+     "command": "undo shutdown\ndisplay vrrp"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "VLAN 配置正确",
+   "command": "display vlan 10",
+   "expected": "VLAN 10 存在，描述为 Management，包含相应接口"
+  },
+  {
+   "no": 2,
+   "check": "VRRP 主备角色正确",
+   "command": "display vrrp",
+   "expected": "SW1 显示 State: Master, Priority: 120; SW2 显示 State: Backup, Priority: 100"
+  },
+  {
+   "no": 3,
+   "check": "VRRP 抢占配置生效",
+   "command": "display vrrp verbose",
+   "expected": "Preempt Mode: Enable, Delay Time: 20s"
+  },
+  {
+   "no": 4,
+   "check": "BFD 会话建立成功",
+   "command": "display bfd session all",
+   "expected": "State: Up, Local Discriminator 和 Remote Discriminator 已分配"
+  },
+  {
+   "no": 5,
+   "check": "BFD 与 VRRP 联动配置",
+   "command": "display vrrp verbose",
+   "expected": "Track BFD Session 字段显示绑定的会话 ID"
+  },
+  {
+   "no": 6,
+   "check": "基本 ACL 规则正确",
+   "command": "display acl 2000",
+   "expected": "Rule 5 permit source 192.168.10.0 0.0.0.255; Rule 10 deny"
+  },
+  {
+   "no": 7,
+   "check": "高级 ACL 规则正确",
+   "command": "display acl 3000",
+   "expected": "Rule 5 deny tcp ... destination-port eq 80"
+  },
+  {
+   "no": 8,
+   "check": "ACL 应用方向正确",
+   "command": "display traffic-filter applied-record",
+   "expected": "显示 ACL 2000 应用在 Vlanif10 inbound，ACL 3000 应用在 Gi0/0/2 outbound"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：依据 display 命令回显的关键字匹配度及实验报告完整性评分。"
+ },
+ "submit": [
+  "完整的 GNS3 拓扑文件 (.gns3)",
+  "SW1 和 SW2 的最终配置文件文本 (.cfg)",
+  "关键验证步骤的屏幕截图包 (zip)",
+  "实验报告文档，包含故障切换时间测量数据和分析"
+ ]
+}

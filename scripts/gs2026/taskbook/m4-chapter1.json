@@ -1,0 +1,279 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：VRP 基础与设备管理",
+  "code": "GS-2026-NET-M4-C1-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第1章 VRP 基础与设备管理"
+ },
+ "background": "本次实训基于 GNS3 仿真环境，部署两台 AR6120 路由器（AR1/AR2）和两台 S5735 交换机（SW1/SW2）。互联链路使用 192.168.12.0/24 网段，管理平面规划为 192.168.10.0/24。学员需掌握通过 Console 或 SSH 登录设备，熟练切换用户视图与系统视图，利用 ? 和 Tab 键进行命令补全，并能够执行配置保存、查看版本信息及通过 TFTP/FTP 协议备份和恢复 vrpcfg.zip 配置文件，确保设备在重启后配置不丢失且具备可回滚能力。",
+ "objectives": [
+  "能正确区分 <AR1> 用户视图与 [AR1] 系统视图，并使用 system-view、quit、return 命令进行层级切换。",
+  "熟练使用 ? 帮助信息和 Tab 键补全功能，提高命令行输入效率与准确性。",
+  "掌握 display version、display current-configuration 等常用信息查看命令。",
+  "理解 save 命令的作用，能完成配置保存并验证重启后配置生效。",
+  "能通过 TFTP 客户端将设备配置文件 vrpcfg.zip 上传至 PC 进行备份。",
+  "能执行 reset saved-configuration 清空配置，并从 FTP/TFTP 服务器恢复指定配置文件。"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "严禁使用非 VRP 命令格式，所有操作必须基于华为 VRP 语法。",
+   "执行 reset saved-configuration 前务必确认已备份当前有效配置，防止数据丢失。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "设备登录与视图切换",
+   "brief": "通过 Console 登录 AR1，识别当前视图，进入系统视图修改主机名为 AR1，再进入接口视图配置 GE0/0/0 IP 地址，最后返回用户视图。",
+   "designMinutes": 10,
+   "deliverable": "截图显示不同视图下的提示符变化及配置结果",
+   "steps": [
+    {
+     "text": "启动 AR1 并通过 Console 登录，观察默认提示符",
+     "command": "<Huawei>"
+    },
+    {
+     "text": "进入系统视图并修改设备名称",
+     "command": "system-view\nsysname AR1"
+    },
+    {
+     "text": "进入 GigabitEthernet0/0/0 接口视图",
+     "command": "interface GigabitEthernet 0/0/0"
+    },
+    {
+     "text": "配置接口 IP 地址 192.168.12.1/24",
+     "command": "ip address 192.168.12.1 255.255.255.0"
+    },
+    {
+     "text": "直接返回用户视图",
+     "command": "return"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "命令行辅助与信息查看",
+   "brief": "在 AR1 上练习使用 ? 获取命令帮助，使用 Tab 补全长命令，并查看设备版本、当前配置及接口状态信息。",
+   "designMinutes": 10,
+   "deliverable": "记录使用的补全技巧及 display 命令输出关键行",
+   "steps": [
+    {
+     "text": "在用户视图下输入 dis? 查看所有以 dis 开头的命令",
+     "command": "dis?"
+    },
+    {
+     "text": "输入 disp 并按 Tab 键自动补全为 display",
+     "command": "disp<Tab>"
+    },
+    {
+     "text": "查看设备软件版本信息",
+     "command": "display version"
+    },
+    {
+     "text": "查看当前生效的配置",
+     "command": "display current-configuration"
+    },
+    {
+     "text": "查看接口简要状态",
+     "command": "display interface brief"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "配置保存与重启验证",
+   "brief": "保存 AR1 当前运行配置到存储介质，重启设备，验证配置是否保留，并检查下次启动配置文件。",
+   "designMinutes": 15,
+   "deliverable": "save 成功提示及重启后 display startup 输出",
+   "steps": [
+    {
+     "text": "保存当前配置",
+     "command": "save"
+    },
+    {
+     "text": "确认保存操作（输入 y）",
+     "command": "y"
+    },
+    {
+     "text": "查看下次启动配置文件",
+     "command": "display startup"
+    },
+    {
+     "text": "重启设备",
+     "command": "reboot"
+    },
+    {
+     "text": "重启后再次查看配置确认存在",
+     "command": "display current-configuration | include sysname"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "TFTP 配置备份",
+   "brief": "假设 PC 端已开启 TFTP 服务（IP: 192.168.10.100），将 AR1 的配置文件 vrpcfg.zip 上传至 PC 进行备份。",
+   "designMinutes": 15,
+   "deliverable": "PC 端收到 vrpcfg.zip 文件，设备端显示传输成功",
+   "steps": [
+    {
+     "text": "进入系统视图",
+     "command": "system-view"
+    },
+    {
+     "text": "执行 TFTP 上传命令",
+     "command": "tftp 192.168.10.100 put vrpcfg.zip"
+    },
+    {
+     "text": "等待传输完成，检查文件大小",
+     "command": "dir"
+    },
+    {
+     "text": "返回用户视图",
+     "command": "quit"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "配置清空与 FTP 恢复",
+   "brief": "清空 AR1 的保存配置，重启使设备回到出厂状态，然后通过 FTP 从 PC 下载之前备份的配置文件并应用。",
+   "designMinutes": 20,
+   "deliverable": "设备恢复原有 sysname 和 IP 配置",
+   "steps": [
+    {
+     "text": "清空保存配置",
+     "command": "reset saved-configuration"
+    },
+    {
+     "text": "确认清空操作",
+     "command": "y"
+    },
+    {
+     "text": "重启设备",
+     "command": "reboot"
+    },
+    {
+     "text": "重启后进入系统视图，配置管理口 IP 以便连接 PC",
+     "command": "system-view\ninterface GigabitEthernet 0/0/1\nip address 192.168.10.1 255.255.255.0"
+    },
+    {
+     "text": "通过 FTP 下载配置文件",
+     "command": "ftp 192.168.10.100\nuser admin password123\nget vrpcfg.zip"
+    },
+    {
+     "text": "设置下次启动文件并重启",
+     "command": "startup saved-configuration vrpcfg.zip\nreboot"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合排错：SSH 登录与权限管理",
+   "brief": "在 AR1 上配置 SSH 服务，创建管理员用户，允许远程登录，并从 SW1 通过 SSH 登录 AR1 验证连通性与权限。",
+   "designMinutes": 20,
+   "deliverable": "SW1 成功 SSH 登录 AR1 并执行 display 命令",
+   "steps": [
+    {
+     "text": "生成 RSA 密钥对",
+     "command": "rsa local-key-pair create"
+    },
+    {
+     "text": "配置 AAA 认证模式",
+     "command": "aaa\nlocal-user admin class manage\npassword hash Huawei@123\nservice-type ssh terminal ftp\nauthorization-attribute user-role network-admin"
+    },
+    {
+     "text": "启用 SSH 服务",
+     "command": "ssh server enable"
+    },
+    {
+     "text": "在 SW1 上尝试 SSH 登录 AR1",
+     "command": "ssh 192.168.12.1 -l admin"
+    },
+    {
+     "text": "输入密码并验证身份",
+     "command": "Huawei@123\ndisplay users"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "AR1 主机名是否正确修改",
+   "command": "display current-configuration | include sysname",
+   "expected": "sysname AR1"
+  },
+  {
+   "no": 2,
+   "check": "GE0/0/0 接口 IP 是否配置",
+   "command": "display ip interface brief",
+   "expected": "GigabitEthernet0/0/0 192.168.12.1 up up"
+  },
+  {
+   "no": 3,
+   "check": "VRP 版本是否为 V300R022",
+   "command": "display version",
+   "expected": "Version 300R022"
+  },
+  {
+   "no": 4,
+   "check": "配置文件是否已保存",
+   "command": "display startup",
+   "expected": "Startup configuration file: vrpcfg.zip"
+  },
+  {
+   "no": 5,
+   "check": "TFTP 备份文件是否存在于 PC",
+   "command": "N/A (Check on PC)",
+   "expected": "vrpcfg.zip 文件大小非零"
+  },
+  {
+   "no": 6,
+   "check": "重置配置后设备是否无自定义配置",
+   "command": "display current-configuration",
+   "expected": "仅包含默认配置，无 sysname AR1"
+  },
+  {
+   "no": 7,
+   "check": "SSH 服务是否启用",
+   "command": "display ssh server status",
+   "expected": "SSH Server Version : 2.0\nSSH Service Port : 22\nSSH Authentication timeout : 60 seconds\nSSH authentication-retries : 3\nSSH server key generation mode : auto\nSSH server key update interval : 0 minutes\nSSH server rekey interval : 0 minutes\nSSH server cipher algorithm : aes128_ctr\nSSH server hmac algorithm : sha1\nSSH server compression algorithm : none\nSSH server public key algorithm : rsa\nSSH server authentication method : password\nSSH server login user list :\nadmin"
+  },
+  {
+   "no": 8,
+   "check": "本地用户权限级别",
+   "command": "display local-user",
+   "expected": "User-name: admin\nClass: manage\nService-type: ssh terminal ftp\nAuthorization-attribute: user-role network-admin"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "根据各任务步骤完成情况、命令书写规范及最终验证结果打分。"
+ },
+ "submit": [
+  "GNS3 拓扑文件 (.gns3)",
+  "AR1 和 SW1 的最终配置文本 (.cfg)",
+  "TFTP 备份成功的屏幕截图",
+  "SSH 远程登录成功的屏幕截图"
+ ]
+}

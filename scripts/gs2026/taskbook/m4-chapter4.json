@@ -1,0 +1,241 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第4章 高级路由",
+  "code": "GS-2026-NET-M4-C4-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第4章 高级路由"
+ },
+ "background": "某企业新建数据中心，核心层部署两台华为 AR6120 路由器（AR1、AR2）作为边界网关，接入层部署两台 S5735 交换机（SW1、SW2）。现有拓扑中，AR1 与 AR2 通过 GigabitEthernet0/0/0 互联，网段为 192.168.12.0/24。SW1 下挂 VLAN 10（192.168.10.0/24），SW2 下挂 VLAN 20（192.168.20.0/24）。业务要求实现跨地域 BGP 路由互通，并针对特定网段实施路由策略过滤与属性修改，以优化流量路径并增强安全性。本次实训需完成 EBGP/IBGP 邻居建立、BGP 宣告、ACL/ip-prefix 匹配及 route-policy 应用，确保全网路由可达且策略生效。",
+ "objectives": [
+  "能正确配置 AR1 与 AR2 的 EBGP 邻居关系，验证邻居状态为 Established。",
+  "能在 AR1 上配置 IBGP 邻居（模拟内部 AS 或不同设备间），理解 peer next-hop-local 的作用。",
+  "能通过 network 命令准确宣告直连网段，并确保下一跳可达性。",
+  "能使用 ip ip-prefix 精确匹配特定路由前缀，区分于 ACL 的局限性。",
+  "能编写 route-policy 结合 if-match 和 apply 动作，对 BGP 路由进行过滤或属性修改。",
+  "能将 route-policy 应用到 BGP 邻居的 import/export 方向，并通过 display bgp routing-table 验证效果。"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "严禁使用非 VRP 命令语法，所有操作必须基于华为 VRP 平台。",
+   "配置 BGP 前请确认接口 IP 地址已正确配置且物理链路 Up。",
+   "route-policy 节点序号越小优先级越高，注意 deny 节点的放置位置。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "基础接口与直连路由配置",
+   "brief": "配置 AR1 和 AR2 的互联接口 IP，以及连接交换机的子接口或直连接口 IP，确保底层连通性。这是 BGP 建立的前提。",
+   "designMinutes": 10,
+   "deliverable": "display ip interface brief 截图，ping 测试成功记录",
+   "steps": [
+    {
+     "text": "进入 AR1 系统视图，配置 GE0/0/0 接口 IP",
+     "command": "interface GigabitEthernet0/0/0\nip address 192.168.12.1 255.255.255.0\nundo shutdown"
+    },
+    {
+     "text": "进入 AR2 系统视图，配置 GE0/0/0 接口 IP",
+     "command": "interface GigabitEthernet0/0/0\nip address 192.168.12.2 255.255.255.0\nundo shutdown"
+    },
+    {
+     "text": "在 AR1 上 ping 通 AR2 互联地址",
+     "command": "ping 192.168.12.2"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "EBGP 邻居建立与宣告",
+   "brief": "在 AR1 (AS 65001) 和 AR2 (AS 65002) 之间建立 EBGP 邻居，并宣告各自连接的 LAN 网段。验证邻居状态及路由表。",
+   "designMinutes": 15,
+   "deliverable": "display bgp peer 输出，显示邻居状态为 Established",
+   "steps": [
+    {
+     "text": "在 AR1 启动 BGP 进程并配置 Router-ID",
+     "command": "bgp 65001\nrouter-id 1.1.1.1"
+    },
+    {
+     "text": "在 AR1 配置 EBGP 邻居指向 AR2",
+     "command": "peer 192.168.12.2 as-number 65002"
+    },
+    {
+     "text": "在 AR1 宣告本地网段 192.168.10.0/24",
+     "command": "ipv4-family unicast\nnetwork 192.168.10.0 255.255.255.0"
+    },
+    {
+     "text": "在 AR2 执行对称配置并宣告 192.168.20.0/24",
+     "command": "bgp 65002\nrouter-id 2.2.2.2\npeer 192.168.12.1 as-number 65001\nipv4-family unicast\nnetwork 192.168.20.0 255.255.255.0"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "IBGP 模拟与 Next-Hop-Local 配置",
+   "brief": "假设 AR1 内部有另一台逻辑设备或通过 Loopback 模拟 IBGP 场景，配置 peer next-hop-local 以确保从 EBGP 学到的路由在 IBGP 域内下一跳可达。",
+   "designMinutes": 10,
+   "deliverable": "display bgp routing-table 中下一跳地址变化对比",
+   "steps": [
+    {
+     "text": "在 AR1 上创建 Loopback0 用于模拟 IBGP 邻居 ID",
+     "command": "interface Loopback0\nip address 1.1.1.1 255.255.255.255"
+    },
+    {
+     "text": "在 AR1 BGP 视图下，对特定邻居启用 next-hop-local",
+     "command": "bgp 65001\npeer 192.168.12.2 next-hop-local"
+    },
+    {
+     "text": "检查路由表中来自 EBGP 的路由下一跳是否变为本地",
+     "command": "display bgp routing-table"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "IP Prefix 列表配置",
+   "brief": "创建一个 ip-prefix 列表，仅允许匹配 192.168.10.0/24 网段，拒绝其他所有路由。此列表将用于后续路由策略。",
+   "designMinutes": 10,
+   "deliverable": "display ip ip-prefix 输出，确认规则存在",
+   "steps": [
+    {
+     "text": "定义名为 PERMIT_10 的 ip-prefix，允许 /24 掩码",
+     "command": "ip ip-prefix PERMIT_10 index 10 permit 192.168.10.0 24"
+    },
+    {
+     "text": "定义默认拒绝规则（可选，视具体需求，此处显式拒绝大网段）",
+     "command": "ip ip-prefix PERMIT_10 index 20 deny 0.0.0.0 0 less-equal 32"
+    },
+    {
+     "text": "验证 ip-prefix 配置",
+     "command": "display ip ip-prefix name PERMIT_10"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "Route-Policy 策略编写与应用",
+   "brief": "编写 route-policy FILTER_IN，引用上述 ip-prefix，动作为 permit。将其应用到 AR2 接收 AR1 路由的方向（import），观察路由过滤效果。",
+   "designMinutes": 15,
+   "deliverable": "display route-policy FILTER_IN 详情，AR2 路由表变化",
+   "steps": [
+    {
+     "text": "创建 route-policy 节点 10，匹配 PERMIT_10",
+     "command": "route-policy FILTER_IN permit node 10\nif-match ip-prefix PERMIT_10"
+    },
+    {
+     "text": "创建 route-policy 节点 20，默认拒绝其他",
+     "command": "route-policy FILTER_IN deny node 20"
+    },
+    {
+     "text": "在 AR2 的 BGP 邻居入方向应用该策略",
+     "command": "bgp 65002\npeer 192.168.12.1 route-policy FILTER_IN import"
+    },
+    {
+     "text": "刷新路由以立即生效",
+     "command": "refresh bgp all export\nrefresh bgp all import"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合排错与验证",
+   "brief": "模拟故障场景（如策略误配导致路由丢失），利用 display 命令排查原因，修正配置，确保最终全网路由符合预期策略。",
+   "designMinutes": 20,
+   "deliverable": "最终正确的 display bgp routing-table 截图及排错过程记录",
+   "steps": [
+    {
+     "text": "检查 AR2 是否学习到 192.168.10.0/24 路由",
+     "command": "display bgp routing-table 192.168.10.0"
+    },
+    {
+     "text": "若未学到，检查策略匹配情况及邻居状态",
+     "command": "display bgp peer verbose\nroute-policy FILTER_IN permit node 10\nundo if-match ip-prefix PERMIT_10\napply local-preference 200"
+    },
+    {
+     "text": "重新应用策略并验证",
+     "command": "bgp 65002\npeer 192.168.12.1 route-policy FILTER_IN import\nrefresh bgp all import"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "AR1 与 AR2 互联接口连通性",
+   "command": "ping -a 192.168.12.1 192.168.12.2",
+   "expected": "Ping statistics for 192.168.12.2: Packets: Sent = 5, Received = 5, Lost = 0"
+  },
+  {
+   "no": 2,
+   "check": "AR1 BGP 邻居状态",
+   "command": "display bgp peer",
+   "expected": "Peer 192.168.12.2 State: Established"
+  },
+  {
+   "no": 3,
+   "check": "AR2 BGP 邻居状态",
+   "command": "display bgp peer",
+   "expected": "Peer 192.168.12.1 State: Established"
+  },
+  {
+   "no": 4,
+   "check": "AR1 路由表包含本地宣告网段",
+   "command": "display bgp routing-table",
+   "expected": "Network 192.168.10.0/24 Present in table"
+  },
+  {
+   "no": 5,
+   "check": "AR2 路由表包含远端网段",
+   "command": "display bgp routing-table",
+   "expected": "Network 192.168.10.0/24 Present in table with valid next-hop"
+  },
+  {
+   "no": 6,
+   "check": "IP Prefix 列表配置正确",
+   "command": "display ip ip-prefix name PERMIT_10",
+   "expected": "Index 10 Permit 192.168.10.0/24"
+  },
+  {
+   "no": 7,
+   "check": "Route Policy 配置正确",
+   "command": "display route-policy FILTER_IN",
+   "expected": "Node 10 Permit, Match ip-prefix PERMIT_10"
+  },
+  {
+   "no": 8,
+   "check": "策略生效后路由过滤验证",
+   "command": "display bgp routing-table 192.168.10.0",
+   "expected": "Route exists and attributes match policy (e.g., Local Preference)"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：根据每个任务的交付物质量及验证命令回显结果打分。配置错误扣对应分值，无法通过 display 命令验证的功能点不得分。"
+ },
+ "submit": [
+  "GNS3 拓扑文件 (.gns3)",
+  "AR1 完整配置文件导出文本",
+  "AR2 完整配置文件导出文本",
+  "关键步骤的 display 命令回显截图（至少 5 张）",
+  "实训报告文档（含排错思路）"
+ ]
+}

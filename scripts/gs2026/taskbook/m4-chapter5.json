@@ -1,0 +1,252 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第5章 MPLS VPN（L3VPN 基础）",
+  "code": "GS-2026-NET-M4-C5-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第5章 MPLS VPN（L3VPN 基础）"
+ },
+ "background": "现有拓扑包含两台核心路由器 AR1、AR2 和两台接入交换机 SW1、SW2。AR1 与 AR2 通过 GigabitEthernet0/0/0 互联，地址规划为 192.168.12.0/24；管理网段为 192.168.10.0/24。当前网络仅运行 OSPF 实现底层连通性，未部署 MPLS。本次任务目标是在 AR1 和 AR2 上启用 MPLS 及 LDP 协议建立标签交换路径（LSP），并在 PE 设备上创建 VPN 实例（VRF），配置 RD 和 RT，将用户侧接口绑定至 VRF，最终实现不同 VPN 用户间的路由隔离与互通，并掌握相关 display 命令的判读方法。",
+ "objectives": [
+  "能正确配置 mpls lsr-id 并在全局及接口视图下使能 MPLS 功能",
+  "能配置 LDP 会话并验证邻居状态为 Operational",
+  "能通过 display mpls lsp 查看入站、出站及转发标签信息",
+  "能创建 ip vpn-instance 并配置唯一的 route-distinguisher (RD)",
+  "能配置 vpn-target 实现路由的导入导出控制",
+  "能将物理接口绑定到指定 VRF 并验证路由表隔离效果"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "严禁使用非 VRP 命令语法，所有操作必须基于华为 VRP 平台",
+   "配置 MPLS 前需确保底层 IGP（如 OSPF）已完全收敛且链路可达",
+   "VRF 绑定后接口不再参与全局路由表计算，需注意默认路由或静态路由的配置位置"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "MPLS 全局使能与 LSR ID 配置",
+   "brief": "在 AR1 和 AR2 上配置唯一的 MPLS LSR ID，并在全局视图下使能 MPLS 功能。这是建立标签交换路径的前提条件，LSR ID 通常建议使用 Loopback 接口地址以确保稳定性。",
+   "designMinutes": 10,
+   "deliverable": "display current-configuration | include mpls 截图",
+   "steps": [
+    {
+     "text": "进入系统视图",
+     "command": "system-view"
+    },
+    {
+     "text": "配置 AR1 的 LSR ID 为 1.1.1.1",
+     "command": "mpls lsr-id 1.1.1.1"
+    },
+    {
+     "text": "全局使能 MPLS",
+     "command": "mpls"
+    },
+    {
+     "text": "返回用户视图保存配置",
+     "command": "quit; save"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "接口 MPLS 与 LDP 使能",
+   "brief": "在 AR1 和 AR2 的连接接口 GigabitEthernet0/0/0 上使能 MPLS 和 LDP。LDP 用于分发标签映射，只有两端都开启 LDP 才能建立会话并生成 LSP。",
+   "designMinutes": 10,
+   "deliverable": "display mpls interface 输出记录",
+   "steps": [
+    {
+     "text": "进入接口视图",
+     "command": "interface GigabitEthernet0/0/0"
+    },
+    {
+     "text": "使能 MPLS",
+     "command": "mpls"
+    },
+    {
+     "text": "使能 LDP",
+     "command": "mpls ldp enable"
+    },
+    {
+     "text": "退出接口视图",
+     "command": "quit"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "验证 LDP 会话与 LSP 建立",
+   "brief": "检查 LDP 对等体是否建立成功，状态应为 Operational。同时查看 MPLS 转发表，确认是否存在指向对端 Loopback 地址的标签交换路径（LSP）。",
+   "designMinutes": 15,
+   "deliverable": "display mpls ldp peer 和 display mpls lsp 截图",
+   "steps": [
+    {
+     "text": "查看 LDP 对等体状态",
+     "command": "display mpls ldp peer"
+    },
+    {
+     "text": "查看 MPLS 标签交换路径",
+     "command": "display mpls lsp"
+    },
+    {
+     "text": "分析输出中的下一跳和出接口",
+     "command": "—"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "创建 VPN 实例与配置 RD",
+   "brief": "在 AR1 上创建名为 vpn1 的 VPN 实例，并配置 Route Distinguisher (RD) 为 1:1。RD 用于区分不同客户相同 IP 地址空间的路由，是 VRF 的核心标识。",
+   "designMinutes": 10,
+   "deliverable": "display ip vpn-instance verbose 输出",
+   "steps": [
+    {
+     "text": "进入系统视图",
+     "command": "system-view"
+    },
+    {
+     "text": "创建 VPN 实例",
+     "command": "ip vpn-instance vpn1"
+    },
+    {
+     "text": "配置 RD",
+     "command": "route-distinguisher 1:1"
+    },
+    {
+     "text": "退出 VPN 实例视图",
+     "command": "quit"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "配置 RT 与接口绑定 VRF",
+   "brief": "在 vpn1 实例中配置 Route Target (RT) 为 1:1 both，允许路由导入和导出。随后将 AR1 连接用户的接口 GigabitEthernet0/0/1 绑定到 vpn1 实例，实现流量隔离。",
+   "designMinutes": 15,
+   "deliverable": "display ip routing-table vpn-instance vpn1 截图",
+   "steps": [
+    {
+     "text": "进入 vpn1 实例视图",
+     "command": "ip vpn-instance vpn1"
+    },
+    {
+     "text": "配置 RT 导入导出策略",
+     "command": "vpn-target 1:1 both"
+    },
+    {
+     "text": "进入用户侧接口",
+     "command": "interface GigabitEthernet0/0/1"
+    },
+    {
+     "text": "绑定 VPN 实例",
+     "command": "ip binding vpn-instance vpn1"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合验证与故障排查模拟",
+   "brief": "模拟一个常见错误场景：假设 RT 配置不匹配导致路由无法学习。学生需通过 display 命令定位问题，修正配置，并验证从用户侧 ping 通对端用户侧 IP 的过程，观察 MPLS 标签封装情况。",
+   "designMinutes": 20,
+   "deliverable": "ping 测试截图及 debug mpls packet 简要日志（如有权限）",
+   "steps": [
+    {
+     "text": "检查 VRF 路由表是否有对端路由",
+     "command": "display ip routing-table vpn-instance vpn1"
+    },
+    {
+     "text": "若缺失，检查 BGP 或静态路由配置及 RT 匹配",
+     "command": "display bgp vpnv4 all routing-table"
+    },
+    {
+     "text": "执行连通性测试",
+     "command": "ping -vpn-instance vpn1 192.168.20.1"
+    },
+    {
+     "text": "记录测试结果",
+     "command": "—"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "AR1 LSR ID 配置正确",
+   "command": "display mpls lsr-id",
+   "expected": "显示 LSR ID 为 1.1.1.1"
+  },
+  {
+   "no": 2,
+   "check": "AR1 接口 MPLS 使能",
+   "command": "display mpls interface",
+   "expected": "Gi0/0/0 状态为 Up，MPLS 使能"
+  },
+  {
+   "no": 3,
+   "check": "LDP 会话建立",
+   "command": "display mpls ldp peer",
+   "expected": "Peer 状态为 Operational，Session ID 正常"
+  },
+  {
+   "no": 4,
+   "check": "LSP 存在",
+   "command": "display mpls lsp",
+   "expected": "存在指向 2.2.2.2/32 的 Ingress/Egress LSP"
+  },
+  {
+   "no": 5,
+   "check": "VPN 实例存在",
+   "command": "display ip vpn-instance",
+   "expected": "列表中包含 vpn1"
+  },
+  {
+   "no": 6,
+   "check": "RD 配置正确",
+   "command": "display ip vpn-instance verbose",
+   "expected": "vpn1 的 RD 显示为 1:1"
+  },
+  {
+   "no": 7,
+   "check": "接口绑定 VRF",
+   "command": "display ip interface brief",
+   "expected": "Gi0/0/1 所属 VPN 实例列显示 vpn1"
+  },
+  {
+   "no": 8,
+   "check": "VRF 路由隔离",
+   "command": "display ip routing-table vpn-instance vpn1",
+   "expected": "仅显示属于 vpn1 的路由，无全局路由干扰"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：依据交付物截图与命令行回显进行客观评分，配置错误扣对应分值，未保存配置酌情扣分。"
+ },
+ "submit": [
+  "完整配置文件文本（display current-configuration）",
+  "关键验证命令的回显截图（至少 5 张）",
+  "Ping 测试成功的截图",
+  "实验报告文档（含拓扑图与配置思路简述）"
+ ]
+}

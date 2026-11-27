@@ -1,0 +1,231 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第7章 网络排错",
+  "code": "GS-2026-NET-M4-C7-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第7章 网络排错"
+ },
+ "background": "某企业核心网段出现间歇性丢包与终端无法获取IP地址的故障。拓扑包含两台AR6120路由器（AR1/AR2）和两台S5735交换机（SW1/SW2）。互联链路使用192.168.12.0/24，管理网段为192.168.10.0/24，业务VLAN包括10、20、30。本次实训要求学员模拟运维工程师角色，利用VRP display命令体系，从物理层接口状态、数据链路层MAC/ARP表项、网络层路由表及日志告警四个维度进行系统性排查，定位并记录故障点，最终恢复网络连通性。",
+ "objectives": [
+  "能够熟练使用display interface命令检查物理层状态及错误计数器增长情况",
+  "能够通过display ip interface brief快速确认三层接口协议状态与IP配置",
+  "能够利用display arp和display mac-address-table定位二层终端接入与转发异常",
+  "能够通过display ip routing-table分析路由缺失或下一跳不可达问题",
+  "能够查阅display logbuffer和display trapbuffer以识别设备告警与历史事件",
+  "能够综合使用display cpu-usage等命令排除因资源耗尽导致的网络性能下降"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "所有操作必须在用户视图或系统视图下执行，严禁修改非本任务指定的配置",
+   "观察display命令输出时，注意区分实时计数与累计计数，必要时先清零再测试"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "物理层与接口状态巡检",
+   "brief": "检查AR1与AR2之间互联链路的物理状态。通过查看接口详细信息，判断是否存在CRC错误或输入丢弃，确认接口是否Up/Down正常。",
+   "designMinutes": 15,
+   "deliverable": "接口状态截图及错误计数器分析报告",
+   "steps": [
+    {
+     "text": "在AR1上查看指定接口的简要状态信息",
+     "command": "display interface brief"
+    },
+    {
+     "text": "深入查看GE0/0/0接口的详细统计信息，重点关注错误计数",
+     "command": "display interface GigabitEthernet 0/0/0"
+    },
+    {
+     "text": "若发现错误计数持续增长，尝试清除计数器后再次观察",
+     "command": "reset counters interface GigabitEthernet 0/0/0"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "三层接口与IP配置核查",
+   "brief": "验证AR1和AR2的管理接口及互联接口IP配置是否正确，确保协议状态为Up，且掩码匹配子网划分要求。",
+   "designMinutes": 15,
+   "deliverable": "IP接口摘要表",
+   "steps": [
+    {
+     "text": "查看所有接口的IP地址及协议状态摘要",
+     "command": "display ip interface brief"
+    },
+    {
+     "text": "针对特定接口（如GE0/0/1）检查详细的IP配置参数",
+     "command": "display ip interface GigabitEthernet 0/0/1"
+    },
+    {
+     "text": "确认管理VLANIF接口状态是否正常",
+     "command": "display vlanif 10"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "二层转发与终端定位",
+   "brief": "在SW1上检查MAC地址表和ARP表，确认PC终端是否学习到正确的MAC地址，以及网关ARP条目是否完整。",
+   "designMinutes": 15,
+   "deliverable": "MAC与ARP表项对比记录",
+   "steps": [
+    {
+     "text": "查看SW1上的动态MAC地址表，确认端口绑定关系",
+     "command": "display mac-address-table"
+    },
+    {
+     "text": "查看SW1上的ARP表，确认网关IP对应的MAC地址",
+     "command": "display arp"
+    },
+    {
+     "text": "在AR1上查看ARP表，验证跨网段通信的邻居解析情况",
+     "command": "display arp all"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "路由表分析与连通性诊断",
+   "brief": "检查AR1的路由表，确认到达目标网段的路由条目存在且下一跳正确。使用ping命令结合路由表进行端到端连通性测试。",
+   "designMinutes": 15,
+   "deliverable": "路由表截图及Ping测试结果",
+   "steps": [
+    {
+     "text": "查看AR1的完整IP路由表",
+     "command": "display ip routing-table"
+    },
+    {
+     "text": "过滤查看去往特定目的网段的路由明细",
+     "command": "display ip routing-table protocol static"
+    },
+    {
+     "text": "测试到对端路由器互联接口的连通性",
+     "command": "ping 192.168.12.2"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "日志与告警信息收集",
+   "brief": "查询设备的日志缓冲区，查找近期关于接口震荡、认证失败或配置变更的记录，辅助定位间歇性故障原因。",
+   "designMinutes": 15,
+   "deliverable": "关键日志条目摘录",
+   "steps": [
+    {
+     "text": "查看最近产生的日志信息",
+     "command": "display logbuffer"
+    },
+    {
+     "text": "查看SNMP Trap发送记录，确认是否有未送达的告警",
+     "command": "display trapbuffer"
+    },
+    {
+     "text": "筛选包含'LINK'关键字的日志，关注链路状态变化",
+     "command": "display logbuffer | include LINK"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "系统资源监控与综合排错",
+   "brief": "检查CPU和内存利用率，排除因资源过载导致的控制平面响应缓慢。综合前述步骤，撰写一份简明的故障排查报告。",
+   "designMinutes": 20,
+   "deliverable": "资源使用率截图及综合排查报告",
+   "steps": [
+    {
+     "text": "查看当前CPU利用率最高的进程",
+     "command": "display cpu-usage"
+    },
+    {
+     "text": "查看系统内存使用情况",
+     "command": "display memory-usage"
+    },
+    {
+     "text": "查看设备当前的硬件告警状态",
+     "command": "display alarm active"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "接口物理状态正常",
+   "command": "display interface GigabitEthernet 0/0/0",
+   "expected": "Line protocol current state: UP; Input errors/CRC errors均为0或无增长"
+  },
+  {
+   "no": 2,
+   "check": "IP地址配置正确",
+   "command": "display ip interface brief",
+   "expected": "GE0/0/0显示192.168.12.1/24，Protocol status为UP"
+  },
+  {
+   "no": 3,
+   "check": "MAC地址学习正常",
+   "command": "display mac-address-table",
+   "expected": "存在对应VLAN的动态MAC条目，端口指向连接终端的接口"
+  },
+  {
+   "no": 4,
+   "check": "ARP表项存在",
+   "command": "display arp",
+   "expected": "包含网关IP及对应MAC地址的有效条目"
+  },
+  {
+   "no": 5,
+   "check": "路由条目存在",
+   "command": "display ip routing-table",
+   "expected": "存在去往192.168.12.0/24直连路由或静态路由"
+  },
+  {
+   "no": 6,
+   "check": "连通性测试成功",
+   "command": "ping 192.168.12.2",
+   "expected": "Reply from 192.168.12.2: bytes=56 time<1ms TTL=255"
+  },
+  {
+   "no": 7,
+   "check": "日志无严重错误",
+   "command": "display logbuffer",
+   "expected": "无Critical级别以上的持续报错日志"
+  },
+  {
+   "no": 8,
+   "check": "CPU负载正常",
+   "command": "display cpu-usage",
+   "expected": "CPU利用率低于50%，无单一进程占用过高"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据display命令输出的准确性、故障定位的逻辑性以及文档记录的完整性进行评分。"
+ },
+ "submit": [
+  "各任务对应的display命令回显截图（需包含时间戳或主机名）",
+  "故障排查逻辑流程图或文字描述",
+  "最终的网络连通性测试报告（Ping结果）",
+  "个人实训总结与反思"
+ ]
+}

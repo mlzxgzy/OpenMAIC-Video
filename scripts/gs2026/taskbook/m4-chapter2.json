@@ -1,0 +1,256 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第2章 交换技术",
+  "code": "GS-2026-NET-M4-C2-LAB",
+  "version": "V1.0",
+  "date": "2026-11-28",
+  "module": "模块四 网络排错（华为 VRP）",
+  "chapter": "第2章 交换技术"
+ },
+ "background": "某企业新建办公区，需部署基于 VLAN 的隔离网络。拓扑包含两台 S5735 交换机（SW1/SW2）和两台 AR6120 路由器（AR1/AR2）。SW1 连接研发部（VLAN 10）和市场部（VLAN 20），SW2 连接财务部（VLAN 30）。SW1 与 SW2 之间通过 Trunk 链路互联，SW1 上联至 AR1 实现三层路由。现要求完成 VLAN 批量创建、Access 接口划分、Trunk 配置及 Vlanif 网关设置，确保不同 VLAN 间可通过路由器互通，并验证广播域隔离效果。",
+ "objectives": [
+  "能使用 vlan batch 命令在 SW1/SW2 上批量创建 VLAN 10/20/30 并添加描述",
+  "能将终端接入端口配置为 Access 模式并正确划入指定 VLAN",
+  "能配置交换机互联端口为 Trunk 模式并允许特定 VLAN 通过",
+  "能在三层交换机或路由器上配置 Vlanif 接口作为网关实现 VLAN 间路由",
+  "能通过 display vlan 和 display port vlan 验证端口归属与状态",
+  "能排查因 PVID 不匹配或 allow-pass 缺失导致的 Trunk 不通故障"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
+  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
+  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "S5735 默认所有端口属于 VLAN 1，修改前请确认端口未被占用",
+   "配置 Trunk 时务必检查 PVID 是否与对端一致，否则可能导致标签剥离异常"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "VLAN 批量创建与描述",
+   "brief": "在 SW1 和 SW2 上批量创建 VLAN 10、20、30，并为每个 VLAN 添加业务描述（如 R&D, Marketing, Finance），确保 VLAN ID 无冲突且状态正常。",
+   "designMinutes": 10,
+   "deliverable": "display vlan brief 回显截图",
+   "steps": [
+    {
+     "text": "进入系统视图",
+     "command": "system-view"
+    },
+    {
+     "text": "批量创建 VLAN 10 20 30",
+     "command": "vlan batch 10 20 30"
+    },
+    {
+     "text": "进入 VLAN 10 视图并添加描述",
+     "command": "vlan 10; description R&D"
+    },
+    {
+     "text": "进入 VLAN 20 视图并添加描述",
+     "command": "vlan 20; description Marketing"
+    },
+    {
+     "text": "进入 VLAN 30 视图并添加描述",
+     "command": "vlan 30; description Finance"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "Access 接口划分",
+   "brief": "将 SW1 的 Gi0/0/1 划入 VLAN 10，Gi0/0/2 划入 VLAN 20；将 SW2 的 Gi0/0/1 划入 VLAN 30。确保接口类型为 Access 且默认 VLAN 正确。",
+   "designMinutes": 10,
+   "deliverable": "display port vlan 回显截图",
+   "steps": [
+    {
+     "text": "进入 SW1 接口 Gi0/0/1",
+     "command": "interface GigabitEthernet0/0/1"
+    },
+    {
+     "text": "设置接口类型为 Access",
+     "command": "port link-type access"
+    },
+    {
+     "text": "加入 VLAN 10",
+     "command": "port default vlan 10"
+    },
+    {
+     "text": "进入 SW2 接口 Gi0/0/1 并加入 VLAN 30",
+     "command": "interface GigabitEthernet0/0/1; port link-type access; port default vlan 30"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "Trunk 链路配置",
+   "brief": "配置 SW1 Gi0/0/24 与 SW2 Gi0/0/24 之间的互联链路为 Trunk 模式，允许 VLAN 10、20、30 通过，并禁止 VLAN 1 通过以增强安全性。",
+   "designMinutes": 15,
+   "deliverable": "display interface trunk 回显截图",
+   "steps": [
+    {
+     "text": "进入 SW1 接口 Gi0/0/24",
+     "command": "interface GigabitEthernet0/0/24"
+    },
+    {
+     "text": "设置接口类型为 Trunk",
+     "command": "port link-type trunk"
+    },
+    {
+     "text": "允许 VLAN 10 20 30 通过",
+     "command": "port trunk allow-pass vlan 10 20 30"
+    },
+    {
+     "text": "在 SW2 对应接口执行相同操作",
+     "command": "interface GigabitEthernet0/0/24; port link-type trunk; port trunk allow-pass vlan 10 20 30"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "三层网关配置 (Vlanif)",
+   "brief": "在 SW1 上创建 Vlanif 10、20、30 接口，分别配置 IP 地址 192.168.10.1/24、192.168.20.1/24、192.168.30.1/24，作为各 VLAN 的网关。",
+   "designMinutes": 15,
+   "deliverable": "display ip interface brief 回显截图",
+   "steps": [
+    {
+     "text": "创建并进入 Vlanif 10",
+     "command": "interface Vlanif10"
+    },
+    {
+     "text": "配置 IP 地址",
+     "command": "ip address 192.168.10.1 255.255.255.0"
+    },
+    {
+     "text": "创建并配置 Vlanif 20",
+     "command": "interface Vlanif20; ip address 192.168.20.1 255.255.255.0"
+    },
+    {
+     "text": "创建并配置 Vlanif 30",
+     "command": "interface Vlanif30; ip address 192.168.30.1 255.255.255.0"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "路由互通配置",
+   "brief": "若 SW1 为二层交换机，需在 AR1 上配置子接口或直连路由指向 SW1；此处假设 SW1 具备三层功能，需开启 IP 路由功能并确保 AR1 与 SW1 互联可达。",
+   "designMinutes": 10,
+   "deliverable": "display routing-table 回显截图",
+   "steps": [
+    {
+     "text": "在 SW1 上开启全局 IP 路由功能",
+     "command": "ip route-static 0.0.0.0 0.0.0.0 192.168.12.2"
+    },
+    {
+     "text": "在 AR1 上配置回程静态路由指向 SW1 网段",
+     "command": "ip route-static 192.168.10.0 255.255.255.0 192.168.12.1"
+    },
+    {
+     "text": "验证 AR1 到 SW1 的连通性",
+     "command": "ping 192.168.12.1"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合排错与验证",
+   "brief": "模拟故障场景：SW2 的 Trunk 口未允许 VLAN 30 通过，导致财务 PC 无法访问网关。请排查并修复，最后验证全网络 VLAN 间通信正常。",
+   "designMinutes": 20,
+   "deliverable": "故障排除记录及最终 ping 测试截图",
+   "steps": [
+    {
+     "text": "检查 SW2 Trunk 口允许列表",
+     "command": "display interface GigabitEthernet0/0/24"
+    },
+    {
+     "text": "发现缺少 VLAN 30，补充允许",
+     "command": "interface GigabitEthernet0/0/24; port trunk allow-pass vlan 30"
+    },
+    {
+     "text": "从 VLAN 30 主机 ping 网关",
+     "command": "ping 192.168.30.1"
+    },
+    {
+     "text": "从 VLAN 10 主机 ping VLAN 30 主机",
+     "command": "ping 192.168.30.10"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "VLAN 存在性与描述",
+   "command": "display vlan",
+   "expected": "VLAN 10/20/30 存在，Description 字段显示 R&D/Marketing/Finance"
+  },
+  {
+   "no": 2,
+   "check": "SW1 Access 端口归属",
+   "command": "display port vlan",
+   "expected": "Gi0/0/1 属于 VLAN 10，Gi0/0/2 属于 VLAN 20"
+  },
+  {
+   "no": 3,
+   "check": "SW2 Access 端口归属",
+   "command": "display port vlan",
+   "expected": "Gi0/0/1 属于 VLAN 30"
+  },
+  {
+   "no": 4,
+   "check": "Trunk 链路状态",
+   "command": "display interface trunk",
+   "expected": "Gi0/0/24 为 Trunk 模式，Allowed VLANs 包含 10,20,30"
+  },
+  {
+   "no": 5,
+   "check": "Vlanif 接口状态",
+   "command": "display ip interface brief",
+   "expected": "Vlanif10/20/30 状态为 Up，IP 地址配置正确"
+  },
+  {
+   "no": 6,
+   "check": "路由表条目",
+   "command": "display routing-table",
+   "expected": "存在指向 192.168.10.0/24 等网段的直连或静态路由"
+  },
+  {
+   "no": 7,
+   "check": "同 VLAN 连通性",
+   "command": "ping 192.168.10.2",
+   "expected": "Reply from 192.168.10.2: bytes=56..."
+  },
+  {
+   "no": 8,
+   "check": "跨 VLAN 连通性",
+   "command": "ping 192.168.30.2",
+   "expected": "Reply from 192.168.30.2: bytes=56..."
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据 display 命令输出结果进行客观判分，错误配置不得分，部分正确按比例扣分。"
+ },
+ "submit": [
+  "SW1/SW2 完整配置文件导出文本",
+  "display vlan 和 display port vlan 关键截图",
+  "display interface trunk 截图",
+  "跨 VLAN Ping 测试成功截图",
+  "故障排查思路简述文档"
+ ]
+}
