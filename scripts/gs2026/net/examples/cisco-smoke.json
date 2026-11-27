@@ -1,0 +1,10 @@
+{
+  "lab": "gs2026-routers",
+  "tenant": 0,
+  "title": "capture.mjs 冒烟：R1 两条命令",
+  "nodes": [{ "name": "R1", "kind": "cisco", "port": 32769, "model": "c3725" }],
+  "steps": [
+    { "node": "R1", "caption": "smoke show version", "commands": ["show version | include IOS"] },
+    { "node": "R1", "caption": "smoke show ip int brief", "commands": ["show ip interface brief"] }
+  ]
+}

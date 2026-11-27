@@ -366,6 +366,9 @@ async function runSpec(spec, args) {
         : await ensureCiscoPrompt(c, node.name);
       transcript.nodes[node.name] = { kind: node.kind, port: node.port, ready: ok, model: node.model || null };
       if (!ok) log(`${node.name}: 未确认提示符，后续命令可能失败`);
+      // 关分页：长输出（show logging / show tech-support）会触发 --More--，不关会把后续命令吞掉
+      if (node.kind !== 'huawei') await c.command('terminal length 0', { settleMs: 300, timeoutMs: 15000 });
+      else await c.command('screen-length 0 temporary', { settleMs: 300, timeoutMs: 15000 });
     }
 
     for (const step of spec.steps) {
@@ -393,7 +396,7 @@ async function runSpec(spec, args) {
       c.close();
     }
     tunnel.kill('SIGTERM');
-    if (!args.keep) stopLab(args.host, spec.lab, tenant);
+    // 先落盘再收 lab：收 lab（unl_wrapper）偶尔会挂住，若先 stop 会把已抓到的输出一起卡死丢掉
     transcript.finishedAt = new Date().toISOString();
     fs.writeFileSync(path.join(outDir, 'transcript.json'), JSON.stringify(transcript, null, 2));
     fs.writeFileSync(
@@ -402,6 +405,13 @@ async function runSpec(spec, args) {
     );
     fs.writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(transcript.meta, null, 2));
     log(`输出 ${outDir}/{transcript.json,transcript.txt,meta.json}`);
+    if (!args.keep) {
+      try {
+        stopLab(args.host, spec.lab, tenant);
+      } catch (err) {
+        log(`stopLab 失败（输出已保存，可手工 stop）：${err.message}`);
+      }
+    }
   }
   return transcript;
 }

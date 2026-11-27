@@ -1,0 +1,235 @@
+{
+  "lab": "gs2026-routers",
+  "tenant": 0,
+  "title": "M3 Cisco 六章命令真机回放（R1/R2 c3725 直连 + OSPF）",
+  "nodes": [
+    {
+      "name": "R1",
+      "kind": "cisco",
+      "port": 32769,
+      "model": "c3725"
+    },
+    {
+      "name": "R2",
+      "kind": "cisco",
+      "port": 32770,
+      "model": "c3725"
+    }
+  ],
+  "steps": [
+    {
+      "node": "R1",
+      "caption": "基线：R1 接口与主机名",
+      "commands": [
+        "enable",
+        "configure terminal",
+        "hostname R1",
+        "interface FastEthernet0/0",
+        "ip address 10.0.0.1 255.255.255.252",
+        "no shutdown",
+        "end",
+        "write memory"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R2",
+      "caption": "基线：R2 接口与主机名",
+      "commands": [
+        "enable",
+        "configure terminal",
+        "hostname R2",
+        "interface FastEthernet0/0",
+        "ip address 10.0.0.2 255.255.255.252",
+        "no shutdown",
+        "end",
+        "write memory"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch1 Cisco IOS 命令行基础与设备管理",
+      "commands": [
+        "terminal length 0",
+        "configure terminal",
+        "enable secret Gs2026@Lab",
+        "service password-encryption",
+        "end",
+        "write memory",
+        "show ip interface brief",
+        "show version"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch3 静态路由与浮动静态路由",
+      "commands": [
+        "configure terminal",
+        "ip route 192.168.30.0 255.255.255.0 10.0.0.2",
+        "ip route 192.168.30.0 255.255.255.0 10.0.0.6 10",
+        "end",
+        "show ip route",
+        "show ip route static",
+        "show ip route 192.168.30.0"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch3 OSPF 单区域与多区域",
+      "commands": [
+        "configure terminal",
+        "interface Loopback10",
+        "ip address 172.16.10.1 255.255.255.0",
+        "ip ospf 1 area 1",
+        "exit",
+        "router ospf 1",
+        "router-id 1.1.1.1",
+        "network 10.0.0.0 0.0.0.3 area 0",
+        "area 1 range 172.16.0.0 255.255.0.0",
+        "passive-interface FastEthernet0/1",
+        "end"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R2",
+      "caption": "ch3 OSPF 邻居（R2 侧）",
+      "commands": [
+        "configure terminal",
+        "router ospf 1",
+        "router-id 2.2.2.2",
+        "network 10.0.0.0 0.0.0.3 area 0",
+        "end"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch3 OSPF 邻居与路由表验证",
+      "commands": [
+        "show ip ospf neighbor",
+        "show ip ospf interface brief",
+        "show ip route ospf",
+        "show ip ospf database",
+        "show ip ospf border-routers"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch4 NAT 与 DHCP",
+      "commands": [
+        "configure terminal",
+        "access-list 1 permit 192.168.10.0 0.0.0.255",
+        "interface FastEthernet0/1",
+        "ip address 192.168.10.1 255.255.255.0",
+        "ip nat inside",
+        "no shutdown",
+        "exit",
+        "interface FastEthernet0/0",
+        "ip nat outside",
+        "exit",
+        "ip nat pool PUB 203.0.113.20 203.0.113.30 netmask 255.255.255.0",
+        "ip nat inside source list 1 pool PUB overload",
+        "ip nat inside source static 192.168.10.10 203.0.113.10",
+        "ip dhcp excluded-address 192.168.10.1 192.168.10.9",
+        "ip dhcp pool LAN10",
+        "network 192.168.10.0 255.255.255.0",
+        "default-router 192.168.10.1",
+        "dns-server 192.168.10.53",
+        "end",
+        "show ip nat statistics",
+        "show ip dhcp pool",
+        "show running-config | include nat"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch5 HSRP 与 VRRP 网关冗余",
+      "commands": [
+        "configure terminal",
+        "interface FastEthernet0/1",
+        "ip address 192.168.20.2 255.255.255.0",
+        "standby 10 ip 192.168.20.1",
+        "standby 10 priority 120",
+        "standby 10 preempt",
+        "exit",
+        "track 1 interface FastEthernet0/0 line-protocol",
+        "interface FastEthernet0/1",
+        "standby 10 track 1 decrement 30",
+        "exit",
+        "end",
+        "show standby",
+        "show standby brief",
+        "configure terminal",
+        "interface FastEthernet0/1",
+        "vrrp 20 ip 192.168.20.1",
+        "vrrp 20 priority 120",
+        "vrrp 20 preempt",
+        "end",
+        "show vrrp",
+        "show vrrp brief"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch6 ACL 与 SSH 远程管理",
+      "commands": [
+        "configure terminal",
+        "access-list 10 permit 192.168.10.0 0.0.0.255",
+        "access-list 100 permit tcp 192.168.10.0 0.0.0.255 any eq 80",
+        "ip access-list extended WEB-FILTER",
+        "deny tcp any host 192.168.20.10 eq 80",
+        "permit ip any any",
+        "exit",
+        "interface FastEthernet0/1",
+        "ip access-group 100 in",
+        "exit",
+        "username admin privilege 15 secret Gs2026@Lab",
+        "ip domain-name gs2026.local",
+        "crypto key generate rsa modulus 2048",
+        "ip ssh version 2",
+        "line vty 0 4",
+        "transport input ssh",
+        "login local",
+        "end",
+        "show access-lists",
+        "show ip ssh"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    },
+    {
+      "node": "R1",
+      "caption": "ch7 排错命令与抓包验证",
+      "commands": [
+        "show ip interface brief",
+        "show ip route",
+        "show ip ospf neighbor",
+        "ping 10.0.0.2 repeat 5",
+        "traceroute 10.0.0.2",
+        "debug ip icmp",
+        "ping 10.0.0.2 repeat 2",
+        "undebug all",
+        "show access-lists",
+        "show ip nat translations"
+      ],
+      "settleMs": 300,
+      "timeoutMs": 25000
+    }
+  ]
+}
