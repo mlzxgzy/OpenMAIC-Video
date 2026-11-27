@@ -78,6 +78,20 @@ if (missingVideos.length && !args['allow-missing-videos']) {
   process.exit(3);
 }
 
+// 实操视频（lab）
+const labs = chapterItems.filter((it) => it.kind !== 'explain');
+let labVideosInPack = 0;
+const missingLabVideos = [];
+for (const lab of labs) {
+  const src = lab.videoFileName ? join(mediaRoot, lab.videoFileName) : null;
+  if (src && existsSync(src)) {
+    copy(src, join('01-教学资源包/视频', `${tag}-VIDEO-LAB-${slug(lab.title.replace(/^实操：/, ''))}.mp4`), '教学视频', 'CLI 操作片（EVE-NG 真机回放）');
+    labVideosInPack += 1;
+  } else {
+    missingLabVideos.push(`${lab.title}${lab.videoFileName ? `（登记 ${lab.videoFileName} 但文件不存在）` : '（未录制）'}`);
+  }
+}
+
 // 手册（平台渲染的 DOCX/PDF）
 const chapterDocs = existsSync(docRoot)
   ? readdirSync(docRoot).filter((f) => new RegExp(`第${no}章`).test(f) && f.includes('培训手册'))
@@ -130,7 +144,9 @@ const missingLines = [];
 if (missingVideos.length) missingLines.push(...missingVideos.map((m) => `- 讲解视频：${m}`));
 else missingLines.push(`- 讲解视频：齐（${explains.length}/${explains.length}）`);
 missingLines.push('- 文档：齐（手册 DOCX+PDF、任务书 DOCX+PDF、试题册 DOCX+PDF、题库 XLSX、评分细则 XLSX）');
-missingLines.push('- 操作视频：本课程操作片在 t24 沿线录制，暂不入包');
+if (missingLabVideos.length) missingLines.push(...missingLabVideos.map((m) => `- 操作视频：${m}`));
+else if (labs.length) missingLines.push(`- 操作视频：齐（${labs.length}/${labs.length}）`);
+else missingLines.push('- 操作视频：本章无实操条目');;
 missingLines.push('- 实验环境：03-实验环境/M3-网络实验环境.md（t20 文档）');
 
 const structure = `# ${tag} 交付包目录结构
@@ -138,7 +154,7 @@ const structure = `# ${tag} 交付包目录结构
 \`\`\`
 ${tag}/
 ├─ 00-清单与校验/（交付清单.csv、SHA256SUMS、目录结构说明.md）
-├─ 01-教学资源包/视频/（讲解 ${explains.length - missingVideos.length}/${explains.length} 条，1080p）
+├─ 01-教学资源包/视频/（讲解 ${explains.length - missingVideos.length}/${explains.length} 条，操作 ${labVideosInPack}/${labs.length} 条，1080p）
 ├─ 01-教学资源包/手册/（培训手册 DOCX + PDF）
 ├─ 02-实训资源包/任务书/（实训任务书 DOCX + PDF）
 ├─ 02-实训资源包/试题册/（试题册 DOCX + PDF）

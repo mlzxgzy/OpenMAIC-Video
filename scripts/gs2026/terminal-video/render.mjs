@@ -133,7 +133,7 @@ function trimOutput(text) {
   return [...lines.slice(0, 14), '…', ...lines.slice(-4)];
 }
 
-function frameHtml({ title, chapter, step, total, command, output, cwd, note, label, badge }) {
+function frameHtml({ title, chapter, step, total, command, output, cwd, note, label, badge, promptLine, barText, annotation }) {
   const cmdLine = escapeHtml(command).replace(/\n/g, '<br/>');
   const out = trimOutput(output)
     .map((line) => {
@@ -187,21 +187,23 @@ function frameHtml({ title, chapter, step, total, command, output, cwd, note, la
   .note { margin-top: 10px; color: #7f93b3; font-size: 22px; font-family: inherit; }
   .foot { display: flex; justify-content: space-between; color: #6b7f9e; font-size: 20px; }
   .badge { color: #0b1220; background: #7ee787; border-radius: 999px; padding: 3px 14px; font-weight: 700; }
+  .annot { margin: -4px 0 0; padding: 10px 18px; border-radius: 12px; background: #4a2b12; border: 1px solid #8a5a24; color: #ffcf8f; font-size: 21px; }
 </style></head><body>
   <div class="head">
     <div class="brand">OPENMAIC · 终端实操</div>
     <div class="chapter">${escapeHtml(chapter)}</div>
   </div>
+  ${annotation ? `<div class="annot">⚠ ${escapeHtml(annotation)}</div>` : ''}
   <div class="win">
     <div class="bar">
       <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-      <span>${escapeHtml(label)} — ${escapeHtml(cwd)}</span>
-      <span class="spacer"></span><span>bash · 1920×1080 · 录制中</span>
+      <span>${escapeHtml(label)}${cwd ? ` — ${escapeHtml(cwd)}` : ''}</span>
+      <span class="spacer"></span><span>${escapeHtml(barText ?? 'bash · 1920×1080 · 录制中')}</span>
     </div>
     <div class="term">
-      <div class="cmdwrap"><span class="cmdline">${escapeHtml(label)}:${escapeHtml(cwd)}#</span> <span class="cmd">${cmdLine}</span></div>
-      <div class="out">${out}</div>
+      <div class="cmdwrap"><span class="cmdline">${escapeHtml(promptLine ?? `${label}:${cwd}#`)}</span> <span class="cmd">${cmdLine}</span></div>
       ${note ? `<div class="note">${escapeHtml(note)}</div>` : ''}
+      <div class="out">${out}</div>
     </div>
   </div>
   <div class="foot">
@@ -255,14 +257,16 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const specPath = resolve(ROOT, args.spec ?? 'scripts/gs2026/terminal-video/chapter2-lab.json');
   const outPath = resolve(ROOT, args.out ?? 'docs/gs2026/samples/2.4-lab.mp4');
+  const transcriptPath = typeof args.transcript === 'string' ? resolve(ROOT, args.transcript) : null;
   const host = typeof args.host === 'string' ? args.host : typeof args.ssh === 'string' ? args.ssh : null;
   const timeoutMs = Math.max(5, Number(args.timeout ?? 180)) * 1000;
   const container = process.env.TERM_CONTAINER ?? 'gs2026-lab';
-  const label = typeof args.label === 'string' ? args.label : 'root@debian13';
-  const badge = typeof args.badge === 'string' ? args.badge : 'Debian 13 · 真实命令回放';
+  const specHead = (() => { try { return JSON.parse(readFileSync(resolve(ROOT, typeof args.transcript === 'string' ? args.transcript : String(args.spec ?? '')), 'utf8')); } catch { return {}; } })();
+  const label = typeof args.label === 'string' ? args.label : (specHead.label ?? 'root@debian13');
+  const badge = typeof args.badge === 'string' ? args.badge : (specHead.badge ?? 'Debian 13 · 真实命令回放');
   const env = readEnvLocal();
-  const spec = JSON.parse(readFileSync(specPath, 'utf8'));
-  const mode = host ? `ssh ${host}` : `docker exec ${container}`;
+  const spec = JSON.parse(readFileSync(transcriptPath ?? specPath, 'utf8'));
+  const mode = transcriptPath ? 'transcript（回放已录制输出，不执行命令）' : host ? `ssh ${host}` : `docker exec ${container}`;
   process.stdout.write(`[mode] ${mode}（单条超时 ${timeoutMs / 1000}s）\n`);
 
   const run = (cmd, cwd) => {
@@ -279,23 +283,26 @@ async function main() {
   mkdirSync(WORK, { recursive: true });
   mkdirSync(dirname(outPath), { recursive: true });
 
-  if (Array.isArray(spec.prepare)) {
+  if (!transcriptPath && Array.isArray(spec.prepare)) {
     for (const cmd of spec.prepare) {
       const result = run(cmd, '/root');
       process.stdout.write(`[prepare] ${cmd.split('\n')[0].slice(0, 70)} → ${result.ok ? 'ok' : '失败（忽略）'}\n`);
     }
   }
 
-  if (Array.isArray(spec.reset)) {
+  if (!transcriptPath && Array.isArray(spec.reset)) {
     for (const cmd of spec.reset) {
       run(cmd, '/root');
     }
     process.stdout.write(`[reset] ${spec.reset.length} 条清理命令\n`);
   }
 
-  // 1) 逐条执行命令，采集真实输出
+  // 1) 逐条执行命令，采集真实输出（transcript 模式直接回放）
   const steps = [];
-  for (let i = 0; i < spec.steps.length; i++) {
+  if (transcriptPath) {
+    for (const step of spec.steps) steps.push({ ...step, output: step.output ?? '' });
+    process.stdout.write(`[transcript] 回放 ${steps.length} 步：${transcriptPath}\n`);
+  } else for (let i = 0; i < spec.steps.length; i++) {
     const step = spec.steps[i];
     const cmd = step.cmd.trim();
     const result = run(cmd, step.cwd ?? '/root');
@@ -323,10 +330,13 @@ async function main() {
       total: steps.length,
       command: step.cmd,
       output: step.output,
-      cwd: step.cwd ?? '/root',
+      cwd: step.cwd ?? spec.cwd ?? '/root',
       note: step.note,
-      label,
+      label: step.node ?? label,
       badge,
+      promptLine: step.prompt,
+      barText: spec.barText,
+      annotation: spec.annotation,
     });
     const framePath = resolve(WORK, `frame-${String(i + 1).padStart(2, '0')}.png`);
     await page.setContent(html, { waitUntil: 'load' });
@@ -351,7 +361,8 @@ async function main() {
         process.stdout.write(`  TTS 失败，使用静音：${error.message}\n`);
       }
     }
-    const duration = Math.max(4.5, audio > 0 ? audio + 1.0 : 0);
+    const minHold = Number(step.seconds ?? spec.minSeconds ?? 4.5);
+    const duration = Math.max(minHold, audio > 0 ? audio + 1.0 : 0);
     segments.push({ framePath, audioPath: audio > 0 ? audioPath : null, duration });
     process.stdout.write(`  frame ${i + 1}: ${duration.toFixed(1)}s\n`);
   }

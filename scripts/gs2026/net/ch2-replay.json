@@ -1,0 +1,78 @@
+{
+  "lab": "gs2026-routers",
+  "tenant": 0,
+  "title": "ch2 交换技术：c3725 单臂路由与子接口（真机交换机不可用，交换机要点为示意）",
+  "nodes": [
+    {
+      "name": "R1",
+      "kind": "cisco",
+      "port": 32769,
+      "model": "c3725"
+    }
+  ],
+  "steps": [
+    {
+      "node": "R1",
+      "caption": "ch2 设备与版本基线",
+      "commands": [
+        "show version | include IOS",
+        "show ip interface brief"
+      ],
+      "settleMs": 400,
+      "timeoutMs": 30000
+    },
+    {
+      "node": "R1",
+      "caption": "ch2 单臂路由：Fa0/0 基础配置",
+      "commands": [
+        "enable",
+        "configure terminal",
+        "hostname R1",
+        "interface FastEthernet0/0",
+        "no shutdown",
+        "exit"
+      ],
+      "settleMs": 400,
+      "timeoutMs": 30000
+    },
+    {
+      "node": "R1",
+      "caption": "ch2 子接口 Fa0/0.10",
+      "commands": [
+        "interface FastEthernet0/0.10",
+        "encapsulation dot1Q 10",
+        "ip address 192.168.10.1 255.255.255.0",
+        "exit"
+      ],
+      "settleMs": 400,
+      "timeoutMs": 30000
+    },
+    {
+      "node": "R1",
+      "caption": "ch2 子接口 Fa0/0.20",
+      "commands": [
+        "interface FastEthernet0/0.20",
+        "encapsulation dot1Q 20",
+        "ip address 192.168.20.1 255.255.255.0",
+        "exit",
+        "end"
+      ],
+      "settleMs": 400,
+      "timeoutMs": 30000
+    },
+    {
+      "node": "R1",
+      "caption": "ch2 验证：子接口与路由",
+      "commands": [
+        "show ip interface brief",
+        "show ip route connected",
+        "show running-config interface FastEthernet0/0.10"
+      ],
+      "settleMs": 500,
+      "timeoutMs": 30000
+    }
+  ],
+  "passwords": [
+    "Gs2026@Lab"
+  ]
+}

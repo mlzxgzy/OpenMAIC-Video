@@ -190,12 +190,25 @@ class TelnetConsole {
     return null;
   }
 
-  // 发一条命令：先等提示符，发 \r，再等到提示符
-  async command(line, { settleMs = 500, timeoutMs = 60000 } = {}) {
+  // 发一条命令：先等提示符，发 \r，再等到提示符；遇到 Password: 依次盐入 enable 口令
+  async command(line, { settleMs = 500, timeoutMs = 60000, passwords = [] } = {}) {
     await this.waitPrompt(30000);
     this.socket.write(`${line}\r`);
     await sleep(settleMs);
-    const prompt = await this.waitPrompt(timeoutMs);
+    let used = 0;
+    const deadline = Date.now() + timeoutMs;
+    let prompt = null;
+    while (Date.now() < deadline) {
+      const tail = this.screen(600);
+      if (used < passwords.length && /Password:\s*$/m.test(tail)) {
+        this.socket.write(`${passwords[used]}\r`);
+        used += 1;
+        await sleep(600);
+        continue;
+      }
+      prompt = await this.waitPrompt(Math.min(5000, deadline - Date.now()));
+      if (prompt) break;
+    }
     const text = this.screen(4000);
     return { command: line, output: text, prompt };
   }
@@ -354,6 +367,7 @@ async function runSpec(spec, args) {
   const tunnel = openTunnel(args.host, ports);
   const transcript = { lab: spec.lab, tenant, title: spec.title, startedAt: new Date().toISOString(), nodes: {}, steps: [], meta: {} };
   const consoles = new Map();
+  const passwordsByNode = new Map(spec.nodes.map((n) => [n.name, n.passwords ?? spec.passwords ?? []]));
 
   try {
     for (const node of spec.nodes) {
@@ -376,7 +390,9 @@ async function runSpec(spec, args) {
       if (!c) throw new Error(`未知节点: ${step.node}`);
       const results = [];
       for (const cmd of step.commands) {
-        const r = await c.command(cmd, { settleMs: step.settleMs ?? 500, timeoutMs: step.timeoutMs ?? 60000 });
+        const nodePasswords = passwordsByNode.get(step.node) ?? [];
+        const needPassword = /^enable\b/i.test(cmd.trim()) ? nodePasswords : [];
+        const r = await c.command(cmd, { settleMs: step.settleMs ?? 500, timeoutMs: step.timeoutMs ?? 60000, passwords: needPassword });
         results.push(r);
         log(`${step.node}$ ${cmd} → ${r.prompt ?? 'no-prompt'}`);
       }
