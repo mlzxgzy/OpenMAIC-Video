@@ -298,3 +298,44 @@ node .tmp/qa/dump-scenes.mjs
 
 - P0=0、P1=0 → **可放行 packager（t9）**。
 - P2 残留建议（不阻断）：1）渲染器为 `h<40` 再切「无标题条」档，或生成端把 h=30 的块抬到 ≥48；2）生产端把 6 个超画布元素上移/降高后重生成 5 条课件并重出（约 40 分钟）；3）M1 CSV 补「时长」列，与 M2 统一（S-08）。
+
+## 11. P2 布局返修复核（t14/t15 五条 + t17 十三条）
+
+### 11.1 范围与方法
+
+- 第一段（t14/t15）：M1 2.4（-6）/6.1（-5），M2 2.2（-3）/3.4（-3）/4.4（-3），用 `q1px.py` 抽 1 fps 帧逐块判定 header 24/32、blank（最大墨迹 <0.10%）、vclip/hclip（触底/触右 6px）。
+- 第二段（t17）：13 条重做讲解片（1.3 -4、2.1 -4、2.2 -4、2.3 -3、3.1 -3、3.2 -3、4.1 -3、4.3 -3、4.4 -4、5.1 -3、6.1 -3、6.2 -3、6.3 -3），同口径逐块像素检查；另用 `scripts/gs2026/verify/deck-baseline.sh`（commit b412d9f60）核 13 个 stage 的 Debian 12/bookworm 残留，并对 4.4 做内容要素对照（不只依赖像素）。
+
+### 11.2 五条 P2 返修片（t14/t15）结果
+
+| 条目 | 新片 | 块数 | blank | vclip | hclip | 结论 |
+|---|---|---|---|---|---|---|
+| M1 2.4 EFS 加密与压缩 | 2.4 …-6.mp4（382.5 s） | 7 | 0 | 0 | 0 | 通过 |
+| M1 6.1 PowerShell 基础与脚本编写 | 6.1 …-5.mp4（402.7 s） | 4 | 0 | 0 | 0 | 通过 |
+| M2 2.2 文件权限、ACL 与特殊权限 | 2.2 …-3.mp4（344.8 s） | 4 | 0 | 0 | 0 | 通过 |
+| M2 3.4 计划任务：cron 与 systemd timer | 3.4 …-3.mp4（332.7 s） | 5 | 0 | 0 | 0 | 通过 |
+| M2 4.4 MariaDB 部署与备份 | 4.4 …-3.mp4（381.9 s） | 2 | 0 | 0 | 0 | 像素通过，但内容回归（见 11.4） |
+
+抽帧目视：2.4 的 4 行 `Get-DiskFree`（含闭合 `}`）、6.1 的 `setfacl/chmod`、3.4 的 `systemctl list-timers`、2.2 的 `getfacl/ls -ld` 均完整可读。
+
+### 11.3 十三条 t17 重做片结果
+
+`q1px.py` 汇总：**13 条 / 70 个代码块 / blank 0 / vclip 3 / hclip 2**。逐条命中如下（其余 9 条全 0）：
+
+| 条目 | 块数 | blank | vclip | hclip | 定位与目视结论 |
+|---|---|---|---|---|---|
+| 5.1 bind9 DNS 服务 | 4 | 0 | 1 | 0 | **真实缺陷**：第 4 页「核心操作（一）」右侧代码卡（`code_i2DsanKk`，380×240，fs16，11 行）第 11 行 `ns1 IN A 192.168.1.10` 被卡片下沿截掉半行（见 `qa-evidence/q1-t17-5.1-line11-clipped.jpg`、`q1-t17-5.1-full.jpg`） |
+| 4.1 vsftpd 与 FTPS | 6 | 0 | 1 | 0 | 误报：该卡 2 行 `systemctl restart vsftpd…`/`openssl s_client…` 完整可见，底部有留白 |
+| 6.1 nftables 防火墙 | 5 | 0 | 1 | 1 | 误报：实测帧为全宽卡片，4 行 nft 规则 + `nft list ruleset` 均完整；检测框来自 scenes 中另一元素的窄框，与渲染卡不一致 |
+| 2.1 用户与组管理 | 7 | 0 | 0 | 1 | 误报：`code_merged01` 为检测合并框（header 28），「任务实施：验证结果」页 3 行 `id/uid/chage` 完整 |
+
+- deck 基线：13 个 stage `content_hits/action_hits` 全部 0/0，`deck-baseline.sh` exit 0（basline 口径 Debian 12/bookworm 零残留）。
+- 4.4 内容对照：`sudo apt install -y mariadb-server`、`mysql_secure_installation`、`CREATE DATABASE appdb`、`CREATE USER/GRANT … FLUSH PRIVILEGES`、`mysqldump … $(date +%F).sql` 均已回到「核心操作（一）（二）」；全篇 scene 文本中 `useradd/setfacl/groupadd` 出现 0 次（仅 brief 的禁止清单提到）。证据 `qa-evidence/q1-t17-4.4-content-restored.jpg`。
+- 版本口径：13 条 deck 文本 Debian 12/bookworm 残留 0；4.4 stage 已更新为 `stage-sRXi5As4m676`。
+
+### 11.4 结论与放行建议
+
+- **P0=0、P1=0**；第一段 5 条 P2 返修片全部通过；第二段 13 条中 12 条通过。
+- **P2 残留 1 项（S-13）**：M2 5.1「核心操作（一）」代码卡第 11 行被截半行。建议 linux-producer 将该卡 height 240→300（或把第 11 行拆到下一页 / 字号降至 14），仅重做 5.1 一条并重出片（约 15 分钟）。
+- 放行口径：若 captain 接受该 P2，则除 5.1 外全部可交付；建议 5.1 单条重做后再统一交 packager 覆盖 `/data1`，避免二次替换。
+- 证据目录：`docs/gs2026/qa-evidence/`（`q1-t17-5.1-line11-clipped.jpg`、`q1-t17-5.1-full.jpg`、`q1-t17-4.4-content-restored.jpg`）。
