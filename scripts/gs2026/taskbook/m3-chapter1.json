@@ -1,0 +1,271 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第1章 网络基础与仿真环境",
+  "code": "GS-2026-NET-M3-C1-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第1章 网络基础与仿真环境"
+ },
+ "background": "本次实训基于 GNS3 2.2 仿真平台，使用 dynamips c3725 路由器与 vIOS-L2 交换机构建基础网络拓扑。现有环境中设备均为出厂默认状态，缺乏统一的管理标识与安全策略，且未进行逻辑隔离。目标是完成 Cisco IOS 命令行基础配置，包括主机名规范、特权口令加密及配置保存；同时实施 VLAN 划分与 Trunk 链路聚合，实现 Sales (VLAN 10) 与 Tech (VLAN 20) 的逻辑隔离与跨交换机通信。通过本实验，学员需掌握从物理连接验证到逻辑架构部署的全流程操作，确保网络具备基本的安全性与可管理性，为后续路由协议配置奠定基础。",
+ "objectives": [
+  "能够熟练切换用户模式、特权模式与全局配置模式，并正确设置设备主机名。",
+  "能够配置 enable secret 并使用 service password-encryption 对明文口令进行加密保护。",
+  "能够执行 copy running-config startup-config 命令保存配置，并通过 reload 验证持久化效果。",
+  "能够在交换机上创建 VLAN 10 (Sales) 和 VLAN 20 (Tech)，并完成端口 access 模式划分。",
+  "能够配置交换机互联接口为 trunk 模式，封装 dot1q，并允许指定 VLAN 通过。",
+  "能够使用 show version、show vlan brief、show interfaces trunk 等命令验证配置结果。"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "vIOS-L2 交换机启动较慢，请等待至少 60 秒后再尝试登录，避免误判故障。",
+   "c3725 路由器内存较小，严禁开启不必要的服务进程，防止 OOM 导致重启。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "IOS 基础管理与安全加固",
+   "brief": "目标是在 SW1 和 R1 上完成基础身份标识与安全配置。边界限定于模式切换、主机名修改、特权口令设置及密码加密服务启用。需确保所有敏感信息不以明文形式存在于运行配置中。",
+   "designMinutes": 10,
+   "deliverable": "SW1 和 R1 的 running-config 片段截图或文本导出",
+   "steps": [
+    {
+     "text": "进入特权模式并切换至全局配置模式",
+     "command": "enable\nconfigure terminal"
+    },
+    {
+     "text": "将交换机名称修改为 SW1，路由器名称修改为 R1",
+     "command": "hostname SW1"
+    },
+    {
+     "text": "设置特权加密口令为 Gs2026@Lab",
+     "command": "enable secret Gs2026@Lab"
+    },
+    {
+     "text": "启用全局密码加密服务以隐藏其他明文口令",
+     "command": "service password-encryption"
+    },
+    {
+     "text": "退出配置模式并保存当前配置到启动配置",
+     "command": "end\ncopy running-config startup-config"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "硬件信息与版本核查",
+   "brief": "目标是熟悉设备底层硬件参数。需在 R1 和 SW1 上查看 IOS 版本、内存大小、寄存器值及接口列表。此步骤用于确认仿真环境镜像加载正确，排除因镜像不匹配导致的命令缺失问题。",
+   "designMinutes": 5,
+   "deliverable": "show version 关键输出字段记录",
+   "steps": [
+    {
+     "text": "在特权模式下查看设备详细信息",
+     "command": "show version"
+    },
+    {
+     "text": "记录 IOS 版本号与编译日期",
+     "command": ""
+    },
+    {
+     "text": "记录物理内存大小与 NVRAM 大小",
+     "command": ""
+    },
+    {
+     "text": "确认配置寄存器值为 0x2102",
+     "command": ""
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "VLAN 创建与命名",
+   "brief": "目标是在 SW1 和 SW2 上建立逻辑广播域。需创建 VLAN 10 命名为 Sales，VLAN 20 命名为 Tech。注意 vIOS-L2 默认存在 VLAN 1，不得删除。验证 VLAN 数据库一致性。",
+   "designMinutes": 10,
+   "deliverable": "show vlan brief 输出截图",
+   "steps": [
+    {
+     "text": "进入全局配置模式",
+     "command": "configure terminal"
+    },
+    {
+     "text": "创建 VLAN 10 并命名为 Sales",
+     "command": "vlan 10\nname Sales"
+    },
+    {
+     "text": "创建 VLAN 20 并命名为 Tech",
+     "command": "exit\nvlan 20\nname Tech"
+    },
+    {
+     "text": "返回特权模式查看 VLAN 表",
+     "command": "end\nshow vlan brief"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "Access 端口划分",
+   "brief": "目标是将终端接入端口划入指定 VLAN。在 SW1 上，将 Gi0/1 划入 VLAN 10，Gi0/2 划入 VLAN 20。在 SW2 上，将 Gi0/1 划入 VLAN 10，Gi0/2 划入 VLAN 20。确保端口处于 access 模式。",
+   "designMinutes": 10,
+   "deliverable": "show interfaces status 或 show vlan 关联端口列表",
+   "steps": [
+    {
+     "text": "进入 GigabitEthernet0/1 接口配置模式",
+     "command": "interface GigabitEthernet0/1"
+    },
+    {
+     "text": "设置端口模式为 access 并加入 VLAN 10",
+     "command": "switchport mode access\nswitchport access vlan 10"
+    },
+    {
+     "text": "进入 GigabitEthernet0/2 接口配置模式",
+     "command": "interface GigabitEthernet0/2"
+    },
+    {
+     "text": "设置端口模式为 access 并加入 VLAN 20",
+     "command": "switchport mode access\nswitchport access vlan 20"
+    },
+    {
+     "text": "保存配置",
+     "command": "end\ncopy run start"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "Trunk 链路配置",
+   "brief": "目标是打通 SW1 与 SW2 之间的多 VLAN 通信通道。将两台交换机的 Gi0/24 接口配置为 trunk 模式，封装 dot1q，允许 VLAN 10 和 20 通过。Native VLAN 保持默认或显式设置为 1。",
+   "designMinutes": 10,
+   "deliverable": "show interfaces trunk 输出截图",
+   "steps": [
+    {
+     "text": "进入互联接口 GigabitEthernet0/24",
+     "command": "interface GigabitEthernet0/24"
+    },
+    {
+     "text": "设置接口为 trunk 模式",
+     "command": "switchport mode trunk"
+    },
+    {
+     "text": "明确封装类型为 dot1q（若支持）",
+     "command": "switchport trunk encapsulation dot1q"
+    },
+    {
+     "text": "允许 VLAN 10 和 20 通过 trunk",
+     "command": "switchport trunk allowed vlan 10,20"
+    },
+    {
+     "text": "激活接口并保存配置",
+     "command": "no shutdown\nend\ncopy run start"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合连通性验证与恢复",
+   "brief": "目标是验证整体配置有效性并测试容灾能力。首先检查 VLAN 间隔离与 Trunk 承载情况。随后模拟配置丢失场景，清除启动配置并重启，验证能否通过 TFTP 或手动方式恢复关键配置（此处仅验证 reset 流程）。",
+   "designMinutes": 15,
+   "deliverable": "最终配置备份文件及验证日志",
+   "steps": [
+    {
+     "text": "检查 VLAN 分配与 Trunk 状态",
+     "command": "show vlan brief\nshow interfaces trunk"
+    },
+    {
+     "text": "检查接口 IP 与状态（若有三层口）",
+     "command": "show ip interface brief"
+    },
+    {
+     "text": "备份当前配置到服务器或本地（模拟）",
+     "command": "copy running-config tftp:"
+    },
+    {
+     "text": "恢复出厂设置并重启设备",
+     "command": "erase startup-config\nreload"
+    },
+    {
+     "text": "重新加载后验证初始状态",
+     "command": "show version"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "SW1 主机名是否正确",
+   "command": "show hostname",
+   "expected": "Hostname: SW1"
+  },
+  {
+   "no": 2,
+   "check": "Enable secret 是否已设置且加密",
+   "command": "show running-config | include enable secret",
+   "expected": "包含 enable secret 行，且无明文 Gs2026@Lab"
+  },
+  {
+   "no": 3,
+   "check": "密码加密服务是否开启",
+   "command": "show running-config | include service password-encryption",
+   "expected": "service password-encryption"
+  },
+  {
+   "no": 4,
+   "check": "VLAN 10 是否存在且名为 Sales",
+   "command": "show vlan brief",
+   "expected": "VLAN 10 Name Sales Status active"
+  },
+  {
+   "no": 5,
+   "check": "VLAN 20 是否存在且名为 Tech",
+   "command": "show vlan brief",
+   "expected": "VLAN 20 Name Tech Status active"
+  },
+  {
+   "no": 6,
+   "check": "SW1 Gi0/1 是否属于 VLAN 10",
+   "command": "show vlan id 10",
+   "expected": "Ports: GigabitEthernet0/1"
+  },
+  {
+   "no": 7,
+   "check": "SW1 Gi0/24 是否为 Trunk 模式",
+   "command": "show interfaces trunk",
+   "expected": "Port Mode Encapsulation Status Native vlan\nGi0/24 on 802.1q trunking 1"
+  },
+  {
+   "no": 8,
+   "check": "Trunk 是否允许 VLAN 10 和 20",
+   "command": "show interfaces trunk",
+   "expected": "Port Vlans allowed on trunk\nGi0/24 10,20"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "计分方式说明：依据 show 命令输出实时判定，错误配置扣对应分值，未保存配置视为无效。"
+ },
+ "submit": [
+  "SW1 和 SW2 的最终 running-config 文本文件",
+  "R1 的 show version 输出截图",
+  "show vlan brief 和 show interfaces trunk 的关键验证截图",
+  "实验过程记录文档（含遇到的问题及解决思路）"
+ ]
+}

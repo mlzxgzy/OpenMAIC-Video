@@ -1,0 +1,231 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：路由基础与动态路由",
+  "code": "GS-2026-NET-M3-C3-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第3章 路由基础与动态路由"
+ },
+ "background": "某企业分支需通过双链路接入总部，要求实现静态路由备份及OSPF单区域互通。拓扑包含两台C3725路由器（R1/R2）和一台vIOS-L2交换机（SW1）。地址规划：R1-G0/0连SW1(192.168.10.0/24)，R1-S0/0/0连R2(10.0.0.0/30)，R2-G0/0连PC-VPCS(192.168.30.0/24)。目标：配置直连、默认及浮动静态路由验证选路；部署OSPF单区域，调整Router-ID与计时器，建立邻居并优化宣告范围，确保全网连通且符合安全规范。",
+ "objectives": [
+  "能正确解读路由表结构，区分直连、静态与动态路由条目",
+  "能配置默认路由与特定网段静态路由，理解下一跳与出接口写法差异",
+  "能通过修改管理距离配置浮动静态路由，实现主备链路切换验证",
+  "能完成OSPF单区域基本配置，包括进程号、Router-ID及network宣告",
+  "能使用passive-interface优化OSPF邻居关系，避免非广播接口错误Hello",
+  "能通过show命令验证邻居状态机变化及路由收敛结果"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "c3725串口时钟频率需手动设置clock rate 64000，否则Serial链路Down",
+   "vIOS-L2不支持三层路由接口，所有IP配置必须在C3725上完成"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "直连路由与路由表解读",
+   "brief": "在R1/R2/SW1上完成接口IP配置，激活物理层，观察直连路由生成情况，掌握show ip route输出格式。",
+   "designMinutes": 10,
+   "deliverable": "R1/R2路由表截图",
+   "steps": [
+    {
+     "text": "进入全局配置模式，为R1 GigabitEthernet0/0配置IP",
+     "command": "interface GigabitEthernet0/0\nip address 192.168.10.1 255.255.255.0\nno shutdown"
+    },
+    {
+     "text": "为R1 Serial0/0/0配置IP及时钟频率",
+     "command": "interface Serial0/0/0\nip address 10.0.0.1 255.255.255.252\nclock rate 64000\nno shutdown"
+    },
+    {
+     "text": "查看R1路由表确认直连路由",
+     "command": "show ip route"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "静态路由与递归查找",
+   "brief": "在R1上配置指向R2后端的静态路由，验证递归查找机制，对比下一跳与出接口写法的区别。",
+   "designMinutes": 15,
+   "deliverable": "静态路由配置记录及ping测试截图",
+   "steps": [
+    {
+     "text": "在R1配置指向192.168.30.0/24的静态路由（下一跳方式）",
+     "command": "ip route 192.168.30.0 255.255.255.0 10.0.0.2"
+    },
+    {
+     "text": "删除原路由，改用出接口方式配置",
+     "command": "no ip route 192.168.30.0 255.255.255.0 10.0.0.2\nip route 192.168.30.0 255.255.255.0 Serial0/0/0"
+    },
+    {
+     "text": "从R1 ping PC端验证连通性",
+     "command": "ping 192.168.30.10"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "默认路由与浮动静态路由",
+   "brief": "配置默认路由简化边缘设备路由表，并通过修改管理距离实现主备静态路由冗余。",
+   "designMinutes": 15,
+   "deliverable": "浮动静态路由生效前后的路由表对比",
+   "steps": [
+    {
+     "text": "在R1配置默认路由指向ISP模拟地址",
+     "command": "ip route 0.0.0.0 0.0.0.0 203.0.113.1"
+    },
+    {
+     "text": "配置备用静态路由，管理距离设为10",
+     "command": "ip route 192.168.30.0 255.255.255.0 10.0.0.6 10"
+    },
+    {
+     "text": "查看静态路由详细信息验证AD值",
+     "command": "show ip route static"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "OSPF单区域基础配置",
+   "brief": "启用OSPF进程，配置Router-ID，宣告直连网段至Area 0，建立R1-R2邻居关系。",
+   "designMinutes": 20,
+   "deliverable": "OSPF邻居状态截图",
+   "steps": [
+    {
+     "text": "启动OSPF进程1并指定Router-ID",
+     "command": "router ospf 1\nrouter-id 1.1.1.1"
+    },
+    {
+     "text": "宣告R1直连网段到Area 0",
+     "command": "network 192.168.10.0 0.0.0.255 area 0\nnetwork 10.0.0.0 0.0.0.3 area 0"
+    },
+    {
+     "text": "查看OSPF邻居列表",
+     "command": "show ip ospf neighbor"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "OSPF优化与安全控制",
+   "brief": "使用wildcard mask精确宣告，配置passive-interface防止用户侧发送Hello，调整计时器加速收敛。",
+   "designMinutes": 15,
+   "deliverable": "优化后的OSPF配置及日志截图",
+   "steps": [
+    {
+     "text": "将连接SW1的接口设为被动模式",
+     "command": "router ospf 1\npassive-interface GigabitEthernet0/1"
+    },
+    {
+     "text": "调整Serial接口Hello/Dead计时器",
+     "command": "interface Serial0/0/0\nip ospf hello-interval 5\nip ospf dead-interval 20"
+    },
+    {
+     "text": "验证接口OSPF参数",
+     "command": "show ip ospf interface Serial0/0/0"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合故障排查与验证",
+   "brief": "模拟主链路故障，验证浮动静态路由接管；检查OSPF路由学习情况，确保全网互通无环路。",
+   "designMinutes": 25,
+   "deliverable": "完整排错报告及最终连通性测试",
+   "steps": [
+    {
+     "text": "关闭R1主接口模拟故障",
+     "command": "interface Serial0/0/0\nshutdown"
+    },
+    {
+     "text": "检查路由表是否切换至备用路径",
+     "command": "show ip route 192.168.30.0"
+    },
+    {
+     "text": "恢复接口并验证OSPF重新收敛",
+     "command": "interface Serial0/0/0\nno shutdown\nshow ip ospf neighbor"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "R1直连路由存在",
+   "command": "show ip route connected",
+   "expected": "包含C标识的192.168.10.0/24和10.0.0.0/30"
+  },
+  {
+   "no": 2,
+   "check": "静态路由下一跳正确",
+   "command": "show ip route static",
+   "expected": "S标识路由指向10.0.0.2或Serial0/0/0"
+  },
+  {
+   "no": 3,
+   "check": "浮动静态路由AD值",
+   "command": "show ip route 192.168.30.0",
+   "expected": "备用路由显示[10/0]而非默认[1/0]"
+  },
+  {
+   "no": 4,
+   "check": "OSPF Router-ID唯一",
+   "command": "show ip ospf",
+   "expected": "Routing Process ID为1，Router ID为1.1.1.1"
+  },
+  {
+   "no": 5,
+   "check": "OSPF邻居Full状态",
+   "command": "show ip ospf neighbor",
+   "expected": "State列显示FULL/BDR或FULL/DR"
+  },
+  {
+   "no": 6,
+   "check": "Passive接口不发送Hello",
+   "command": "debug ip ospf hello",
+   "expected": "Gi0/1无Hello报文输出，仅Serial有"
+  },
+  {
+   "no": 7,
+   "check": "OSPF计时器生效",
+   "command": "show ip ospf interface Serial0/0/0",
+   "expected": "Hello interval: 5 sec, Dead interval: 20 sec"
+  },
+  {
+   "no": 8,
+   "check": "全网端到端连通",
+   "command": "ping 192.168.30.10 source 192.168.10.1",
+   "expected": "Success rate is 100 percent (5/5)"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据show命令输出与ping测试结果客观评分，配置缺失或错误按比例扣分"
+ },
+ "submit": [
+  "R1/R2完整running-config文本",
+  "show ip route / show ip ospf neighbor关键截图",
+  "浮动静态路由切换过程录屏或时间戳记录",
+  "实验心得与故障排查总结文档"
+ ]
+}

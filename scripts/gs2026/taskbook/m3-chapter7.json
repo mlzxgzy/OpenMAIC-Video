@@ -1,0 +1,255 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第7章 网络排错",
+  "code": "GS-2026-NET-M3-C7-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第7章 网络排错"
+ },
+ "background": "本实验基于GNS3模拟环境，包含两台vIOS-L2交换机（SW1, SW2）和两台dynamips c3725路由器（R1, R2）。拓扑中已预设若干故障，包括接口状态异常、OSPF邻居关系中断、ACL误拦截流量及路由黑洞。学生需运用自下而上的分层排错法，通过show、ping、traceroute及debug命令定位并修复故障，最终实现全网互通。重点考察对日志监控、CPU负载分析及逐跳路径追踪的综合应用能力，确保在复杂网络环境中快速恢复业务连通性。",
+ "objectives": [
+  "能熟练使用 show ip interface brief 和 show interfaces status 检查物理与协议层状态",
+  "能通过 ping 和 traceroute 命令验证端到端连通性并定位故障节点",
+  "能利用 show ip route 和 show ip ospf neighbor 排查路由与邻居建立问题",
+  "能正确配置 logging buffered 和 terminal monitor 以实时捕获调试信息",
+  "能使用 debug ip packet 或 debug ip routing 进行深层故障分析并及时关闭",
+  "能通过 show processes cpu 识别高CPU占用进程并排除潜在环路或攻击"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "严禁在生产环境随意开启 debug，本实验仅限隔离拓扑",
+   "操作前务必确认当前设备角色（SW/R），避免命令上下文错误"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "物理层与数据链路层状态检查",
+   "brief": "检查SW1与SW2的接口物理状态及VLAN成员资格，识别因shutdown或线缆模拟断开导致的链路故障，并恢复接口UP状态。",
+   "designMinutes": 15,
+   "deliverable": "接口状态截图及修复命令记录",
+   "steps": [
+    {
+     "text": "查看交换机所有接口的简要状态",
+     "command": "show ip interface brief"
+    },
+    {
+     "text": "检查特定接口（如Gi0/1）的详细物理层统计",
+     "command": "show interfaces gigabitEthernet 0/1"
+    },
+    {
+     "text": "若发现接口为administratively down，执行启用命令",
+     "command": "interface GigabitEthernet0/1\nno shutdown"
+    },
+    {
+     "text": "验证VLAN数据库中的端口分配是否正确",
+     "command": "show vlan brief"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "网络层连通性与路由表验证",
+   "brief": "在R1上检查直连路由与静态/动态路由条目，使用ping测试网关可达性，定位路由缺失或下一跳错误问题。",
+   "designMinutes": 15,
+   "deliverable": "路由表输出及Ping测试结果",
+   "steps": [
+    {
+     "text": "查看R1当前的IP路由表",
+     "command": "show ip route"
+    },
+    {
+     "text": "测试从R1到对端路由器Loopback地址的连通性",
+     "command": "ping 192.168.20.10 repeat 5"
+    },
+    {
+     "text": "若Ping失败，检查出接口IP配置是否正确",
+     "command": "show running-config interface Serial0/0"
+    },
+    {
+     "text": "修正路由后再次验证连通性",
+     "command": "ping 192.168.20.10"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "OSPF邻居关系排错",
+   "brief": "针对R1与R2之间OSPF邻居无法Full的问题，检查Hello间隔、区域ID及认证配置，利用show命令诊断邻居状态机停滞原因。",
+   "designMinutes": 20,
+   "deliverable": "OSPF邻居表及详细状态输出",
+   "steps": [
+    {
+     "text": "查看OSPF邻居列表及其当前状态",
+     "command": "show ip ospf neighbor"
+    },
+    {
+     "text": "检查接口上的OSPF配置参数（计时器、优先级等）",
+     "command": "show ip ospf interface serial 0/0"
+    },
+    {
+     "text": "若状态卡在Init或2-Way，检查是否缺少宣告或区域不匹配",
+     "command": "show ip protocols"
+    },
+    {
+     "text": "清除OSPF进程以重新协商邻居关系",
+     "command": "clear ip ospf process"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "ACL过滤策略诊断",
+   "brief": "当Ping通但Telnet/SSH不通时，检查入站或出站ACL规则，识别被deny语句拦截的流量，并调整ACL顺序或内容。",
+   "designMinutes": 15,
+   "deliverable": "ACL命中计数及修改后的配置片段",
+   "steps": [
+    {
+     "text": "查看应用了ACL的接口及其方向",
+     "command": "show access-lists"
+    },
+    {
+     "text": "观察特定ACE条目的hit count是否增加",
+     "command": "show access-lists 100"
+    },
+    {
+     "text": "进入ACL配置模式移除错误的deny规则",
+     "command": "access-list 100 permit tcp any host 192.168.10.1 eq telnet"
+    },
+    {
+     "text": "重置ACL计数器以便后续观察",
+     "command": "clear access-list counters 100"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "日志监控与Debug深度分析",
+   "brief": "开启终端监视功能，使用debug命令实时捕捉ICMP或路由更新报文，分析丢包原因，并在排错结束后立即关闭debug以防CPU过载。",
+   "designMinutes": 20,
+   "deliverable": "Debug输出关键片段及关闭命令记录",
+   "steps": [
+    {
+     "text": "启用终端日志显示",
+     "command": "terminal monitor"
+    },
+    {
+     "text": "开启ICMP数据包调试",
+     "command": "debug ip icmp"
+    },
+    {
+     "text": "从另一台设备发起Ping触发调试输出",
+     "command": "ping 192.168.10.1 source 192.168.20.1"
+    },
+    {
+     "text": "分析输出后，立即关闭所有调试",
+     "command": "undebug all"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合排错与性能监控",
+   "brief": "结合前述方法，处理一个涉及二层环路导致STP震荡进而引发三层路由波动的复合故障。使用show processes cpu监控负载，定位异常进程。",
+   "designMinutes": 30,
+   "deliverable": "完整排错流程报告及CPU监控截图",
+   "steps": [
+    {
+     "text": "检查交换机CPU利用率是否异常升高",
+     "command": "show processes cpu sorted"
+    },
+    {
+     "text": "查看生成树协议状态，识别根桥变化",
+     "command": "show spanning-tree"
+    },
+    {
+     "text": "使用traceroute确定流量路径中的瓶颈或环路点",
+     "command": "traceroute 203.0.113.1"
+    },
+    {
+     "text": "修复STP配置（如设置root primary）并验证稳定性",
+     "command": "spanning-tree vlan 1 root primary"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "接口物理状态正常",
+   "command": "show ip interface brief",
+   "expected": "目标接口Status列显示up，Protocol列显示up"
+  },
+  {
+   "no": 2,
+   "check": "VLAN成员资格正确",
+   "command": "show vlan brief",
+   "expected": "指定端口出现在正确的VLAN ID列表中"
+  },
+  {
+   "no": 3,
+   "check": "路由表存在有效条目",
+   "command": "show ip route",
+   "expected": "存在指向目标网段的C或O条目，且下一跳可达"
+  },
+  {
+   "no": 4,
+   "check": "OSPF邻居达到Full状态",
+   "command": "show ip ospf neighbor",
+   "expected": "Neighbor State列为FULL，且无Down或Init状态"
+  },
+  {
+   "no": 5,
+   "check": "ACL允许必要流量",
+   "command": "show access-lists",
+   "expected": "相关permit条目hit count大于0，且无意外deny命中"
+  },
+  {
+   "no": 6,
+   "check": "Debug已关闭",
+   "command": "show debugging",
+   "expected": "输出显示All possible debugging has been turned off"
+  },
+  {
+   "no": 7,
+   "check": "CPU负载正常",
+   "command": "show processes cpu",
+   "expected": "5秒平均CPU利用率低于50%，无持续高占用进程"
+  },
+  {
+   "no": 8,
+   "check": "端到端连通性恢复",
+   "command": "ping 192.168.20.10 repeat 5",
+   "expected": "Success rate is 100 percent (5/5)"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据各任务交付物及verify检查结果评分，未关闭debug扣安全分，步骤缺失扣规范分"
+ },
+ "submit": [
+  "GNS3拓扑文件(.gns3)",
+  "所有设备的running-config文本导出",
+  "排错过程的关键命令输出截图（含show/debug结果）",
+  "故障分析报告（简述故障现象、定位思路及解决措施）"
+ ]
+}

@@ -1,0 +1,239 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第6章 网络安全",
+  "code": "GS-2026-NET-M3-C6-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第6章 网络安全"
+ },
+ "background": "某企业内网划分为研发部（VLAN 10, 192.168.10.0/24）与财务部（VLAN 20, 192.168.20.0/24），核心交换机 SW1/SW2 通过链路聚合互联，边界路由器 R1/R2 运行 OSPF。当前存在非法访问风险且远程管理不安全。本次实训要求基于 GNS3 环境，在 R1 上部署标准 ACL 限制非授权子网访问财务服务器，配置扩展 ACL 精确控制 Web 流量方向，并启用 SSHv2 替代 Telnet，结合 AAA 本地认证实现特权分级管理，确保网络边界安全与管理通道加密。",
+ "objectives": [
+  "能正确计算通配符掩码并编写标准 ACL 以实施就近原则过滤",
+  "能使用扩展 ACL 五元组参数精确控制特定协议与端口流量",
+  "能创建命名扩展 ACL 并优化规则顺序以提高匹配效率",
+  "能在 Cisco IOS 设备上生成 RSA 密钥并强制启用 SSHv2 版本",
+  "能配置 AAA new-model 及本地用户数据库实现特权级别登录",
+  "能通过 show access-lists 和 show ip ssh 验证安全策略生效状态"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "严禁使用 vIOS-L2、CSR 或 IOS 镜像，必须使用 dynamips c3725 模拟路由器",
+   "配置 ACL 时需注意隐式 deny any 规则，避免阻断必要管理流量"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "标准 ACL 基础配置与部署",
+   "brief": "在 R1 接口 Gi0/0 入方向应用标准 ACL，仅允许研发部主机 ping 通财务部网关，拒绝其他源地址。需正确计算通配符掩码并遵循就近原则部署。",
+   "designMinutes": 15,
+   "deliverable": "R1 上 ACL 10 的配置截图及 ping 测试成功记录",
+   "steps": [
+    {
+     "text": "进入全局配置模式，创建编号为 10 的标准 ACL，允许 192.168.10.0/24 网段",
+     "command": "access-list 10 permit 192.168.10.0 0.0.0.255"
+    },
+    {
+     "text": "进入连接研发部的接口 Gi0/0，将 ACL 10 应用到入方向",
+     "command": "interface GigabitEthernet0/0\nip access-group 10 in"
+    },
+    {
+     "text": "从 PC1 (192.168.10.1) ping 财务部网关 192.168.20.254，验证连通性",
+     "command": "ping 192.168.20.254"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "扩展 ACL 流量精细控制",
+   "brief": "在 R1 出口接口部署扩展 ACL，禁止外部网络访问内部 Web 服务器 (192.168.20.10) 的 HTTP 服务，但允许 HTTPS 及其他业务流量。",
+   "designMinutes": 15,
+   "deliverable": "ACL 100 配置及 telnet/http 访问失败截图",
+   "steps": [
+    {
+     "text": "创建扩展 ACL 100，拒绝任何源访问目标 192.168.20.10 的 TCP 80 端口",
+     "command": "access-list 100 deny tcp any host 192.168.20.10 eq 80"
+    },
+    {
+     "text": "添加允许所有 IP 流量的语句，防止隐式 deny 阻断正常业务",
+     "command": "access-list 100 permit ip any any"
+    },
+    {
+     "text": "在面向外网的接口 Gi0/1 出方向应用 ACL 100",
+     "command": "interface GigabitEthernet0/1\nip access-group 100 out"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "命名扩展 ACL 优化",
+   "brief": "将现有数字 ACL 迁移至命名 ACL WEB-FILTER，利用行号插入功能调整规则顺序，优先放行管理员主机访问，再执行通用过滤。",
+   "designMinutes": 10,
+   "deliverable": "show access-lists 输出显示命名 ACL 结构",
+   "steps": [
+    {
+     "text": "进入全局配置，定义命名扩展 ACL WEB-FILTER",
+     "command": "ip access-list extended WEB-FILTER"
+    },
+    {
+     "text": "在行号 10 处插入允许管理员主机 192.168.10.5 访问 Web 的规则",
+     "command": "10 permit tcp host 192.168.10.5 host 192.168.20.10 eq 80"
+    },
+    {
+     "text": "在行号 20 处插入拒绝其他所有访问 Web 的规则",
+     "command": "20 deny tcp any host 192.168.20.10 eq 80"
+    },
+    {
+     "text": "在行号 30 处插入允许其他所有 IP 流量",
+     "command": "30 permit ip any any"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "SSH 服务基础配置",
+   "brief": "在 R1 上禁用 Telnet，配置域名与主机名，生成 RSA 密钥对，并强制使用 SSHv2 版本，确保远程管理通道加密。",
+   "designMinutes": 10,
+   "deliverable": "show ip ssh 输出显示 version 2 及 enabled",
+   "steps": [
+    {
+     "text": "配置主机名与域名，这是生成密钥的前提",
+     "command": "hostname R1\nip domain-name gs2026.local"
+    },
+    {
+     "text": "生成模数为 2048 位的 RSA 密钥",
+     "command": "crypto key generate rsa modulus 2048"
+    },
+    {
+     "text": "指定 SSH 版本为 2，并设置超时时间",
+     "command": "ip ssh version 2\nip ssh time-out 60"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "VTY 线路 SSH 锁定",
+   "brief": "配置虚拟终端线路，仅允许 SSH 输入，关闭 Telnet 支持，并设置登录密码为空以配合后续 AAA 认证。",
+   "designMinutes": 10,
+   "deliverable": "running-config 中 line vty 部分配置",
+   "steps": [
+    {
+     "text": "进入 VTY 0-4 线路配置模式",
+     "command": "line vty 0 4"
+    },
+    {
+     "text": "设置传输输入仅允许 SSH",
+     "command": "transport input ssh"
+    },
+    {
+     "text": "退出线路模式，保存配置",
+     "command": "exit\nend\nwrite memory"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "AAA 本地认证集成",
+   "brief": "启用 AAA 新模型，创建本地用户 admin（特权级 15），配置登录认证列表使用 local 方法，完成端到端安全加固。",
+   "designMinutes": 15,
+   "deliverable": "使用 admin 账户通过 SSH 成功登录 R1",
+   "steps": [
+    {
+     "text": "启用 AAA 新模型",
+     "command": "aaa new-model"
+    },
+    {
+     "text": "创建本地用户 admin，设置 secret 密码并赋予最高特权",
+     "command": "username admin privilege 15 secret Gs2026@Lab"
+    },
+    {
+     "text": "配置默认登录认证使用本地数据库",
+     "command": "aaa authentication login default local"
+    },
+    {
+     "text": "配置特权命令认证也使用本地数据库",
+     "command": "aaa authentication enable default local"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "标准 ACL 10 是否包含允许研发网段的条目",
+   "command": "show access-lists 10",
+   "expected": "permit ip 192.168.10.0 0.0.0.255 any"
+  },
+  {
+   "no": 2,
+   "check": "Gi0/0 接口是否正确绑定 ACL 10 入方向",
+   "command": "show running-config interface GigabitEthernet0/0",
+   "expected": "ip access-group 10 in"
+  },
+  {
+   "no": 3,
+   "check": "扩展 ACL 100 是否拒绝 HTTP 流量",
+   "command": "show access-lists 100",
+   "expected": "deny tcp any host 192.168.20.10 eq 80"
+  },
+  {
+   "no": 4,
+   "check": "命名 ACL WEB-FILTER 是否存在且有序",
+   "command": "show access-lists WEB-FILTER",
+   "expected": "Extended IP access list WEB-FILTER"
+  },
+  {
+   "no": 5,
+   "check": "SSH 服务是否启用且版本为 2",
+   "command": "show ip ssh",
+   "expected": "SSH Enabled - version 2.0"
+  },
+  {
+   "no": 6,
+   "check": "RSA 密钥是否已生成",
+   "command": "show crypto key mypubkey rsa",
+   "expected": "Key name: <hostname>.gs2026.local"
+  },
+  {
+   "no": 7,
+   "check": "VTY 线路是否仅允许 SSH",
+   "command": "show running-config | section line vty",
+   "expected": "transport input ssh"
+  },
+  {
+   "no": 8,
+   "check": "AAA 本地用户 admin 是否存在",
+   "command": "show running-config | include username admin",
+   "expected": "username admin privilege 15 secret ..."
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据 show 命令输出结果进行客观判分，逻辑错误导致功能失效扣除相应维度分数"
+ },
+ "submit": [
+  "R1 完整 running-config 文本文件",
+  "PC1 到财务网关 ping 测试成功截图",
+  "外部主机访问 Web 服务器 HTTP 被拒截图",
+  "SSH 登录 R1 成功界面截图"
+ ]
+}

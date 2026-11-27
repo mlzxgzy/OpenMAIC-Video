@@ -1,0 +1,231 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第5章 高可靠性",
+  "code": "GS-2026-NET-M3-C5-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第5章 高可靠性"
+ },
+ "background": "某企业核心网络需保障内网用户访问互联网的高可用性。现有拓扑包含两台二层交换机 SW1、SW2 和两台三层路由器 R1、R2。SW1 与 SW2 通过 EtherChannel 互联，并分别连接至 R1 和 R2。VLAN 10 为办公区，网关地址规划为 192.168.10.1。当前单点故障会导致业务中断，本次实训目标是在 R1 和 R2 上部署 HSRP v2，实现主备网关冗余。要求配置优先级、抢占机制及上行链路跟踪，确保当主路由器的上行接口失效时，流量能自动切换至备用路由器，并通过 show standby 命令验证状态转换逻辑。",
+ "objectives": [
+  "能在 Cisco IOS 设备上正确配置 HSRP 组号、虚拟 IP 地址及版本。",
+  "能通过设置 priority 值区分主备角色，并启用 preempt 抢占功能。",
+  "能配置 track 对象监控上行接口状态，并关联到 HSRP 优先级调整。",
+  "能解读 show standby 输出中的 Active/Standby 状态及计时器信息。",
+  "能通过断开物理链路模拟故障，验证 HSRP 切换时间及连通性恢复。",
+  "能规范记录实验步骤与结果，形成可复核的网络配置文档。"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "vIOS-L2 交换机需确保端口模式为 trunk 或 access 符合拓扑设计。",
+   "c3725 路由器启动较慢，配置前请确认已完全进入特权模式。"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "基础网络连通性搭建",
+   "brief": "在 SW1/SW2 上创建 VLAN 10，配置 Trunk 链路及 Access 端口；在 R1/R2 上配置子接口或直连 IP，确保 PC 能 ping 通网关。此步骤为 HSRP 配置提供底层连通性基础。",
+   "designMinutes": 15,
+   "deliverable": "show vlan brief 截图及 PC ping 测试成功截图",
+   "steps": [
+    {
+     "text": "在 SW1 和 SW2 上创建 VLAN 10 并将连接 PC 的端口划入该 VLAN。",
+     "command": "vlan 10\nname OFFICE\nexit\ninterface GigabitEthernet0/1\nswitchport mode access\nswitchport access vlan 10"
+    },
+    {
+     "text": "配置 SW1 与 SW2 之间的互联端口为 Trunk 模式，允许 VLAN 10 通过。",
+     "command": "interface GigabitEthernet0/2\nswitchport mode trunk\nswitchport trunk allowed vlan 10"
+    },
+    {
+     "text": "在 R1 和 R2 上配置连接交换机的接口 IP，作为潜在网关。",
+     "command": "interface FastEthernet0/0\nip address 192.168.10.2 255.255.255.0\nno shutdown"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "HSRP 基本配置与虚拟 IP",
+   "brief": "在 R1 和 R2 上启用 HSRP 组 10，配置虚拟 IP 为 192.168.10.1，版本设为 2。此时未配置优先级，默认均为 100，观察初始状态。",
+   "designMinutes": 10,
+   "deliverable": "show standby brief 输出截图",
+   "steps": [
+    {
+     "text": "进入 R1 的网关接口，配置 HSRP 组 10 的虚拟 IP。",
+     "command": "interface FastEthernet0/0\nstandby 10 ip 192.168.10.1\nstandby 10 version 2"
+    },
+    {
+     "text": "进入 R2 的网关接口，配置相同的 HSRP 组号和虚拟 IP。",
+     "command": "interface FastEthernet0/0\nstandby 10 ip 192.168.10.1\nstandby 10 version 2"
+    },
+    {
+     "text": "查看两台路由器的 HSRP 简要状态，确认 Group 10 存在。",
+     "command": "show standby brief"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "优先级设定与抢占配置",
+   "brief": "将 R1 设为 Primary（优先级 120），R2 设为 Backup（优先级 100）。在 R1 上开启 preempt，确保 R1 重启后能重新夺回主控权。",
+   "designMinutes": 10,
+   "deliverable": "show standby 详细输出截图，显示 Priority 差异",
+   "steps": [
+    {
+     "text": "在 R1 上修改 HSRP 优先级为 120 并启用抢占。",
+     "command": "standby 10 priority 120\nstandby 10 preempt"
+    },
+    {
+     "text": "在 R2 上保持默认优先级 100，不配置抢占（或显式关闭）。",
+     "command": "standby 10 priority 100\nno standby 10 preempt"
+    },
+    {
+     "text": "验证 R1 是否变为 Active 状态，R2 变为 Standby 状态。",
+     "command": "show standby"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "上行链路跟踪配置",
+   "brief": "假设 R1 的上行接口是 GigabitEthernet0/1。配置 track 对象监控该接口，若接口 down，则 R1 的 HSRP 优先级降低 30（变为 90），从而触发切换。",
+   "designMinutes": 15,
+   "deliverable": "track 配置片段及 show standby 中 Track 字段截图",
+   "steps": [
+    {
+     "text": "在全局模式下定义 track 1，监控 GigabitEthernet0/1 的线路协议状态。",
+     "command": "track 1 interface GigabitEthernet0/1 line-protocol"
+    },
+    {
+     "text": "在 R1 的 HSRP 配置中应用 track 1，设置 decrement 值为 30。",
+     "command": "standby 10 track 1 decrement 30"
+    },
+    {
+     "text": "检查 R1 的 HSRP 状态，确认 Track 项已生效且当前优先级仍为 120（因接口 Up）。",
+     "command": "show standby"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "故障切换验证",
+   "brief": "手动关闭 R1 的上行接口 Gi0/1，观察 R1 优先级降至 90，低于 R2 的 100，导致 R2 接管成为 Active。随后恢复 R1 接口，验证 R1 是否抢回控制权。",
+   "designMinutes": 15,
+   "deliverable": "故障发生前后 show standby 对比截图及 PC ping 丢包统计",
+   "steps": [
+    {
+     "text": "在 R1 上关闭上行接口 Gi0/1，模拟链路故障。",
+     "command": "interface GigabitEthernet0/1\nshutdown"
+    },
+    {
+     "text": "立即在 R1 和 R2 上执行 show standby，观察状态变化及优先级数值。",
+     "command": "show standby"
+    },
+    {
+     "text": "在 PC 上持续 ping 虚拟网关，记录切换期间的丢包情况。",
+     "command": "ping 192.168.10.1 -t"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合调试与文档整理",
+   "brief": "恢复所有接口状态，确保网络回到初始主备模式。使用 debug hsrp events 观察切换细节，整理最终配置脚本，撰写实验报告。",
+   "designMinutes": 20,
+   "deliverable": "完整运行配置 copy run start 备份文件及实验报告",
+   "steps": [
+    {
+     "text": "在 R1 上重新开启 Gi0/1 接口，等待 HSRP 状态稳定。",
+     "command": "interface GigabitEthernet0/1\nno shutdown"
+    },
+    {
+     "text": "使用 debug 命令观察 HSRP 事件日志，确认状态机转换正常。",
+     "command": "debug hsrp events\nshow logging"
+    },
+    {
+     "text": "保存配置并导出文本用于提交。",
+     "command": "copy running-config startup-config"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "VLAN 10 存在且端口归属正确",
+   "command": "show vlan brief",
+   "expected": "VLAN 10 名称为 OFFICE，Gi0/1 属于 VLAN 10"
+  },
+  {
+   "no": 2,
+   "check": "HSRP 组号与虚拟 IP 匹配",
+   "command": "show standby brief",
+   "expected": "Group 10，Virtual IP 为 192.168.10.1"
+  },
+  {
+   "no": 3,
+   "check": "HSRP 版本为 2",
+   "command": "show standby",
+   "expected": "State column shows 'Active' or 'Standby', Version: 2"
+  },
+  {
+   "no": 4,
+   "check": "R1 优先级高于 R2",
+   "command": "show standby",
+   "expected": "R1 Priority 120, R2 Priority 100"
+  },
+  {
+   "no": 5,
+   "check": "R1 处于 Active 状态",
+   "command": "show standby",
+   "expected": "Interface Fa0/0, Group 10, State is Active"
+  },
+  {
+   "no": 6,
+   "check": "Track 对象已绑定",
+   "command": "show standby",
+   "expected": "Track: 1, Decrement: 30, Current state: up"
+  },
+  {
+   "no": 7,
+   "check": "故障切换后 R2 变 Active",
+   "command": "show standby",
+   "expected": "R2 State is Active, R1 State is Standby (Priority < 100)"
+  },
+  {
+   "no": 8,
+   "check": "抢占功能已启用",
+   "command": "show standby",
+   "expected": "Preempt is enabled on R1"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "依据 show 命令输出截图及实际连通性测试结果打分，配置错误不得分，部分正确按比例扣分。"
+ },
+ "submit": [
+  "GNS3 拓扑文件 (.gns3)",
+  "R1 和 R2 的完整 running-config 文本",
+  "关键步骤的 show standby 截图（含正常态与故障态）",
+  "实验报告 PDF，包含问题分析与解决过程"
+ ]
+}

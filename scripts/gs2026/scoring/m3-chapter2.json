@@ -1,0 +1,274 @@
+{
+ "meta": {
+  "title": "评分细则：交换技术",
+  "code": "GS-2026-NET-M3-C2-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "基础 VLAN 创建与分配",
+   "points": 11,
+   "minutes": 10
+  },
+  {
+   "no": "任务二",
+   "title": "Rapid PVST+ 根桥选举与调整",
+   "points": 17,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "接入层安全加固 (PortFast/BPDU Guard)",
+   "points": 11,
+   "minutes": 10
+  },
+  {
+   "no": "任务四",
+   "title": "EtherChannel 链路聚合配置",
+   "points": 22,
+   "minutes": 20
+  },
+  {
+   "no": "任务五",
+   "title": "单臂路由实现 VLAN 间互通",
+   "points": 22,
+   "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "三层交换机 SVI 路由配置",
+   "points": 17,
+   "minutes": 15
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "SW1/SW2 均创建 VLAN 10 和 20",
+   "check": "show vlan brief",
+   "expected": "列表中可见 VLAN 10 (Sales) 和 20 (HR)",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "PC 接入端口正确划分 VLAN",
+   "check": "show vlan brief",
+   "expected": "Gi0/1 出现在对应 VLAN 的 Ports 列中",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "全局启用 Rapid PVST+",
+   "check": "show spanning-tree summary",
+   "expected": "Protocol Mode: rapid-pvst",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "SW1 成为 VLAN 10/20 根桥",
+   "check": "show spanning-tree vlan 10",
+   "expected": "Bridge ID 优先级为 24576 或更低，Role 为 Root",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "SW2 成为 VLAN 10/20 备份根桥",
+   "check": "show spanning-tree vlan 10",
+   "expected": "Bridge ID 优先级为 28672，非根桥但优先级次低",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "接入端口启用 PortFast",
+   "check": "show spanning-tree interface Gi0/1 detail",
+   "expected": "输出包含 'Port Fast' 指示符",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "接入端口启用 BPDU Guard",
+   "check": "show spanning-tree interface Gi0/1 detail",
+   "expected": "输出包含 'BPDU Guard' 指示符",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "LACP 模式正确配置",
+   "check": "show etherchannel summary",
+   "expected": "Flags 列显示 'SU' (Switched, Up) 且 Protocol 为 LACP",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "物理端口成功捆绑",
+   "check": "show etherchannel summary",
+   "expected": "Gi0/2 和 Gi0/3 状态均为 'P' (bundled)",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "Port-channel 配置为 Trunk",
+   "check": "show interfaces trunk",
+   "expected": "Po1 模式为 trunk，Native VLAN 默认 1",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-4",
+   "task": "任务四",
+   "point": "Trunk 允许 VLAN 列表正确",
+   "check": "show interfaces trunk",
+   "expected": "Allowed VLANs 包含 10,20",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "子接口封装 Dot1Q 正确",
+   "check": "show run interface Gi0/0.10",
+   "expected": "包含 'encapsulation dot1Q 10'",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "子接口 IP 地址配置正确",
+   "check": "show ip interface brief",
+   "expected": "Gi0/0.10 IP 为 192.168.10.1/24",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "单臂路由连通性测试",
+   "check": "ping 192.168.20.10 from PC1",
+   "expected": "Reply received，延迟正常",
+   "points": 9,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "启用三层路由功能",
+   "check": "show run | include ip routing",
+   "expected": "存在 'ip routing' 命令",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "SVI 接口 IP 配置正确",
+   "check": "show ip interface brief",
+   "expected": "Vlan10 和 Vlan20 状态 up/up，IP 正确",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "SVI 路由表生成",
+   "check": "show ip route",
+   "expected": "存在 C 192.168.10.0/24 和 C 192.168.20.0/24",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "ALL-1",
+   "task": "综合",
+   "point": "配置文件保存",
+   "check": "show flash:",
+   "expected": "存在 startup-config 文件且时间戳最新",
+   "points": 4,
+   "kind": "客观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "ALL-2",
+   "task": "综合",
+   "point": "主机名规范命名",
+   "check": "show hostname",
+   "expected": "设备名为 SW1, SW2, R1 等清晰标识",
+   "points": 4,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "ALL-3",
+   "task": "综合",
+   "point": "无多余注释或乱码",
+   "check": "show run",
+   "expected": "配置整洁，无大量 '!' 空行或无关字符",
+   "points": 4,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "若 EtherChannel 未能形成 SU 状态，该项不得分",
+  "Ping 测试失败但配置看似正确，需检查物理连线或 VPCS 设置，酌情扣功能分",
+  "未执行 copy running-config startup-config 导致重启丢失配置，总评降一档",
+  "使用华为 VRP 或其他非 Cisco 命令语法，该项得 0 分"
+ ]
+}

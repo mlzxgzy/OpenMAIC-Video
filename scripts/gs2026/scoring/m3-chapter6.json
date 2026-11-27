@@ -1,0 +1,274 @@
+{
+ "meta": {
+  "title": "评分细则：网络安全",
+  "code": "GS-2026-NET-M3-C6-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "标准 ACL 基础配置与部署",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "扩展 ACL 流量精细控制",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "命名扩展 ACL 优化",
+   "points": 15,
+   "minutes": 10
+  },
+  {
+   "no": "任务四",
+   "title": "SSH 服务基础配置",
+   "points": 15,
+   "minutes": 10
+  },
+  {
+   "no": "任务五",
+   "title": "VTY 线路 SSH 锁定",
+   "points": 15,
+   "minutes": 10
+  },
+  {
+   "no": "任务六",
+   "title": "AAA 本地认证集成",
+   "points": 25,
+   "minutes": 15
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "ACL 10 通配符掩码计算正确",
+   "check": "show access-lists 10",
+   "expected": "0.0.0.255",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "ACL 应用在正确接口的正确方向",
+   "check": "show run int gi0/0",
+   "expected": "ip access-group 10 in",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "研发部主机可 Ping 通财务网关",
+   "check": "Ping test result",
+   "expected": "Success rate is 100 percent",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "扩展 ACL 协议与端口参数准确",
+   "check": "show access-lists 100",
+   "expected": "tcp ... eq 80",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "ACL 100 绑定在出口接口 Out 方向",
+   "check": "show run int gi0/1",
+   "expected": "ip access-group 100 out",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "HTTP 访问被拦截，HTTPS 正常",
+   "check": "Browser/Telnet test",
+   "expected": "Connection refused/timeout for 80",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "命名 ACL 语法格式正确",
+   "check": "show access-lists WEB-FILTER",
+   "expected": "Extended IP access list WEB-FILTER",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "行号插入逻辑符合预期顺序",
+   "check": "show access-lists WEB-FILTER",
+   "expected": "Sequence numbers 10, 20, 30 present",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "管理员主机访问 Web 不受限",
+   "check": "Test from 192.168.10.5",
+   "expected": "Web page loads successfully",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "域名与主机名配置无误",
+   "check": "show run | include hostname|domain",
+   "expected": "ip domain-name gs2026.local",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "RSA 密钥生成成功",
+   "check": "show crypto key mypubkey rsa",
+   "expected": "Key pair generated",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "SSH 版本强制为 2",
+   "check": "show ip ssh",
+   "expected": "version 2.0",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "VTY 线路 transport input 设置为 ssh",
+   "check": "show run | section line vty",
+   "expected": "transport input ssh",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "Telnet 连接尝试失败",
+   "check": "Telnet test from PC",
+   "expected": "Connection closed by foreign host",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "SSH 连接握手正常",
+   "check": "SSH test from PC",
+   "expected": "Authentication prompt appears",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "AAA new-model 已启用",
+   "check": "show run | include aaa new-model",
+   "expected": "aaa new-model",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "本地用户权限级别为 15",
+   "check": "show run | include username admin",
+   "expected": "privilege 15",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "认证方法列表指向 local",
+   "check": "show run | include authentication",
+   "expected": "local",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "使用 admin 账户 SSH 登录成功",
+   "check": "Login attempt",
+   "expected": "Command prompt #",
+   "points": 5,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-5",
+   "task": "任务六",
+   "point": "密码复杂度符合规范 (Secret)",
+   "check": "Show run config",
+   "expected": "secret (not password)",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  }
+ ],
+ "notes": [
+  "若未配置 'permit ip any any' 导致全网中断，任务二、三直接判 0 分",
+  "SSH 密钥生成失败通常因未配置域名，此项缺失扣 5 分",
+  "提交物缺少任一截图证据，在“记录与可复核”维度扣除对应分值",
+  "使用明文 password 而非 secret 存储用户凭证，安全维度扣 5 分"
+ ]
+}

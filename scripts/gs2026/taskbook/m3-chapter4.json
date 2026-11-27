@@ -1,0 +1,271 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第4章 广域网 NAT配置",
+  "code": "GS-2026-NET-M3-C4-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第4章 广域网"
+ },
+ "background": "某企业新建分支机构，内部使用私有IP地址段 192.168.10.0/24，通过一台 Cisco 路由器 R1 连接至公网。R1 的 Fa0/0 接口连接内网交换机 SW1，Fa0/1 接口连接 ISP 路由器 R2（模拟公网）。现需实现内网主机访问互联网功能。具体要求包括：为特定服务器配置静态 NAT 映射；为普通员工 PC 配置动态 NAT 池；最终优化为 PAT（端口地址转换）以节省公网 IP 资源。学生需在 GNS3 环境中完成接口标记、ACL 定义及三种 NAT 模式的配置与验证。",
+ "objectives": [
+  "能正确识别并配置路由器的 inside 和 outside 接口",
+  "能配置静态 NAT 实现一对一地址映射并验证连通性",
+  "能定义 NAT 地址池并使用 ACL 匹配流量配置动态 NAT",
+  "能配置 PAT（overload）实现多对一地址复用",
+  "能使用 show ip nat translations 命令查看并分析转换表",
+  "能排查 NAT 配置错误导致的通信故障"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "确保 R1 与 R2 之间直连链路物理状态为 up/up",
+   "VPCS 终端需手动配置默认网关指向 R1 的 Fa0/0 接口 IP"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "基础环境搭建与接口标记",
+   "brief": "配置 R1 和 R2 的基本 IP 地址，启用路由协议或静态路由确保底层互通，并在 R1 上明确标记连接内网的接口为 inside，连接外网的接口为 outside。这是 NAT 生效的前提条件。",
+   "designMinutes": 10,
+   "deliverable": "R1 和 R2 的 running-config 截图，show ip interface brief 输出",
+   "steps": [
+    {
+     "text": "进入全局配置模式，配置 R1 Fa0/0 接口 IP 为 192.168.10.1/24 并开启",
+     "command": "interface FastEthernet0/0\n ip address 192.168.10.1 255.255.255.0\n no shutdown"
+    },
+    {
+     "text": "配置 R1 Fa0/1 接口 IP 为 203.0.113.1/24 并开启",
+     "command": "interface FastEthernet0/1\n ip address 203.0.113.1 255.255.255.0\n no shutdown"
+    },
+    {
+     "text": "将 Fa0/0 标记为 NAT inside 接口",
+     "command": "ip nat inside"
+    },
+    {
+     "text": "将 Fa0/1 标记为 NAT outside 接口",
+     "command": "interface FastEthernet0/1\n ip nat outside"
+    },
+    {
+     "text": "在 R2 上配置对应接口 IP 并添加回程静态路由指向 R1",
+     "command": "ip route 192.168.10.0 255.255.255.0 203.0.113.1"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "静态 NAT 配置",
+   "brief": "假设内网有一台 Web 服务器 IP 为 192.168.10.10，需要将其永久映射到公网 IP 203.0.113.10。配置静态 NAT 使得外部用户可通过公网 IP 访问该服务器，且服务器主动发起的连接也能正常返回。",
+   "designMinutes": 10,
+   "deliverable": "show ip nat translations 输出，显示静态映射条目",
+   "steps": [
+    {
+     "text": "在全局模式下配置静态 NAT，将内部本地地址 192.168.10.10 映射为内部全局地址 203.0.113.10",
+     "command": "ip nat inside source static 192.168.10.10 203.0.113.10"
+    },
+    {
+     "text": "保存配置并退出特权模式",
+     "command": "write memory"
+    },
+    {
+     "text": "从内网 PC ping 外网 R2 接口，观察是否触发 NAT 记录（注意：静态 NAT 通常预生成条目）",
+     "command": "ping 203.0.113.2"
+    },
+    {
+     "text": "查看 NAT 转换表确认映射存在",
+     "command": "show ip nat translations"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "动态 NAT 配置",
+   "brief": "为内网其他主机（除服务器外）配置动态 NAT。定义一个公网地址池 PUB，范围 203.0.113.20 至 203.0.113.30。创建标准 ACL 允许内网网段流量，并将 ACL 与地址池关联。",
+   "designMinutes": 15,
+   "deliverable": "ACL 配置代码，NAT 池定义代码，show ip nat pool 输出",
+   "steps": [
+    {
+     "text": "定义名为 PUB 的 NAT 地址池，起始 IP 203.0.113.20，结束 IP 203.0.113.30，掩码 /24",
+     "command": "ip nat pool PUB 203.0.113.20 203.0.113.30 netmask 255.255.255.0"
+    },
+    {
+     "text": "创建标准 ACL 1，允许源地址为 192.168.10.0/24 的流量",
+     "command": "access-list 1 permit 192.168.10.0 0.0.0.255"
+    },
+    {
+     "text": "配置动态 NAT，引用 ACL 1 和地址池 PUB",
+     "command": "ip nat inside source list 1 pool PUB"
+    },
+    {
+     "text": "清除之前的 NAT 转换表以便测试新规则",
+     "command": "clear ip nat translation *"
+    },
+    {
+     "text": "从内网 PC 发起对外部网络的访问以触发动态分配",
+     "command": "ping 203.0.113.2"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "PAT (Overload) 配置",
+   "brief": "由于公网 IPv4 地址稀缺，需将动态 NAT 优化为 PAT（端口地址转换）。修改之前的配置，使多个内网主机共享少量公网 IP（甚至单个 IP），通过端口号区分会话。此处要求使用 overload 关键字。",
+   "designMinutes": 10,
+   "deliverable": "修改后的 NAT 配置，show ip nat translations verbose 输出",
+   "steps": [
+    {
+     "text": "删除原有的动态 NAT 绑定语句",
+     "command": "no ip nat inside source list 1 pool PUB"
+    },
+    {
+     "text": "重新配置动态 NAT，但在末尾添加 overload 参数以启用 PAT",
+     "command": "ip nat inside source list 1 pool PUB overload"
+    },
+    {
+     "text": "保存配置",
+     "command": "write memory"
+    },
+    {
+     "text": "从两台不同的内网 PC 同时 ping 外网目标",
+     "command": "ping 203.0.113.2"
+    },
+    {
+     "text": "查看转换表，确认出现基于端口的映射条目",
+     "command": "show ip nat translations"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "NAT 调试与故障排除",
+   "brief": "模拟一个常见错误场景：忘记在某个接口应用 nat inside 或 nat outside 标记，或者 ACL 拒绝流量。要求学生通过 debug 命令定位问题并修复。重点掌握 debug ip nat 的使用。",
+   "designMinutes": 15,
+   "deliverable": "debug 日志片段，修复前后的对比说明",
+   "steps": [
+    {
+     "text": "开启 NAT 调试信息输出",
+     "command": "debug ip nat"
+    },
+    {
+     "text": "从内网 PC 发起 ping 操作，观察控制台输出的 NAT 转换过程",
+     "command": "ping 203.0.113.2"
+    },
+    {
+     "text": "若发现无转换发生，检查接口配置是否正确标记了 inside/outside",
+     "command": "show run interface FastEthernet0/0"
+    },
+    {
+     "text": "关闭调试信息以避免影响性能",
+     "command": "undebug all"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "综合验证与报告",
+   "brief": "整合上述所有配置，确保静态 NAT、动态 PAT 共存且工作正常。验证不同源 IP 的内网主机能否通过不同的机制访问外网，并整理最终的配置清单和验证结果作为提交物。",
+   "designMinutes": 20,
+   "deliverable": "完整的 running-config，包含所有 NAT 相关部分的截图，以及验证测试记录",
+   "steps": [
+    {
+     "text": "执行全量配置备份",
+     "command": "show running-config | section ip nat"
+    },
+    {
+     "text": "验证静态 NAT 服务器可达性",
+     "command": "ping 203.0.113.10"
+    },
+    {
+     "text": "验证动态 PAT 客户端可达性",
+     "command": "ping 203.0.113.2"
+    },
+    {
+     "text": "检查当前活跃的 NAT 会话数量",
+     "command": "show ip nat statistics"
+    },
+    {
+     "text": "导出最终配置用于评分",
+     "command": "copy running-config tftp://192.168.10.100/nat-final.cfg"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "R1 Fa0/0 接口已标记为 NAT inside",
+   "command": "show run interface FastEthernet0/0",
+   "expected": "输出中包含 'ip nat inside'"
+  },
+  {
+   "no": 2,
+   "check": "R1 Fa0/1 接口已标记为 NAT outside",
+   "command": "show run interface FastEthernet0/1",
+   "expected": "输出中包含 'ip nat outside'"
+  },
+  {
+   "no": 3,
+   "check": "静态 NAT 映射条目存在",
+   "command": "show ip nat translations",
+   "expected": "存在 Pro: Static, Inside local: 192.168.10.10, Inside global: 203.0.113.10"
+  },
+  {
+   "no": 4,
+   "check": "NAT 地址池 PUB 定义正确",
+   "command": "show ip nat pool",
+   "expected": "Name: PUB, Start: 203.0.113.20, End: 203.0.113.30, Netmask: 255.255.255.0"
+  },
+  {
+   "no": 5,
+   "check": "ACL 1 允许内网网段",
+   "command": "show access-lists 1",
+   "expected": "Standard IP access list 1, permit 192.168.10.0 0.0.0.255"
+  },
+  {
+   "no": 6,
+   "check": "动态 NAT/PAT 绑定语句包含 overload",
+   "command": "show run | include ip nat inside source",
+   "expected": "包含 'ip nat inside source list 1 pool PUB overload'"
+  },
+  {
+   "no": 7,
+   "check": "PAT 转换表显示端口复用",
+   "command": "show ip nat translations",
+   "expected": "存在多条 Inside global 相同但端口不同的条目，或 Pro: TCP/UDP 且带有端口号"
+  },
+  {
+   "no": 8,
+   "check": "NAT 统计信息显示命中计数增加",
+   "command": "show ip nat statistics",
+   "expected": "'Total active translations' 大于 0，且 'Hits' 计数随测试增加"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "每个维度根据具体判分点扣分，配置错误导致功能不可达将双重扣分。"
+ },
+ "submit": [
+  "R1 和 R2 的最终 running-config 文本文件",
+  "show ip nat translations 的执行结果截图",
+  "show ip nat statistics 的执行结果截图",
+  "内网 PC 成功 Ping 通外网目标的屏幕截图"
+ ]
+}

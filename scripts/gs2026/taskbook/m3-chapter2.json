@@ -1,0 +1,243 @@
+{
+ "meta": {
+  "series": "上海工商职业技术学院 · 世赛网络系统管理集训资源",
+  "title": "实训任务书：第2章 交换技术",
+  "code": "GS-2026-NET-M3-C2-LAB",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "module": "模块三 网络构建（Cisco）",
+  "chapter": "第2章 交换技术"
+ },
+ "background": "某企业园区网需优化二层架构以消除环路并提升带宽。现有拓扑包含两台核心交换机 SW1、SW2 及一台边界路由器 R1。SW1 与 SW2 间通过两条 GigabitEthernet 链路互联，需配置 EtherChannel 实现负载分担与冗余；同时启用 Rapid PVST+ 协议，将 SW1 设为 VLAN 10/20 主根桥，SW2 为备根桥，接入端口开启 PortFast 与 BPDU Guard。此外，需实现 VLAN 10 与 VLAN 20 间的三层互通，分别采用单臂路由（R1 子接口）与三层交换机 SVI 两种方案进行对比验证，确保业务流量路径正确且收敛迅速。",
+ "objectives": [
+  "能正确配置 Rapid PVST+ 并指定主备根桥，验证端口角色状态",
+  "能在接入层端口部署 PortFast 和 BPDU Guard 以加速收敛并防止环路",
+  "能通过 LACP 模式在 SW1 与 SW2 间建立 EtherChannel 逻辑聚合链路",
+  "能配置 Port-channel 接口为 Trunk 模式并允许特定 VLAN 通过",
+  "能在 R1 上配置单臂路由子接口实现 VLAN 间通信",
+  "能在 SW1 上启用 IP Routing 并通过 SVI 接口实现 VLAN 间高速转发"
+ ],
+ "environment": {
+  "image": "GNS3 2.2 + dynamips c3725（IOS 12.4）路由器 + vIOS-L2（15.2）交换机",
+  "host": "GNS3 拓扑内设备 console 接入；开工前 reload 快照",
+  "network": "按任务地址规划配置 VLAN/子网与路由，PC 用 VPCS 终端",
+  "reset": "实验前恢复 GNS3 快照",
+  "accounts": [
+   {
+    "user": "console",
+    "password": "—",
+    "role": "设备控制台"
+   }
+  ],
+  "notes": [
+   "vIOS-L2 不支持部分高级特性，请严格使用标准 IOS 命令集",
+   "EtherChannel 成员端口物理参数必须一致，否则无法捆绑成功"
+  ]
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "基础 VLAN 创建与分配",
+   "brief": "在 SW1 和 SW2 上创建 VLAN 10 (Sales) 和 VLAN 20 (HR)，并将 PC1 连接至 SW1 Gi0/1，PC2 连接至 SW2 Gi0/1，分别划入对应 VLAN。验证 VLAN 数据库完整性。",
+   "designMinutes": 10,
+   "deliverable": "show vlan brief 截图",
+   "steps": [
+    {
+     "text": "进入全局配置模式并创建 VLAN",
+     "command": "vlan 10\nname Sales\nexit\nvlan 20\nname HR\nexit"
+    },
+    {
+     "text": "配置接入端口并划分 VLAN",
+     "command": "interface GigabitEthernet0/1\nswitchport mode access\nswitchport access vlan 10\nno shutdown\nend"
+    },
+    {
+     "text": "在另一台交换机重复上述操作并验证",
+     "command": "show vlan brief"
+    }
+   ]
+  },
+  {
+   "no": "任务二",
+   "title": "Rapid PVST+ 根桥选举与调整",
+   "brief": "将 SW1 和 SW2 的生成树模式改为 rapid-pvst。设置 SW1 为 VLAN 10 和 20 的主根桥，SW2 为备份根桥。观察端口角色变化，确认根端口和指定端口位置。",
+   "designMinutes": 15,
+   "deliverable": "show spanning-tree summary 输出片段",
+   "steps": [
+    {
+     "text": "启用 Rapid PVST+ 模式",
+     "command": "spanning-tree mode rapid-pvst"
+    },
+    {
+     "text": "在 SW1 上设置为主根桥",
+     "command": "spanning-tree vlan 10,20 root primary"
+    },
+    {
+     "text": "在 SW2 上设置为备份根桥",
+     "command": "spanning-tree vlan 10,20 root secondary"
+    },
+    {
+     "text": "验证生成树状态",
+     "command": "show spanning-tree summary"
+    }
+   ]
+  },
+  {
+   "no": "任务三",
+   "title": "接入层安全加固 (PortFast/BPDU Guard)",
+   "brief": "针对连接 PC 的接入端口（Gi0/1），启用 PortFast 以跳过监听学习阶段直接转发，并启用 BPDU Guard 防止非法交换机接入导致拓扑震荡。",
+   "designMinutes": 10,
+   "deliverable": "show running-config interface GigabitEthernet0/1",
+   "steps": [
+    {
+     "text": "进入接口配置模式",
+     "command": "interface GigabitEthernet0/1"
+    },
+    {
+     "text": "启用 PortFast",
+     "command": "spanning-tree portfast"
+    },
+    {
+     "text": "启用 BPDU Guard",
+     "command": "spanning-tree bpduguard enable"
+    },
+    {
+     "text": "保存配置并检查状态",
+     "command": "do show spanning-tree interface GigabitEthernet0/1 detail | include PortFast|BPDU"
+    }
+   ]
+  },
+  {
+   "no": "任务四",
+   "title": "EtherChannel 链路聚合配置",
+   "brief": "在 SW1 与 SW2 之间利用 Gi0/2 和 Gi0/3 两条物理链路，通过 LACP Active 模式建立通道组 1。将生成的 Port-channel1 配置为 Trunk 模式，允许 VLAN 10,20 通过。",
+   "designMinutes": 20,
+   "deliverable": "show etherchannel summary 截图",
+   "steps": [
+    {
+     "text": "批量选择物理接口并绑定到通道组",
+     "command": "interface range GigabitEthernet0/2-3\nchannel-group 1 mode active\nswitchport trunk encapsulation dot1q\nswitchport mode trunk\nswitchport trunk allowed vlan 10,20\nno shutdown\nend"
+    },
+    {
+     "text": "配置逻辑接口属性",
+     "command": "interface Port-channel1\nswitchport mode trunk\nswitchport trunk allowed vlan 10,20\nend"
+    },
+    {
+     "text": "验证聚合状态",
+     "command": "show etherchannel summary"
+    }
+   ]
+  },
+  {
+   "no": "任务五",
+   "title": "单臂路由实现 VLAN 间互通",
+   "brief": "在 R1 上配置 GigabitEthernet0/0 的子接口 .10 和 .20，封装 802.1Q，配置网关 IP。将 R1 Gi0/0 直连 SW1 Gi0/4（Trunk）。测试 PC1 与 PC2 跨 VLAN 连通性。",
+   "designMinutes": 20,
+   "deliverable": "ping 测试结果及 show ip route",
+   "steps": [
+    {
+     "text": "创建子接口并封装 Dot1Q",
+     "command": "interface GigabitEthernet0/0.10\nencapsulation dot1Q 10\nip address 192.168.10.1 255.255.255.0\nexit\ninterface GigabitEthernet0/0.20\nencapsulation dot1Q 20\nip address 192.168.20.1 255.255.255.0\nno shutdown\nend"
+    },
+    {
+     "text": "配置交换机侧 Trunk 端口",
+     "command": "interface GigabitEthernet0/4\nswitchport mode trunk\nswitchport trunk allowed vlan 10,20\nno shutdown\nend"
+    },
+    {
+     "text": "验证路由表与连通性",
+     "command": "show ip route\nping 192.168.20.10 source 192.168.10.1"
+    }
+   ]
+  },
+  {
+   "no": "任务六",
+   "title": "三层交换机 SVI 路由配置",
+   "brief": "在 SW1 上启用 IP Routing，创建 Vlan-interface 10 和 20 作为网关。移除 R1 的单臂路由依赖，使 SW1 直接处理 VLAN 间流量。验证 PC1 访问 PC2 的路径是否经过 SW1 内部路由。",
+   "designMinutes": 15,
+   "deliverable": "show ip route connected 及 traceroute 结果",
+   "steps": [
+    {
+     "text": "启用三层路由功能",
+     "command": "ip routing"
+    },
+    {
+     "text": "配置 SVI 接口 IP 地址",
+     "command": "interface Vlan10\nip address 192.168.10.1 255.255.255.0\nno shutdown\nexit\ninterface Vlan20\nip address 192.168.20.1 255.255.255.0\nno shutdown\nend"
+    },
+    {
+     "text": "验证路由表",
+     "command": "show ip route"
+    },
+    {
+     "text": "测试连通性",
+     "command": "ping 192.168.20.10"
+    }
+   ]
+  }
+ ],
+ "verify": [
+  {
+   "no": 1,
+   "check": "VLAN 存在性与端口归属",
+   "command": "show vlan brief",
+   "expected": "VLAN 10 和 20 存在，Gi0/1 位于对应 VLAN 中"
+  },
+  {
+   "no": 2,
+   "check": "生成树模式确认",
+   "command": "show spanning-tree summary",
+   "expected": "Protocol Mode 显示为 rapid-pvst"
+  },
+  {
+   "no": 3,
+   "check": "根桥身份验证",
+   "command": "show spanning-tree vlan 10",
+   "expected": "SW1 的 Bridge ID 优先级最低或标记为 Root，端口角色符合预期"
+  },
+  {
+   "no": 4,
+   "check": "PortFast 与 Guard 状态",
+   "command": "show spanning-tree interface GigabitEthernet0/1 detail",
+   "expected": "输出中包含 'Port Fast' 和 'BPDU Guard' 激活字样"
+  },
+  {
+   "no": 5,
+   "check": "EtherChannel 成员状态",
+   "command": "show etherchannel summary",
+   "expected": "Po1 状态为 SU (Layer2)，成员口 Gi0/2, Gi0/3 状态为 P (bundled)"
+  },
+  {
+   "no": 6,
+   "check": "Trunk 允许 VLAN 列表",
+   "command": "show interfaces trunk",
+   "expected": "Po1 和 Gi0/4 模式为 trunk，允许的 VLAN 包含 10,20"
+  },
+  {
+   "no": 7,
+   "check": "单臂路由子接口状态",
+   "command": "show ip interface brief",
+   "expected": "Gi0/0.10 和 Gi0/0.20 状态为 up/up，IP 地址正确"
+  },
+  {
+   "no": 8,
+   "check": "SVI 路由表项",
+   "command": "show ip route",
+   "expected": "存在 C 192.168.10.0/24 和 C 192.168.20.0/24 直连路由"
+  }
+ ],
+ "scoring": {
+  "total": 100,
+  "dimensions": [
+   "配置正确性 40",
+   "功能可达性 30",
+   "安全与规范性 20",
+   "记录与可复核 10"
+  ],
+  "note": "根据 show 命令输出截图及 ping/traceroute 结果评分，配置错误扣相应分值，未保存配置酌情扣分。"
+ },
+ "submit": [
+  "GNS3 拓扑文件 (.gns3)",
+  "所有设备的 running-config 文本导出",
+  "关键验证命令的屏幕截图包 (zip)",
+  "实验报告文档 (含问题排查过程)"
+ ]
+}

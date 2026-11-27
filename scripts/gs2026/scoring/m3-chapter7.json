@@ -1,0 +1,274 @@
+{
+ "meta": {
+  "title": "评分细则：网络排错",
+  "code": "GS-2026-NET-M3-C7-SCORE",
+  "version": "V1.0",
+  "date": "2026-11-27",
+  "total": 100,
+  "dimensions": [
+   {
+    "name": "配置正确性",
+    "points": 40
+   },
+   {
+    "name": "功能可达性",
+    "points": 30
+   },
+   {
+    "name": "安全与规范性",
+    "points": 20
+   },
+   {
+    "name": "记录与可复核",
+    "points": 10
+   }
+  ],
+  "note": "（分值已按 100 分制归一：任务小计 100、评分点小计 100）"
+ },
+ "tasks": [
+  {
+   "no": "任务一",
+   "title": "物理层与数据链路层状态检查",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务二",
+   "title": "网络层连通性与路由表验证",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务三",
+   "title": "OSPF邻居关系排错",
+   "points": 20,
+   "minutes": 20
+  },
+  {
+   "no": "任务四",
+   "title": "ACL过滤策略诊断",
+   "points": 15,
+   "minutes": 15
+  },
+  {
+   "no": "任务五",
+   "title": "日志监控与Debug深度分析",
+   "points": 15,
+   "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "综合排错与性能监控",
+   "points": 20,
+   "minutes": 30
+  }
+ ],
+ "rows": [
+  {
+   "id": "T1-1",
+   "task": "任务一",
+   "point": "正确识别shutdown接口",
+   "check": "show ip interface brief",
+   "expected": "指出Status为down的接口编号",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-2",
+   "task": "任务一",
+   "point": "成功启用接口",
+   "check": "show ip interface brief",
+   "expected": "接口Status变为up",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "VLAN划分无误",
+   "check": "show vlan brief",
+   "expected": "端口归属VLAN与设计一致",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-1",
+   "task": "任务二",
+   "point": "路由表完整性检查",
+   "check": "show ip route",
+   "expected": "列出所有直连及学习到的路由",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-2",
+   "task": "任务二",
+   "point": "网关连通性测试",
+   "check": "ping <gateway_ip>",
+   "expected": "Reply from gateway",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "IP配置修正",
+   "check": "show running-config interface <int>",
+   "expected": "IP地址与掩码符合规划",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "邻居状态诊断",
+   "check": "show ip ospf neighbor",
+   "expected": "准确描述非Full状态的原因",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "OSPF参数一致性",
+   "check": "show ip ospf interface",
+   "expected": "Hello/Dead时间、Area ID匹配",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "邻居重建成功",
+   "check": "show ip ospf neighbor",
+   "expected": "State为FULL",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T3-4",
+   "task": "任务三",
+   "point": "路由收敛验证",
+   "check": "show ip route ospf",
+   "expected": "出现预期的OSPF路由条目",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T4-1",
+   "task": "任务四",
+   "point": "ACL命中分析",
+   "check": "show access-lists",
+   "expected": "解释hit count含义",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  },
+  {
+   "id": "T4-2",
+   "task": "任务四",
+   "point": "ACL规则修正",
+   "check": "show running-config | include access-list",
+   "expected": "添加正确的permit语句",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-3",
+   "task": "任务四",
+   "point": "服务访问恢复",
+   "check": "telnet <target_ip>",
+   "expected": "连接成功建立",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "Terminal Monitor启用",
+   "check": "show terminal",
+   "expected": "Monitor Terminal Enabled",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-2",
+   "task": "任务五",
+   "point": "Debug命令正确使用",
+   "check": "show debugging",
+   "expected": "仅开启必要的debug项",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T5-3",
+   "task": "任务五",
+   "point": "Debug及时关闭",
+   "check": "show debugging",
+   "expected": "All possible debugging has been turned off",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-1",
+   "task": "任务六",
+   "point": "CPU异常识别",
+   "check": "show processes cpu",
+   "expected": "指出高CPU进程名称",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-2",
+   "task": "任务六",
+   "point": "STP根桥优化",
+   "check": "show spanning-tree",
+   "expected": "Root Bridge Priority降低",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-3",
+   "task": "任务六",
+   "point": "路径追踪分析",
+   "check": "traceroute <dest>",
+   "expected": "展示完整跳数且无星号超时",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "综合报告质量",
+   "check": "提交文档",
+   "expected": "逻辑清晰，包含故障复现与解决步骤",
+   "points": 5,
+   "kind": "主观",
+   "dim": "记录与可复核"
+  }
+ ],
+ "notes": [
+  "任何未在实验结束后关闭debug的操作，扣除安全与规范性全部分值",
+  "命令拼写错误或上下文错误导致无法执行的，该步骤不得分",
+  "VPCS终端Ping测试必须提供连续5次成功的截图作为证据",
+  "综合任务中若未体现分层排错思路（先L2后L3），酌情扣分"
+ ]
+}
