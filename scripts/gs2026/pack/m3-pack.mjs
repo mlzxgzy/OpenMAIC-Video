@@ -30,7 +30,8 @@ if (!no) { console.error('用法：node m3-pack.mjs --chapter <1-7> [--allow-mis
 const nn = String(no).padStart(2, '0');
 const tag = `M3-CH${nn}`;
 const stage = join(ROOT, 'docs/gs2026/samples', tag);
-const pack = join(ROOT, 'docs/gs2026/deliver', tag);
+const deliverRoot = join(ROOT, 'docs/gs2026/deliver');
+const pack = join(deliverRoot, tag);
 const docRoot = join(ROOT, '.course-docs', COURSE_ID);
 const mediaRoot = join(ROOT, '.course-media', COURSE_ID, 'videos');
 const envDoc = join(ROOT, 'docs/gs2026/11-网络实验环境.md');
@@ -126,6 +127,10 @@ if (missingDocs.length) {
 if (existsSync(envDoc)) copy(envDoc, '03-实验环境/M3-网络实验环境.md', '实验环境', '来自 t20 网络实验环境文档');
 else missingDocs.push('实验环境文档');
 
+// 全模块总清单快照（交付方在包根直接查看；与 00-清单与校验 的 CSV/SHA 一起登记）
+const indexFile = join(deliverRoot, 'M3-总清单.md');
+if (existsSync(indexFile)) copy(indexFile, 'M3-总清单.md', '交付清单', '全模块总清单快照');
+
 // 清单
 const header = '模块,章节,类别,文件,版本,时长,字节数,SHA-256,备注';
 const lines = [header];
@@ -163,7 +168,7 @@ ${tag}/
 └─ 03-实验环境/（M3-网络实验环境.md）
 \`\`\`
 
-环境口径：GNS3 2.2 + dynamips c3725（IOS 12.4）/ vIOS-L2（15.2）；判分点对应 show 命令输出。
+操作片采集环境：EVE-NG/dynamips c3725（IOS 12.4(15)T14）；交付拓扑标准：GNS3 2.2 + IOSv 15.2；命令与配置两者一致，以真机回放为准。判分点对应 show 命令输出。
 
 校验方式：在交付包根目录执行 \`sha256sum -c 00-清单与校验/SHA256SUMS\`。
 
