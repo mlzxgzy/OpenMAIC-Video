@@ -1,0 +1,83 @@
+{
+  "title": "M4 · 第2章 交换技术",
+  "chapter": "第2章 交换技术",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "SW1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<SW1>",
+      "cmd": "system-view",
+      "output": "Enter system view, return user view with Ctrl+Z.",
+      "narration": "交换机的配置同样从系统视图开始。本视频在 S5735 上完成 VLAN 划分、Trunk 互联和三层 VLAN 间路由，这是接入层最常用的三件事。本视频在 GNS3 2.2 的 S5735 上操作，设备名统一为 SW1。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "vlan batch 10 20 30",
+      "output": "Info: This operation may take a few seconds. Please wait for a moment...done.",
+      "narration": "先批量创建 VLAN 10、20、30，分别对应办公、访客和服务器网段。批量创建可以避免逐个进入 VLAN 视图，减少配置时间。创建后用 display vlan 立即确认，避免 VLAN 号写错。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "vlan 10\n[SW1-vlan10]description office\n[SW1-vlan10]quit",
+      "output": "Info: The description is configured successfully.",
+      "narration": "给 VLAN 10 加上描述 office。描述不会影响转发，但能让人一眼看出这个 VLAN 的用途，排错时非常重要。描述建议与 IP 规划表一一对应，交接时更清楚。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "interface GigabitEthernet0/0/1\n[SW1-GigabitEthernet0/0/1]port link-type access\n[SW1-GigabitEthernet0/0/1]port default vlan 10\n[SW1-GigabitEthernet0/0/1]undo shutdown",
+      "output": "Info: The port link type is set to access.\nInfo: The port default VLAN is set to 10.\nInfo: The interface state is Up.",
+      "narration": "把接入口 GigabitEthernet0/0/1 设为 access 类型，并划入 VLAN 10。接入端口只属于一个 VLAN，通常连接终端电脑。端口若原本是 trunk，必须先改回 access 再划 VLAN。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display vlan",
+      "output": "The total number of vlans is : 4\n--------------------------------------------------------------------------------\nU: Up;         D: Down;         TG: Tagged;         UT: Untagged;\n--------------------------------------------------------------------------------\nVID  Type    Ports\n--------------------------------------------------------------------------------\n1    common  UT:GE0/0/2(U)     GE0/0/3(D)     GE0/0/24(U)\n10   common  UT:GE0/0/1(U)\n20   common\n30   common\n\nVID  Status  Property      MAC-LRN Statistics  Description\n--------------------------------------------------------------------------------\n1    enable  default       enable  disable     VLAN 0001\n10   enable  default       enable  disable     office\n20   enable  default       enable  disable     VLAN 0020\n30   enable  default       enable  disable     VLAN 0030",
+      "narration": "查看 VLAN 表确认结果：VLAN 10 下已经出现 0/0/1 端口且状态为 Up，描述显示 office，说明接入侧配置生效。U 表示 Up、D 表示 Down，出现 D 通常是没插线或端口未开启。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "interface GigabitEthernet0/0/24\n[SW1-GigabitEthernet0/0/24]port link-type trunk\n[SW1-GigabitEthernet0/0/24]port trunk allow-pass vlan 10 20\n[SW1-GigabitEthernet0/0/24]quit",
+      "output": "Info: The port link type is set to trunk.\nInfo: The port is added to VLAN 10, 20 successfully.",
+      "narration": "上联口 0/0/24 改为 trunk，只放通 VLAN 10 和 20。trunk 端口用标签区分不同 VLAN，是交换机之间承载多网段流量的标准做法。上联口要同时放通管理 VLAN，否则交换机可能失联。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display port vlan",
+      "output": "Port                    Link Type    PVID  Trunk VLAN List\n-------------------------------------------------------------------------------\nGigabitEthernet0/0/1    access       10    -\nGigabitEthernet0/0/24   trunk        1     10, 20",
+      "narration": "用 display port vlan 核对端口类型和放通列表。可以看到 0/0/1 是 access、PVID 10，0/0/24 是 trunk、放通 10 和 20。PVID 决定未打标签报文归属，改错会把终端划进别的 VLAN。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "interface Vlanif 10\n[SW1-Vlanif10]ip address 192.168.10.1 24\n[SW1-Vlanif10]quit",
+      "output": "",
+      "narration": "创建三层 VLAN 接口 Vlanif10 并配置网关地址 192.168.10.1。有了它，交换机才能为 VLAN 10 内的终端提供默认网关。VLAN 必须先创建，Vlanif 才能配置 IP 地址。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display ip interface brief",
+      "output": "Interface                         IP Address/Mask      Physical   Protocol\nVlanif10                          192.168.10.1/24      up         up\nMEth0/0/1                         unassigned           down       down\nNULL0                             unassigned           up         up(s)",
+      "narration": "确认 Vlanif10 的物理状态和协议状态都是 up。只有两个状态都为 up，终端才能 ping 通网关。协议状态 down 常见于该 VLAN 下没有 Up 的成员端口。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "stp mode rstp\n[SW1]stp root primary",
+      "output": "Info: The STP mode is set to RSTP.",
+      "narration": "把生成树模式改为快速生成树 RSTP，并指定本机为根桥。根桥是二层拓扑的中心，规划好根桥可以避免环路带来的广播风暴。RSTP 收敛更快，但两端模式不一致可能导致收敛变慢。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display stp brief",
+      "output": "MSTID   Port                        Role  STP State     Protection\n0       GigabitEthernet0/0/1        DESI  FORWARDING    NONE\n0       GigabitEthernet0/0/24       DESI  FORWARDING    NONE\n0       GigabitEthernet0/0/2        DESI  FORWARDING    NONE",
+      "narration": "查看生成树端口状态，三个端口都是转发状态，角色为指定端口，说明当前没有环路，拓扑稳定。出现 ALTE 角色说明检测到环路，需要检查接线与聚合配置。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display stp root",
+      "output": "Topology and root bridge information of MSTID 0:\n  Topology change detected: NO\n  Root bridge ID: 32768.4c1f-cc8b-1a20\n  Root path cost: 0\n  Designated root: 32768.4c1f-cc8b-1a20\n  Is this a root bridge: YES",
+      "narration": "最后确认本机已经是根桥，路径开销为 0。到这里，VLAN 划分、Trunk 上联、VLAN 间路由和生成树保护都已经完成。根桥应部署在核心层，接入层设备不建议抢根。"
+    }
+  ]
+}

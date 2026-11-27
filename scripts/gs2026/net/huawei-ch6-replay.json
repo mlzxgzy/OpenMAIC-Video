@@ -1,0 +1,71 @@
+{
+  "title": "M4 · 第6章 高可靠与安全",
+  "chapter": "第6章 高可靠与安全",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "SW1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<SW1>",
+      "cmd": "system-view\n[SW1]interface Vlanif 10\n[SW1-Vlanif10]vrrp vrid 1 virtual-ip 192.168.10.254\n[SW1-Vlanif10]vrrp vrid 1 priority 120",
+      "output": "Info: The VRRP virtual IP address is configured successfully.",
+      "narration": "在 Vlanif10 上配置 VRRP 备份组 1，虚拟网关 192.168.10.254，本机优先级 120。优先级高的一台会成为主设备。虚拟 IP 必须与终端网关一致，否则切换后终端仍不可达。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display vrrp",
+      "output": " Vlanif10 | Virtual Router 1\n    State : Master\n    Virtual IP : 192.168.10.254\n    Master IP : 192.168.10.1\n    PriorityRun : 120\n    PriorityConfig : 120\n    PreemptMode : YES     Delay Time : 0s\n    TimerRun : 1s\n    Virtual MAC : 0000-5e00-0101",
+      "narration": "查看 VRRP 状态，本机为 Master，虚拟 MAC 是 0000-5e00-0101。终端只需要把网关指向虚拟 IP，主备切换对终端透明。Master 设备承担转发，Backup 只做监听与切换。"
+    },
+    {
+      "prompt": "[SW1-Vlanif10]",
+      "cmd": "vrrp vrid 1 track interface GigabitEthernet0/0/24 reduced 30\n[SW1-Vlanif10]quit",
+      "output": "Info: The VRRP track is configured successfully.",
+      "narration": "配置上行接口联动：0/0/24 故障时优先级降低 30，从 120 降到 90，低于备设备的默认值 100，从而触发主备切换。降级值要算准，否则接口故障时仍然不会切换。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display vrrp verbose",
+      "output": " Vlanif10 | Virtual Router 1\n    State : Master\n    Virtual IP : 192.168.10.254\n    Master IP : 192.168.10.1\n    PriorityRun : 120\n    Track Object : Interface GigabitEthernet0/0/24  Reduced Priority : 30\n    Track State : Up\n    PreemptMode : YES     Delay Time : 0s",
+      "narration": "verbose 输出可以看到跟踪对象和降级值，当前跟踪状态为 Up。这条配置是防止上行链路断开后主设备还占着网关的关键。跟踪状态 Up 表示上行正常，Down 时会立即降优先级。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "acl number 2000\n[SW1-acl-basic-2000]rule 5 permit source 192.168.10.0 0.0.0.255\n[SW1-acl-basic-2000]rule 10 deny\n[SW1-acl-basic-2000]quit",
+      "output": "Info: The ACL is created successfully.",
+      "narration": "创建基本 ACL 2000，先允许办公网段 192.168.10.0，再拒绝其它所有源地址。ACL 按规则号从小到大匹配，命中即停止。ACL 规则按序号匹配，deny 之后不再看后面的规则。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "interface GigabitEthernet0/0/1\n[SW1-GigabitEthernet0/0/1]traffic-filter inbound acl 2000\n[SW1-GigabitEthernet0/0/1]quit",
+      "output": "Info: The traffic filter is applied successfully.",
+      "narration": "把 ACL 应用到入方向。注意方向选错会让过滤完全失效，配置后一定要用测试流量验证。入方向过滤源地址，出方向过滤目的地址，方向不能配反。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display acl 2000",
+      "output": "Basic ACL 2000, 2 rules\nACL's step is 5\n rule 5 permit source 192.168.10.0 0.0.0.255 (12 times matched)\n rule 10 deny (3 times matched)",
+      "narration": "查看 ACL 命中计数：允许规则 12 次、拒绝规则 3 次。计数能证明策略确实在生效，而不是挂在一个不通的接口上。命中计数增长说明策略生效，为 0 要检查应用接口与方向。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "stelnet server enable\n[SW1]ssh user admin authentication-type password\n[SW1]ssh user admin service-type stelnet",
+      "output": "Info: The STelnet server is enabled successfully.\nInfo: Succeeded to configure the SSH user.",
+      "narration": "开启 SSH 服务并创建 SSH 用户 admin，认证方式为密码，服务类型 stelnet。相比 Telnet，SSH 的交互过程全部加密。SSH 用户还需要在 AAA 中创建对应账号。"
+    },
+    {
+      "prompt": "[SW1]",
+      "cmd": "user-interface vty 0 4\n[SW1-ui-vty0-4]authentication-mode aaa\n[SW1-ui-vty0-4]protocol inbound ssh\n[SW1-ui-vty0-4]quit",
+      "output": "Info: The VTY authentication mode is set to aaa.\nInfo: The VTY protocol is set to ssh.",
+      "narration": "把 VTY 线路的认证方式改为 AAA，并限定只接受 SSH 协议。这样即使有人扫描到 23 端口，也无法建立 Telnet 会话。VTY 只放通 SSH 后，Telnet 会直接连接失败，这是预期行为。"
+    },
+    {
+      "prompt": "<SW1>",
+      "cmd": "display ssh server status",
+      "output": " SSH server version : 1.99\n SSH authentication timeout : 60 seconds\n SSH authentication retry times : 3\n SSH server port : 22\n SSH server key size : 2048",
+      "narration": "确认 SSH 服务状态：版本 1.99、端口 22、认证超时 60 秒。到这里 VRRP 高可用、ACL 过滤和 SSH 加固全部完成。定期更换密码并限制源地址，才能满足等保要求。"
+    }
+  ]
+}

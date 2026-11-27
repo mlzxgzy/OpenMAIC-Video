@@ -1,0 +1,77 @@
+{
+  "title": "M4 · 第5章 MPLS VPN（L3VPN 基础）",
+  "chapter": "第5章 MPLS VPN（L3VPN 基础）",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "PE1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<PE1>",
+      "cmd": "system-view\n[PE1]mpls lsr-id 1.1.1.1\n[PE1]mpls",
+      "output": "Info: The MPLS function is enabled.",
+      "narration": "在 PE1 上开启 MPLS，LSR ID 使用 Loopback 地址 1.1.1.1。MPLS 用标签转发，是运营商承载 VPN 的基础技术。LSR ID 建议使用 Loopback 地址，保证稳定可达。"
+    },
+    {
+      "prompt": "[PE1]",
+      "cmd": "interface GigabitEthernet0/0/0\n[PE1-GigabitEthernet0/0/0]mpls\n[PE1-GigabitEthernet0/0/0]mpls ldp enable\n[PE1-GigabitEthernet0/0/0]quit",
+      "output": "Info: The LDP is enabled on the interface.",
+      "narration": "在互联接口上使能 MPLS 和 LDP。LDP 负责在邻居之间分配和交换标签，让标签转发路径能够自动建立。LDP 依赖底层 IGP 可达，互联地址要先互通。"
+    },
+    {
+      "prompt": "<PE1>",
+      "cmd": "display mpls ldp peer",
+      "output": " LDP Peer Information in Public network\n ------------------------------------------------------------------------\n Peer-ID             Transport-Address   Discovery-Source     State\n 2.2.2.2:0           2.2.2.2             GigabitEthernet0/0/0 Operational",
+      "narration": "查看 LDP 邻居，与 2.2.2.2 的会话状态为 Operational，说明标签分发通道已经建立。Operational 才表示标签会话可用，其他状态要查传输地址。"
+    },
+    {
+      "prompt": "<PE1>",
+      "cmd": "display mpls lsp",
+      "output": " -------------------------------------------------------------------------------\n                 LSP Information: LDP LSP\n -------------------------------------------------------------------------------\nFEC                In/Out Label    Out Interface        NextHop\n2.2.2.2/32         3/NULL          GigabitEthernet0/0/0  192.168.12.2\n10.1.1.0/24        1025/1025       GigabitEthernet0/0/0  192.168.12.2",
+      "narration": "LSP 表显示去往 2.2.2.2 和 10.1.1.0 网段的标签路径，出接口和下一跳都正确，说明标签转发已就绪。LSP 的标签值由上游设备分配，本地只负责转发。"
+    },
+    {
+      "prompt": "[PE1]",
+      "cmd": "ip vpn-instance vpn1\n[PE1-vpn-instance-vpn1]route-distinguisher 1:1\n[PE1-vpn-instance-vpn1]vpn-target 1:1 both\n[PE1-vpn-instance-vpn1]quit",
+      "output": "Info: The VPN instance is created successfully.",
+      "narration": "创建 VPN 实例 vpn1：RD 1:1 用于区分不同 VPN 的相同私网地址，VPN Target 1:1 控制路由的发布和接收。RD 只在本地有效，不参与选路，只用于区分 VPN。"
+    },
+    {
+      "prompt": "[PE1]",
+      "cmd": "interface GigabitEthernet0/0/1\n[PE1-GigabitEthernet0/0/1]ip binding vpn-instance vpn1\n[PE1-GigabitEthernet0/0/1]ip address 10.1.1.1 24\n[PE1-GigabitEthernet0/0/1]quit",
+      "output": "Info: The interface is bound to the VPN instance.",
+      "narration": "把连接客户侧 CE 的接口绑定到 vpn1 并配置私网地址。绑定之后，这个接口就只属于该 VPN，不会和公网路由混淆。接口绑定 VPN 后，原有公网配置会被清除，操作前先备份。"
+    },
+    {
+      "prompt": "<PE1>",
+      "cmd": "display ip vpn-instance",
+      "output": " Total VPN-Instances configured : 1\n Total IPv4 VPN-Instances configured : 1\n Total IPv6 VPN-Instances configured : 0\n\n  VPN-Instance Name               RD                       Address-family\n  vpn1                            1:1                      IPv4",
+      "narration": "确认 VPN 实例已经生效，RD 为 1:1，地址族 IPv4。后面查看私网路由时都要带上 vpn-instance 参数。一个接口只能绑定一个 VPN 实例，改绑需要先解绑。"
+    },
+    {
+      "prompt": "<PE1>",
+      "cmd": "display ip routing-table vpn-instance vpn1",
+      "output": "Route Flags: R - relay, D - download to fib\n------------------------------------------------------------------------------\nRouting Tables: vpn1\n         Destinations : 2        Routes : 2\n\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n\n       10.1.1.0/24  Direct  0    0           D   10.1.1.1        GigabitEthernet0/0/1\n       10.1.1.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/1",
+      "narration": "私网路由表里已经有直连的 10.1.1.0 网段，但还没有远端 VPN 站点的路由，需要靠 MP-BGP 在 PE 之间传递。私网路由表默认不含远端站点，必须依靠 MP-BGP 传递。"
+    },
+    {
+      "prompt": "[PE1]",
+      "cmd": "bgp 65001\n[PE1-bgp]ipv4-family vpnv4\n[PE1-bgp-af-vpnv4]peer 2.2.2.2 enable\n[PE1-bgp-af-vpnv4]quit",
+      "output": "Info: The peer is enabled in the VPNv4 address family.",
+      "narration": "在 VPNv4 地址族里使能 PE 之间的 BGP 邻居。VPNv4 路由携带 RD 和 VPN Target，是实现跨站点私网互通的关键。VPNv4 邻居需在地址族内单独使能，仅建全局邻居不够。"
+    },
+    {
+      "prompt": "<PE1>",
+      "cmd": "display bgp vpnv4 all peer",
+      "output": " BGP local router ID : 1.1.1.1\n Local AS number : 65001\n Total number of peers : 1                Peers in established state : 1\n\n  Peer            V          AS  MsgRcvd  MsgSent  OutQ  Up/Down       State PrefRcv\n\n  2.2.2.2         4       65001       31       33     0 00:21:07 Established       2",
+      "narration": "VPNv4 邻居状态 Established，已接收 2 条前缀。到这里 MPLS LDP、VPN 实例和 VPNv4 邻居都已就绪。PE 之间的下一跳通常需要使用 Loopback 地址。"
+    },
+    {
+      "prompt": "<PE1>",
+      "cmd": "display bgp vpnv4 all routing-table",
+      "output": " Total number of routes from all PEs: 3\n\n Route Distinguisher: 1:2\n      Network            NextHop        MED        LocPrf    Path/Ogn\n\n *>i  10.1.2.0/24        2.2.2.2         0          100        ?\n\n Route Distinguisher: 1:1\n      Network            NextHop        MED        LocPrf    Path/Ogn\n\n *>   10.1.1.0/24        0.0.0.0         0          0          ?",
+      "narration": "最后查看 VPNv4 路由，已经学习到对端站点的 10.1.2.0 网段。路由策略和大规模部署会在后续单元继续展开。VPN 路由条目多，排错时优先看 RD 与 RT 是否匹配。"
+    }
+  ]
+}

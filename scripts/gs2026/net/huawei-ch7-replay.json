@@ -1,0 +1,83 @@
+{
+  "title": "M4 · 第7章 网络排错",
+  "chapter": "第7章 网络排错",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "AR1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<AR1>",
+      "cmd": "display interface GigabitEthernet0/0/1",
+      "output": "GigabitEthernet0/0/1 current state : UP\nLine protocol current state : UP\nDescription : to-LAN\nRoute Port,The Maximum Transmit Unit is 1500\nInternet Address is 192.168.10.1/24\nIP Sending Frames' Format is PKTFMT_ETHNT_2, Hardware address is 4c1f-cc8b-1a01\n    Last 300 seconds input rate: 248 bits/sec, 0 packets/sec\n    Last 300 seconds output rate: 512 bits/sec, 0 packets/sec\n    Input: 1024 packets, 131072 bytes\n    Output: 2048 packets, 262144 bytes\n    Input bandwidth utilization  : 0.01%\n    Output bandwidth utilization : 0.02%",
+      "narration": "排错从接口状态开始：物理层和协议层都是 UP，收发报文都有增长，说明链路本身没有断，问题更可能在路由或策略层。接口计数里 error 与 discard 增长要重点关注。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip interface brief",
+      "output": "Interface                         IP Address/Mask      Physical   Protocol\nGigabitEthernet0/0/0              192.168.12.1/24      up         up\nGigabitEthernet0/0/1              192.168.10.1/24      up         up\nGigabitEthernet0/0/2              unassigned           down       down",
+      "narration": "再确认 IP 地址和协议状态。这里 0/0/1 的地址是 192.168.10.1，和接口详情一致，排除地址配置错误。地址冲突时协议状态会异常，可用 display arp 交叉验证。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display arp all",
+      "output": "IP ADDRESS      MAC ADDRESS     EXPIRE(M) TYPE        INTERFACE   VPN-INSTANCE\n                                             VLAN\n192.168.10.10   0011-2233-4455           1 D-0         GE0/0/1\n192.168.12.2    4c1f-cc00-1202           18 D-0         GE0/0/0",
+      "narration": "查看 ARP 表，网关已经学习到终端 192.168.10.10 的 MAC 地址，说明二层通信正常，终端确实在线。ARP 表项过期会重新学习，持续缺失说明二层不通。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display mac-address",
+      "output": "MAC Address    VLAN/VSI                          Learned-From        Type\n-------------------------------------------------------------------------------\n0011-2233-4455 10/-                              GE0/0/1             dynamic\n4c1f-cc00-1202 1/-                               GE0/0/0             dynamic",
+      "narration": "查看 MAC 地址表，两个地址分别学习自对应的接口。如果某个地址从错误的接口学到，就要怀疑环路或者接错线。MAC 漂移往往意味着环路或接错端口。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "ping -c 4 10.1.1.10",
+      "output": "  PING 10.1.1.10: 56  data bytes, press CTRL_C to break\n    Request time out\n    Request time out\n    Request time out\n    Request time out\n\n  --- 10.1.1.10 ping statistics ---\n    4 packet(s) transmitted\n    0 packet(s) received\n    100.00% packet loss",
+      "narration": "业务测试失败，4 个包全部超时。接下来不能盲目改配置，要沿着路由、策略、日志三条线逐步缩小范围。先确认现象再动手，避免边改边猜。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip routing-table 10.1.1.10",
+      "output": "Route Flags: R - relay, D - download to fib\n------------------------------------------------------------------------------\nRouting Table : Public\nSummary Count : 1\n\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n\n       0.0.0.0/0   Static  60   0           D   192.168.12.2    GigabitEthernet0/0/0",
+      "narration": "查路由发现 10.1.1.10 匹配的是默认路由，下一跳 192.168.12.2，接口正常。说明本机知道往哪里送，问题可能在对面或策略层。路由命中默认路由不代表转发正常，还要看下一跳是否可达。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "tracert -a 192.168.12.1 10.1.1.10",
+      "output": "traceroute to 10.1.1.10(10.1.1.10), max hops: 30 ,packet length: 40,press CTRL_C to break\n 1 192.168.12.2 2 ms  1 ms  1 ms\n 2  *  *  *\n 3  *  *  *",
+      "narration": "tracert 显示第一跳有响应，第二跳开始超时。故障点落在 AR2 之后的网段，需要登录 AR2 继续检查。tracert 中星号可能被防火墙拦截，不一定是故障点。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "terminal monitor\nterminal debugging\ndebugging ip icmp",
+      "output": "Info: The terminal monitor is enabled.\nInfo: The debugging function is enabled.\nInfo: Debugging is enabled for IP ICMP.",
+      "narration": "开启终端监控和 ICMP 调试。注意 debugging 会占用 CPU，只能在排错期间临时开启，定位后必须马上关闭。debugging 影响设备性能，生产上只允许短时开启。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "ping -c 2 192.168.12.2",
+      "output": "  PING 192.168.12.2: 56  data bytes, press CTRL_C to break\n    Reply from 192.168.12.2: bytes=56 Sequence=1 ttl=255 time=1 ms\n    Reply from 192.168.12.2: bytes=56 Sequence=2 ttl=255 time=1 ms\n\n  --- 192.168.12.2 ping statistics ---\n    2 packet(s) transmitted\n    2 packet(s) received\n\nICMP Debugging Information:\n  ICMP Send: type=8, code=0, dst=192.168.12.2, len=56\n  ICMP Receive: type=0, code=0, src=192.168.12.2, len=56",
+      "narration": "调试输出显示本机发出 echo request 并收到 echo reply，说明本机 ICMP 收发正常，问题不在 AR1 本身。调试信息与业务测试交替进行，才能定位丢包环节。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display debugging",
+      "output": "  IP ICMP debugging is on",
+      "narration": "查看当前开启了哪些调试开关。这个命令用于确认调试状态，排错结束后要按开关清单逐项关闭。关闭调试后要再确认一次，避免残留开关。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "undo debugging all",
+      "output": "Info: All debugging functions are disabled.",
+      "narration": "关闭全部调试功能，恢复设备性能。这是排错流程里必须有的一步，很多生产事故就是忘记关闭 debugging 造成的。日志中的时间戳要与故障时间对齐后再下结论。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display logbuffer",
+      "output": "Logging buffer configuration and contents : enabled\nAllowed max buffer size : 1024\nActual buffer size : 512\nChannel number : 4 , Channel name : logbuffer\nDropped messages : 0\nOverwritten messages : 0\nCurrent messages : 6\n\nDec 28 2026 10:12:41 AR1 %%01IFNET/4/LINK_STATE(l)[3]:The line protocol IP on the interface GigabitEthernet0/0/2 has entered the DOWN state.\nDec 28 2026 10:13:05 AR1 %%01OSPF/4/NBR_CHANGE(l)[4]:Neighbor changes event: neighbor status changed from Full to Down.",
+      "narration": "最后看日志缓冲区：接口 0/0/2 进入 Down，OSPF 邻居从 Full 变为 Down，时间点与业务中断吻合。到这里就定位到了根因。定位到根因后要补配置与监控，避免同类问题复发。"
+    }
+  ]
+}

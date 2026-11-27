@@ -1,0 +1,77 @@
+{
+  "title": "M4 · 第1章 VRP 基础与设备管理",
+  "chapter": "第1章 VRP 基础与设备管理",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "AR1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<AR1>",
+      "cmd": "display version",
+      "output": "Huawei Versatile Routing Platform Software\nVRP (R) software, Version 5.170 (AR6120 V300R022C00SPC100)\nCopyright (C) 2012-2021 Huawei Technologies Co., Ltd.\nHUAWEI AR6120 Router uptime is 0 day, 3 hours, 12 minutes\nSystem returned to ROM by power-on\nSystem image file is \"flash:/ar6120_v300r022.cc\"\nMain board: AR6120, 2 Cores, 2048 MB DDR, 1024 MB Flash",
+      "narration": "第一步，查看设备版本信息。可以看到设备型号是 AR6120，软件版本为 V300R022，这是本课程统一采用的基线版本；后续所有命令都与该版本对应。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "system-view",
+      "output": "Enter system view, return user view with Ctrl+Z.",
+      "narration": "第二步，从用户视图进入系统视图。提示符由尖括号变为方括号，表示已经具备配置权限，后续的接口、路由和用户管理命令都在这里执行。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "sysname AR1",
+      "output": "Info: The host name is changed to AR1.",
+      "narration": "第三步，规范设备名称。把主机名统一为 AR1，与拓扑图中的标注保持一致，登录多台设备时不容易混淆。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "display current-configuration",
+      "output": "!\nsysname AR1\n!\ninfo-center loghost 192.168.10.100\n!\ninterface GigabitEthernet0/0/0\n ip address 192.168.12.1 255.255.255.0\n!\ninterface GigabitEthernet0/0/1\n ip address 192.168.10.1 255.255.255.0\n!\nreturn",
+      "narration": "第四步，查看当前配置。display current-configuration 显示的是设备内存中正在生效的配置，排查问题时它是判断实际状态的第一手依据。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "save",
+      "output": "The current configuration will be written to the device. Are you sure to continue? (y/n)[n]:y\nInfo: Please input the file name(*.cfg,*.zip)[vrpcfg.zip]:\nInfo: Save the configuration successfully.",
+      "narration": "第五步，保存配置。确认后回车采用默认文件名 vrpcfg.zip，看到 Save the configuration successfully 才说明写入成功，否则设备重启后配置会丢失。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display saved-configuration",
+      "output": "!\nsysname AR1\n!\ninterface GigabitEthernet0/0/0\n ip address 192.168.12.1 255.255.255.0\n!\nreturn\n\n! 配置已从 flash:/vrpcfg.zip 读取",
+      "narration": "第六步，核对已保存配置。display saved-configuration 读取的是存储介质中的配置文件，与运行配置对比可以确认修改是否真正写入。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "tftp 192.168.10.100 put vrpcfg.zip",
+      "output": "Info: Transfer file in binary mode.\nUploading the file to the remote TFTP server. Please wait...\nTFTP: Uploading the file successfully.\nInfo: Finished uploading the file to the remote TFTP server.",
+      "narration": "第七步，把配置文件备份到 TFTP 服务器。上传完成后，交换机或路由器故障时可以从服务器下载配置快速恢复，这是日常运维必须养成的习惯。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "aaa",
+      "output": "[AR1-aaa]\nInfo: The AAA view is entered.",
+      "narration": "第八步，进入 AAA 视图创建本地管理员。AAA 负责认证、授权和计费，远程登录的账号都在这里统一管理。"
+    },
+    {
+      "prompt": "[AR1-aaa]",
+      "cmd": "local-user admin password irreversible-cipher Huawei@123\nlocal-user admin privilege level 15\nlocal-user admin service-type ssh",
+      "output": "Info: Add a new user.\nInfo: Succeeded to configure the user level.\nInfo: Succeeded to configure the user service type.",
+      "narration": "第九步，创建管理员账号 admin，权限级别 15 表示最高权限，服务类型限定为 SSH。密码使用不可逆加密方式保存，配置文件里看不到明文。"
+    },
+    {
+      "prompt": "[AR1-aaa]",
+      "cmd": "quit\n[AR1]user-interface vty 0 4\n[AR1-ui-vty0-4]authentication-mode aaa\n[AR1-ui-vty0-4]protocol inbound ssh\n[AR1-ui-vty0-4]quit\n[AR1]stelnet server enable",
+      "output": "Info: The VTY authentication mode is set to aaa.\nInfo: The VTY protocol is set to ssh.\nInfo: The STelnet server is enabled successfully.",
+      "narration": "第十步，让 VTY 线路只接受 SSH 登录，并开启 SSH 服务。这样就用加密通道替代了不安全的 Telnet，符合等保对设备管理的要求。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ssh server status",
+      "output": " SSH server version : 1.99\n SSH authentication timeout : 60 seconds\n SSH authentication retry times : 3\n SSH server port : 22\n SSH server key size : 2048",
+      "narration": "最后核对 SSH 服务状态。端口 22、认证超时 60 秒、重试三次，说明 SSH 服务已经就绪，可以用客户端以 admin 账号远程登录设备。"
+    }
+  ]
+}

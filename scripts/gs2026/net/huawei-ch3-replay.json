@@ -1,0 +1,77 @@
+{
+  "title": "M4 · 第3章 路由基础",
+  "chapter": "第3章 路由基础",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "AR1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<AR1>",
+      "cmd": "system-view\n[AR1]interface GigabitEthernet0/0/0\n[AR1-GigabitEthernet0/0/0]ip address 192.168.12.1 24\n[AR1-GigabitEthernet0/0/0]quit",
+      "output": "Info: The interface state is Up.",
+      "narration": "先给 AR1 的互联接口配置地址 192.168.12.1，直连网段 192.168.12.0 会在配置后自动进入路由表，这是后面所有路由的基础。接口地址配置完成后再检查一次状态，避免漏掉 undo shutdown。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip interface brief",
+      "output": "Interface                         IP Address/Mask      Physical   Protocol\nGigabitEthernet0/0/0              192.168.12.1/24      up         up\nGigabitEthernet0/0/1              192.168.10.1/24      up         up\nGigabitEthernet0/0/2              unassigned           down       down",
+      "narration": "确认两个接口都是 up/up。地址和状态没问题，再去看路由表，才能避免把接口故障误判成路由问题。物理 up、协议 up 是最基本的前提，缺一不可。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip routing-table",
+      "output": "Route Flags: R - relay, D - download to fib\n------------------------------------------------------------------------------\nRouting Tables: Public\n         Destinations : 6        Routes : 6\n\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n\n      192.168.10.0/24  Direct  0    0           D   192.168.10.1    GigabitEthernet0/0/1\n      192.168.10.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/1\n      192.168.12.0/24  Direct  0    0           D   192.168.12.1    GigabitEthernet0/0/0",
+      "narration": "当前只有直连路由，Proto 列显示 Direct，优先级 0。路由器只能到达自己直连的网段，其他网段必须靠静态路由或动态路由补齐。直连路由随接口地址自动生成，不需要手工添加。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "ping -c 4 192.168.12.2",
+      "output": "  PING 192.168.12.2: 56  data bytes, press CTRL_C to break\n    Reply from 192.168.12.2: bytes=56 Sequence=1 ttl=255 time=1 ms\n    Reply from 192.168.12.2: bytes=56 Sequence=2 ttl=255 time=1 ms\n    Reply from 192.168.12.2: bytes=56 Sequence=3 ttl=255 time=1 ms\n    Reply from 192.168.12.2: bytes=56 Sequence=4 ttl=255 time=1 ms\n\n  --- 192.168.12.2 ping statistics ---\n    4 packet(s) transmitted\n    4 packet(s) received\n    0.00% packet loss",
+      "narration": "ping 对端互联地址，四个包全部收到，说明二层链路和直连路由都正常。这一步先排物理和直连，再谈远端网段。ping 通只代表直连可达，远端网段还要看路由表。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "ip route-static 10.1.1.0 255.255.255.0 192.168.12.2",
+      "output": "",
+      "narration": "添加一条静态路由，目标网段 10.1.1.0 掩码 255.255.255.0，下一跳指向 AR2 的互联地址。静态路由适合网络规模小、拓扑稳定的场景。静态路由写错掩码是最常见的故障，回显要逐字核对。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "ip route-static 0.0.0.0 0.0.0.0 192.168.12.2",
+      "output": "",
+      "narration": "再配置默认路由，所有没有匹配到明细路由的流量都交给下一跳。出口路由器通常用一条默认路由指向运营商。默认路由只应在出口设备上配置，避免形成环路。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip routing-table",
+      "output": "Route Flags: R - relay, D - download to fib\n------------------------------------------------------------------------------\nRouting Tables: Public\n         Destinations : 8        Routes : 8\n\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n\n        0.0.0.0/0   Static  60   0           D   192.168.12.2    GigabitEthernet0/0/0\n       10.1.1.0/24  Static  60   0           D   192.168.12.2    GigabitEthernet0/0/0",
+      "narration": "再看路由表，新增的两条静态路由 Proto 为 Static、优先级 60。静态路由的优先级比直连高，所以同一网段会优先走直连。Proto 与 Pref 两列决定选路结果，排查时先看这里。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "ospf 1 router-id 1.1.1.1\n[AR1-ospf-1]area 0\n[AR1-ospf-1-area-0.0.0.0]network 192.168.12.0 0.0.0.255\n[AR1-ospf-1-area-0.0.0.0]quit",
+      "output": "",
+      "narration": "配置 OSPF：进程号 1、路由器 ID 1.1.1.1，在骨干区域宣告互联网段。OSPF 通过 Hello 报文建立邻居，适合中大型网络。宣告网段要写反掩码，0.0.0.255 对应 24 位掩码。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ospf peer brief",
+      "output": "         OSPF Process 1 with Router ID 1.1.1.1\n                  Peer Statistic Information\n------------------------------------------------------------------------------\nArea Id          Interface                        Neighbor id      State\n0.0.0.0          GigabitEthernet0/0/0             2.2.2.2          Full",
+      "narration": "查看邻居状态，Area 0 内已经和 2.2.2.2 建立 Full 邻接关系。只有到达 Full 才算邻居建立成功，Init 或 ExStart 都说明链路或参数有问题。邻居卡在 Init 多半是 Hello 参数不一致或被 ACL 拦截。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ospf routing",
+      "output": "         OSPF Process 1 with Router ID 1.1.1.1\n                  Routing Table\n------------------------------------------------------------------------------\n Destination        Cost  Type       NextHop         AdvRouter       Area\n 192.168.12.0       1     Transit    192.168.12.1    1.1.1.1         0.0.0.0\n 10.1.1.0           2     Stub       192.168.12.2    2.2.2.2         0.0.0.0",
+      "narration": "OSPF 路由表显示 10.1.1.0 已经通过邻居学习到，开销为 2。和静态路由相比，OSPF 能自动感知拓扑变化。OSPF 路由开销按带宽计算，跨设备后会累加。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip routing-table protocol ospf",
+      "output": "Route Flags: R - relay, D - download to fib\n------------------------------------------------------------------------------\nPublic routing table : OSPF\n         Destinations : 1        Routes : 1\n\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n       10.1.1.0/24  OSPF    10   2           D   192.168.12.2    GigabitEthernet0/0/0",
+      "narration": "最后确认 OSPF 路由已经下发到全局路由表，优先级 10、开销 2。到这里，直连、静态和动态路由的配置与验证就完成了。动态路由下发后仍要确认下一跳和出接口正确。"
+    }
+  ]
+}

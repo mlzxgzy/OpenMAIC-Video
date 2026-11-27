@@ -1,0 +1,77 @@
+{
+  "title": "M4 · 第4章 高级路由",
+  "chapter": "第4章 高级路由",
+  "badge": "华为 VRP V300R022 · 命令演示",
+  "barText": "非真机环境 · 命令与回显按 VRP V300R022 整理",
+  "label": "AR1",
+  "cwd": "",
+  "minSeconds": 5,
+  "steps": [
+    {
+      "prompt": "<AR1>",
+      "cmd": "system-view\n[AR1]bgp 65001\n[AR1-bgp]router-id 1.1.1.1",
+      "output": "Info: The BGP instance is created successfully.",
+      "narration": "进入 BGP 视图，本地自治系统号 65001，路由器 ID 为 1.1.1.1。自治系统号用来区分不同的管理域，是 BGP 邻居建立的前提。自治系统号在同一个域内必须保持一致。"
+    },
+    {
+      "prompt": "[AR1-bgp]",
+      "cmd": "peer 192.168.12.2 as-number 65002",
+      "output": "",
+      "narration": "指定对端邻居 192.168.12.2，它属于 AS 65002。BGP 邻居默认使用 TCP 179 端口，链路可达和端口放通是建立连接的第一步。两端都要配置对方为邻居，单边配置无法建立连接。"
+    },
+    {
+      "prompt": "[AR1-bgp]",
+      "cmd": "ipv4-family unicast\n[AR1-bgp-af-ipv4]network 192.168.10.0 255.255.255.0\n[AR1-bgp-af-ipv4]peer 192.168.12.2 next-hop-local",
+      "output": "Info: The next hop of the peer is set to local.",
+      "narration": "进入 IPv4 单播地址族宣告 192.168.10.0 网段，并把对端下一跳改为本地。跨 AS 时如果下一跳不可达，邻居路由会被丢弃。network 命令只宣告本地已存在的路由，网段写错不会生效。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display bgp peer",
+      "output": " BGP local router ID : 1.1.1.1\n Local AS number : 65001\n Total number of peers : 1                Peers in established state : 1\n\n  Peer            V          AS  MsgRcvd  MsgSent  OutQ  Up/Down       State PrefRcv\n\n  192.168.12.2    4       65002       18       19     0 00:12:41 Established       2",
+      "narration": "查看 BGP 邻居，状态 Established、已接收 2 条前缀，说明 TCP 连接和路由交换都正常。Idle 或 Active 状态要检查网络可达性。State 列不是 Established 时先检查 TCP 179 连通性。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display bgp routing-table",
+      "output": " BGP Local router ID is 1.1.1.1\n Status codes: * - valid, > - best, d - damped, h - history, i - internal, s - suppressed\n\n Total Number of Routes: 2\n      Network            NextHop        MED        LocPrf    PrefVal Path/Ogn\n\n *>   192.168.10.0/24    0.0.0.0         0                     0      65001i\n *    10.1.1.0/24        192.168.12.2    0                     0      65002i",
+      "narration": "BGP 路由表里一条本地宣告、一条来自对端。星号表示有效，大于号表示最优，Path 列显示经过的自治系统路径。路径属性 Path 决定选路，优选规则会在后续单元展开。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "acl number 2000\n[AR1-acl-basic-2000]rule 5 permit source 192.168.10.0 0.0.0.255\n[AR1-acl-basic-2000]quit",
+      "output": "Info: The ACL is created successfully.",
+      "narration": "创建基本 ACL 2000，只匹配 192.168.10.0 网段。ACL 在路由策略里作为匹配条件使用，本身并不会过滤流量。基本 ACL 只能匹配源地址，精确路由匹配要用前缀列表。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "ip ip-prefix p1 permit 192.168.10.0 24\nip ip-prefix p2 permit 192.168.0.0 16 greater-equal 24 less-equal 24",
+      "output": "",
+      "narration": "再建两个前缀列表：p1 精确匹配 24 位掩码，p2 匹配 16 位主网下所有 24 位子网。前缀列表比 ACL 更适合匹配路由。前缀列表的 greater-equal 与 less-equal 指掩码范围，不是数值大小。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "route-policy rp1 permit node 10\n[AR1-route-policy]if-match ip-prefix p1\n[AR1-route-policy]apply cost 50\n[AR1-route-policy]quit",
+      "output": "",
+      "narration": "用 route-policy 把匹配条件和动作组合起来：命中 p1 的路由把开销改为 50。路由策略是控制选路和过滤的常用工具。route-policy 末尾默认拒绝，记得写 permit 节点。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display acl 2000",
+      "output": "Basic ACL 2000, 1 rule\nACL's step is 5\n rule 5 permit source 192.168.10.0 0.0.0.255 (0 times matched)",
+      "narration": "查看 ACL 2000 的规则和命中次数。命中次数为 0 说明还没有流量或路由匹配，验证策略时这个计数很有用。ACL 的 step 决定规则号步长，默认 5，插入规则更方便。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display ip ip-prefix p2",
+      "output": "Prefix-list p2\n  Index: 10         permit    192.168.0.0/16  ge 24  le 24",
+      "narration": "确认前缀列表 p2 的匹配范围就是从 16 位掩码里取出 24 位子网，范围写错会一次性放通或拒绝大量路由。前缀列表不匹配任何条目时按拒绝处理。"
+    },
+    {
+      "prompt": "<AR1>",
+      "cmd": "display bgp routing-table 192.168.10.0",
+      "output": " BGP local router ID : 1.1.1.1\n Paths:   1 available, 1 best\n\n  From: 0.0.0.0 (1.1.1.1)\n  Route Duration: 00h12m30s\n  Direct Out-interface: InLoopBack0\n  Original nexthop: 0.0.0.0\n  AS-path: 65001\n  Origin: igp\n  PrefVal: 0\n  Localpref: 100\n  Best route, reason: Local route",
+      "narration": "最后查看单条 BGP 路由的详细信息，AS 路径只有本地 65001，属于本地宣告路由并被选为最优。到这里 BGP 邻居、宣告和路由策略都验证完成。查看单条路由能确认属性来源，是定位选路问题的关键。"
+    }
+  ]
+}
