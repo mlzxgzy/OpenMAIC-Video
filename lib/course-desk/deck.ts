@@ -22,7 +22,7 @@ export const TASK_DECK_SECTIONS = [
 
 /** brief 里哪些行看起来是命令。 */
 const COMMAND_START =
-  /^(?:sudo\s+)?(?:apt|dpkg|useradd|groupadd|usermod|userdel|groupdel|gpasswd|passwd|chage|chpasswd|setfacl|getfacl|chattr|lsattr|visudo|faillock|pam_tally2|id|whoami|stat|ls|cat|chmod|chown|umask|install|mkdir|touch|echo|grep|awk|sed|systemctl|journalctl|cp|mv|ln|tar|find|openssl|ss|ping|dig|ip|hostnamectl|timedatectl|locale)\b/;
+  /^(?:sudo\s+)?(?:apt|dpkg|useradd|groupadd|usermod|userdel|groupdel|gpasswd|passwd|chage|chpasswd|setfacl|getfacl|chattr|lsattr|visudo|faillock|pam_tally2|id|whoami|stat|ls|cat|chmod|chown|umask|install|mkdir|touch|echo|grep|awk|sed|systemctl|journalctl|cp|mv|ln|tar|find|openssl|ss|ping|dig|ip|hostnamectl|timedatectl|locale|mysql_secure_installation|mysql_install_db|mysqladmin|mysqldump|mysql|mariadb|named-checkconf|named-checkzone|rndc|nft|iptables|ufw|postconf|postfix|doveadm|smbpasswd|smbclient|testparm|htpasswd|apache2ctl|certbot|crontab|logrotate)\b/;
 
 /** 装包、看版本、看当前状态这类「准备」命令。 */
 const SETUP_START =
@@ -134,7 +134,9 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
       order++,
       '任务实施：核心操作（一）',
       '完成本任务最基础的一组操作，每一步都能看到预期输出。',
-      '基础操作：建账号、建组、改属性这类动作的命令与结果。',
+      coreFirst.length > 0
+        ? `按下列命令完成本任务最基础的几步：${coreFirst.join('；')}；每条给出预期输出与关键参数含义。`
+        : '基础操作：按任务要求完成最基础的几步，每一步都能看到预期输出。',
       'demo',
       {
         emphasis: ['命令原文', '执行结果', '参数含义'],
@@ -147,7 +149,9 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
       order++,
       '任务实施：核心操作（二）',
       '在上一步基础上完成进阶配置，并说明它与基础操作的先后关系。',
-      '进阶操作：权限、ACL、特殊位、sudo 授权等需要组合参数的动作。',
+      coreSecond.length > 0
+        ? `按下列命令完成进阶配置：${coreSecond.join('；')}；说明与上一步的先后依赖与常见报错。`
+        : '进阶操作：按任务要求完成进阶配置，说明与基础步骤的先后关系。',
       'demo',
       {
         emphasis: ['组合参数', '顺序依赖', '常见报错'],

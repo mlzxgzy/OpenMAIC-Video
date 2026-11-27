@@ -70,3 +70,19 @@ describe('buildTaskDeckDesign', () => {
     for (const page of design.pages) expect(page.code).toBeUndefined();
   });
 });
+
+describe('buildTaskDeckDesign · 服务类条目的核心页措辞', () => {
+  it('brief 里是 mysql/mysqldump 时，core 页 coreInfo 指向这些命令而不是账号模板', () => {
+    const brief = [
+      '安装并初始化数据库：',
+      'sudo mysql -uroot -p',
+      'mysqldump -u root appdb > /backup/appdb.sql',
+    ].join('\n');
+    const design = buildTaskDeckDesign({ ...base, brief });
+    const coreOne = design.pages.find((p) => p.title === '任务实施：核心操作（一）');
+    const coreTwo = design.pages.find((p) => p.title === '任务实施：核心操作（二）');
+    expect(coreOne?.coreInfo).toContain('mysql');
+    expect(coreTwo?.coreInfo).toContain('mysqldump');
+    expect(`${coreOne?.coreInfo}${coreTwo?.coreInfo}`).not.toContain('建账号');
+  });
+});
