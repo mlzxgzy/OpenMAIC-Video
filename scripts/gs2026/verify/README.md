@@ -21,6 +21,7 @@ node scripts/gs2026/verify/net-check.mjs --course course-… --json /tmp/net.jso
 node scripts/gs2026/verify/net-check.mjs --course course-… --chapter 第2章        # 只查一章
 node scripts/gs2026/verify/net-check.mjs --course course-… --strict              # CI：warning 也算失败
 node scripts/gs2026/verify/net-check.mjs --course course-… --allow-fail          # QA 汇总：有 blocker 也返回 0
+node scripts/gs2026/verify/net-check.mjs --selftest                              # 不连课程台，自测规则表（8 例）
 ```
 
 | 参数 | 说明 |
@@ -33,6 +34,7 @@ node scripts/gs2026/verify/net-check.mjs --course course-… --allow-fail       
 | `--json <file>` | 额外把报告写到文件 |
 | `--strict` | warning 也算失败（CI 用） |
 | `--allow-fail` | 有 blocker 也返回 0（QA 汇总用） |
+| `--selftest` | 离线自测规则表：内置 Cisco 12.4（dynamips c3725 `Version 12.4(15)T14`）、Cisco 15.2（vIOS-L2）、IOS-XE/IOL/CSR 误用、华为 V300R022、混平台、否定句豁免共 8 例；JSON 走 stdout、逐例结果走 stderr，失败退出 1 |
 
 输出：**JSON 到 stdout**（机器读），**人类摘要到 stderr**（每条视频一行，逐条列 blocker / warning，末尾是课程级结论）。JSON 结构：
 
@@ -54,6 +56,7 @@ node scripts/gs2026/verify/net-check.mjs --course course-… --allow-fail       
 **blocker（退出码 1，必须改）**
 
 - 别家厂商痕迹：cisco 课出现 `system-view`、`display current-configuration`、`sysname`、`undo shutdown/vlan`、`port link-type`、`华为/Huawei`、`<AR1>`/`[AR1]`；huawei 课出现 `configure terminal`、`write memory`、`show running-config`、`switchport`、`no shutdown`、`hostname`、`Cisco/IOS`、`SW1#`/`SW1(config)#`/`R1>` 这类提示符。
+- Cisco 实验环境写错镜像：出现 `IOL`、`CSR`/`CSR1000v`、`IOS-XE`（本项目 Cisco 只用 GNS3 2.2 的 dynamips c3725 12.4 与 vIOS-L2 15.2）。同一行带否定词（不用/不要/禁止/避免/替代…）时豁免——提示词里「IOL、CSR、IOS-XE 一律不用」这类禁止句不算污染。
 - Linux / Windows 痕迹：`Debian|Ubuntu|CentOS|Rocky|bookworm|trixie|root@`、`PowerShell|Windows Server|PS C:\`。
 - 代码块语言不符：cisco 课应为 `cisco`（`ios` 也认），huawei 课应为 `vrp`；`bash` / `powershell` / `cmd` / `shell` 一律 blocker。主机提示符、回显这类非命令块用 `text`，只记 warning。
 - 整门课一条本家提示符都没有；或某条已产出视频的命令块里没有任何本家提示符。
@@ -61,7 +64,7 @@ node scripts/gs2026/verify/net-check.mjs --course course-… --allow-fail       
 
 **warning（默认不阻断，`--strict` 时阻断）**
 
-- 版本口径没出现（`Cisco IOSv 15.2` / `华为 VRP V300R022`）——版本通常写在条目 brief 与课件规则里，幻灯片本身未必带，故不阻断，但**建议在 brief 里写明**。
+- 版本口径没出现：Cisco 接受 `dynamips c3725` 的 `IOS 12.4`（含 `show version` 里的 `Version 12.4(15)T14`）、`vIOS-L2` 的 `15.2`、`IOSv 15.2` 任一；华为只认 `VRP V300R022`。版本通常写在条目 brief 与课件规则里，幻灯片本身未必带，故只记 warning，不阻断，但**建议在 brief 里写明**。
 - 关键命令不全（cisco 缺 `enable` / `show running-config` / `write memory`；huawei 缺 `display current-configuration` / `save` / `quit`）。
 - 提示符只覆盖一部分（如只有 `<AR1>`/`[AR1]`，没有接口视图 `[AR1-GigabitEthernet0/0/0]`）。
 - 提示符设备名不在本课约定内（brief 写 AR1/AR2/SW1/SW2，课件里却用 `<R1>`）。

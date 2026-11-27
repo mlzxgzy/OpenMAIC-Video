@@ -163,13 +163,13 @@ const WINDOWS_DECK_RULES: DeckRules = {
 
 const CISCO_DECK_RULES: DeckRules = {
   implementation:
-    '- 任务实施每页放命令原文、执行结果、参数含义与常见报错，命令要能照着敲；输出示例必须是 Cisco IOS（GNS3 2.2 + IOSv 15.2）的真实结果，提示符用 SW1>（用户模式）、SW1#（特权模式）、SW1(config)#（全局配置模式），进配置用 enable 再 configure terminal，看配置用 show running-config，保存用 write memory；只按 Cisco IOS 的写法，提示符、命令与模式名不许混进别家厂商的写法；',
+    '- 任务实施每页放命令原文、执行结果、参数含义与常见报错，命令要能照着敲；输出示例必须是 Cisco IOS 的真实结果（GNS3 2.2 仿真：dynamips c3725 跑 IOS 12.4，vIOS-L2 跑 15.2；仿真器只用 GNS3 2.2，IOL、CSR、IOS-XE 一律不用，课件正文与旁白也不许出现这三个字样），提示符用 SW1>（用户模式）、SW1#（特权模式）、SW1(config)#（全局配置模式），进配置用 enable 再 configure terminal，看配置用 show running-config，保存用 write memory；只按 Cisco IOS 的写法，提示符、命令与模式名不许混进别家厂商的写法；',
   codeBlock:
     '- 命令一律用代码块元素（type=code、language=cisco、一行一条命令）呈现，不要塞进文字段落；命令块占满内容区宽度（约 860–900，画布宽 1000），每页最多一个命令块，高度不小于 120，不要塞进两列或三列卡片；',
   selfCheck:
     '- 任务自评给 5 条能在 Cisco IOS 命令行里用 show 命令族验证的勾选项；任务拓展给 1–2 个相邻场景的思考题；',
   terms:
-    '- 术语准确，版本按 Cisco IOS 15.2（IOSv），接口写 GigabitEthernet0/0，不依赖学员登录或联网环境；',
+    '- 术语准确，版本按 Cisco IOS（GNS3 2.2 仿真：dynamips c3725 的 IOS 12.4、vIOS-L2 的 15.2，两套镜像的版本号都可以出现在示例里），接口写 GigabitEthernet0/0，不依赖学员登录或联网环境；',
 };
 
 const HUAWEI_DECK_RULES: DeckRules = {

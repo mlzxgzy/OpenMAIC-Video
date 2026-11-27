@@ -207,7 +207,17 @@ describe('network platform tailoring', () => {
     expect(text).toContain('show running-config');
     expect(text).toContain('write memory');
     expect(text).toContain('language=cisco');
-    expect(text).toContain('Cisco IOS 15.2');
+    expect(text).toContain('Cisco IOS');
+    // 实验环境口径：GNS3 2.2 的两套镜像（dynamips c3725 12.4 / vIOS-L2 15.2），
+    // 不再写死成单一 IOSv 15.2；IOL / CSR / IOS-XE 明确禁止。
+    expect(text).toContain('c3725');
+    expect(text).toContain('vIOS-L2');
+    expect(text).toContain('12.4');
+    expect(text).toContain('15.2');
+    expect(text).toContain('IOL');
+    expect(text).toContain('CSR');
+    expect(text).toContain('IOS-XE');
+    expect(text).not.toContain('IOSv 15.2');
     expect(text).not.toContain('system-view');
     expect(text).not.toContain('display current-configuration');
     expect(text).not.toContain('language=vrp');

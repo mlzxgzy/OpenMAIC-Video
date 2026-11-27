@@ -47,6 +47,7 @@ const USAGE = `用法: node scripts/gs2026/verify/net-check.mjs --course <course
   --json <file>       额外把报告写到文件
   --strict            warning 也返回退出码 1（CI 用）
   --allow-fail        有 blocker 也返回 0（QA 汇总时用）
+  --selftest          不连课程台，用内置样例自测规则表（含 Cisco 12.4 实拍用例）
   -h, --help          显示本帮助`;
 
 /* ------------------------------------------------------------------ *
@@ -61,14 +62,18 @@ const USAGE = `用法: node scripts/gs2026/verify/net-check.mjs --course <course
  */
 const PROMPT_PREFIX = String.raw`(?:^|\n)\s*(?:<[^>\n]+>|\[[^\]\n]+\]|[A-Za-z][\w()./-]*[>#])?\s*`;
 const lineCommand = (command) => new RegExp(`${PROMPT_PREFIX}${command}(?=\\s|$|\\n)`);
+/** 否定句标记：出现这些词的同一行是在「禁止」某写法，不能当成真的用了它。 */
+const NEGATED_LINE = /不用|不要|不许|不得|禁止|避免|替代|而非|不支持|别用/;
+
 const PLATFORM_RULES = {
   cisco: {
     label: 'Cisco IOS',
     language: /^(?:cisco|ios)$/i,
     languageText: 'cisco',
     languageHint: 'language: cisco',
-    version: /IOSv[\s-]*15\.2|Cisco\s+IOS\s*15\.2/i,
-    versionText: 'Cisco IOSv 15.2',
+    version:
+      /IOSv[\s-]*15\.2|\bvIOS-L2\b|\bc3725\b|Cisco\s+IOS\s*(?:12\.4|15\.2)|\bIOS\s*(?:12\.4|15\.2)\b|\bVersion\s+(?:12\.4|15\.2)\(\d+\)/i,
+    versionText: 'Cisco IOS（dynamips c3725 12.4 / vIOS-L2 15.2）',
     /** 本家提示符：按形状判（设备名另有一条 warning），整门课里至少各出现一次。 */
     prompts: [
       { id: 'SW1>', re: /(?:^|\n)\s*[A-Za-z][\w.-]*[A-Za-z0-9]>/ },
@@ -107,6 +112,25 @@ const PLATFORM_RULES = {
         id: 'interface-huawei',
         re: /\[[A-Z]{2,4}\d+-GigabitEthernet/i,
         why: '华为接口视图提示符 [AR1-GigabitEthernet0/0/0]',
+      },
+      {
+        id: 'iol',
+        re: /\bIOL\b/,
+        // 「IOL 一律不用」这类否定句是在禁止这些镜像，不算环境写错。
+        ignoreLineWith: NEGATED_LINE,
+        why: 'IOL 镜像（本项目 Cisco 实验环境只用 GNS3 2.2 的 dynamips c3725 与 vIOS-L2）',
+      },
+      {
+        id: 'csr',
+        re: /\bCSR\b|\bCSR\d{3,4}v?\b/i,
+        ignoreLineWith: NEGATED_LINE,
+        why: 'CSR 路由器（本项目 Cisco 实验环境只用 GNS3 2.2 的 dynamips c3725 与 vIOS-L2）',
+      },
+      {
+        id: 'ios-xe',
+        re: /\bIOS[\s-]?XE\b/i,
+        ignoreLineWith: NEGATED_LINE,
+        why: 'IOS-XE 版本（本项目 Cisco 实验环境是 IOS 12.4 / 15.2）',
       },
     ],
   },
@@ -203,11 +227,13 @@ function parseArgs(argv) {
     else if (a === '--json') opts.json = next();
     else if (a === '--strict') opts.strict = true;
     else if (a === '--allow-fail') opts.allowFail = true;
+    else if (a === '--selftest') opts.selftest = true;
     else if (a === '-h' || a === '--help') {
       console.log(USAGE);
       process.exit(0);
     } else throw new Error(`未知参数 ${a}`);
   }
+  if (opts.selftest) return opts;
   if (!opts.course) throw new Error('缺少 --course');
   if (!['auto', 'cisco', 'huawei'].includes(opts.platform)) {
     throw new Error('--platform 只接受 auto|cisco|huawei');
@@ -293,7 +319,10 @@ function scanText({ platform, codeText, proseText }) {
   const all = `${codeText}\n${proseText}`;
 
   for (const rule of [...rules.forbidden, ...OS_FORBIDDEN]) {
-    if (rule.re.test(all)) {
+    const hit = rule.ignoreLineWith
+      ? all.split('\n').some((line) => rule.re.test(line) && !rule.ignoreLineWith.test(line))
+      : rule.re.test(all);
+    if (hit) {
       blockers.push(`出现${rule.why || rule.id}（${rule.id}）`);
     }
   }
@@ -401,6 +430,170 @@ function courseFindings({ platform, courseBlob, producedCodeText }) {
 }
 
 /* ------------------------------------------------------------------ *
+ * 自测：不连课程台，用内置样例校验规则表本身（--selftest）。
+ * 重点是 Cisco 的两套镜像口径——dynamips c3725 只有 IOS 12.4，
+ * `show version` 的 "Version 12.4(15)T14" 必须算版本口径达标；
+ * IOL / CSR / IOS-XE 才是要拦的错环境。
+ * ------------------------------------------------------------------ */
+const SELFTEST_CASES = [
+  {
+    name: 'Cisco 12.4 实拍（dynamips c3725，show version 12.4(15)T14）',
+    platform: 'cisco',
+    expectBlockers: [],
+    expectVersion: true,
+    codeText: [
+      'SW1>enable',
+      'SW1#show version',
+      'Cisco IOS Software, C3725 Software (C3725-ADVENTERPRISEK9-M), Version 12.4(15)T14, RELEASE SOFTWARE (fc2)',
+      'SW1#configure terminal',
+      'SW1(config)#interface GigabitEthernet0/1',
+      'SW1(config-if)#switchport mode trunk',
+      'SW1(config-if)#exit',
+      'SW1(config)#exit',
+      'SW1#show running-config',
+      'SW1#write memory',
+    ].join('\n'),
+  },
+  {
+    name: 'Cisco 15.2 实拍（vIOS-L2，show version 15.2(2)T）',
+    platform: 'cisco',
+    expectBlockers: [],
+    expectVersion: true,
+    codeText: [
+      'SW1>enable',
+      'SW1#show version',
+      'Cisco IOS Software, IOSv Software (VIOS-ADVENTERPRISEK9-M), Version 15.2(2)T, RELEASE SOFTWARE (fc1)',
+      'SW1#configure terminal',
+      'SW1(config)#exit',
+      'SW1#show running-config',
+      'SW1#write memory',
+    ].join('\n'),
+  },
+  {
+    name: 'Cisco 环境写成 IOS-XE（应拦）',
+    platform: 'cisco',
+    expectBlockers: ['ios-xe'],
+    expectVersion: false,
+    codeText: [
+      'SW1#show version',
+      'Cisco IOS XE Software, Version 17.03.04',
+      'SW1#show running-config',
+    ].join('\n'),
+  },
+  {
+    name: 'Cisco 环境写成 IOL（应拦）',
+    platform: 'cisco',
+    expectBlockers: ['iol'],
+    expectVersion: false,
+    codeText: [
+      'SW1#show version',
+      'Cisco IOS Software, Linux Software (I86BI_LINUXL2-ADVENTERPRISEK9-M), Version 15.2(CML_NIGHTLY_20190425)',
+      '本课实验环境使用 GNS3 的 IOL 镜像搭建二层交换网络',
+    ].join('\n'),
+  },
+  {
+    name: 'Cisco 环境写成 CSR（应拦）',
+    platform: 'cisco',
+    expectBlockers: ['csr'],
+    expectVersion: false,
+    codeText: ['SW1#show version', 'CSR1000v 路由器（虚拟路由器）', 'SW1#show running-config'].join(
+      '\n',
+    ),
+  },
+  {
+    name: 'Cisco 课件里写「IOL / CSR / IOS-XE 一律不用」（否定句不算污染）',
+    platform: 'cisco',
+    expectBlockers: [],
+    expectVersion: true,
+    codeText: [
+      'SW1#show version',
+      'Cisco IOS Software, C3725 Software (C3725-ADVENTERPRISEK9-M), Version 12.4(15)T14, RELEASE SOFTWARE (fc2)',
+      '实验环境：GNS3 2.2 的 dynamips c3725 与 vIOS-L2；IOL、CSR、IOS-XE 一律不用。',
+      'SW1#show running-config',
+    ].join('\n'),
+  },
+  {
+    name: '华为 V300R022（版本口径达标）',
+    platform: 'huawei',
+    expectBlockers: [],
+    expectVersion: true,
+    codeText: [
+      '<AR1>system-view',
+      '[AR1]display version',
+      'VRP (R) software, Version 5.170 (AR6120 V300R022C00SPC100)',
+      '[AR1]quit',
+      '<AR1>display current-configuration',
+      '<AR1>save',
+    ].join('\n'),
+  },
+  {
+    name: '华为课件混入 Cisco 命令（应拦）',
+    platform: 'huawei',
+    expectBlockers: ['configure terminal'],
+    expectVersion: false,
+    codeText: ['<AR1>system-view', '[AR1]sysname AR1', '[AR1]configure terminal'].join('\n'),
+  },
+];
+
+function runSelftest() {
+  const results = [];
+  for (const testCase of SELFTEST_CASES) {
+    const scan = scanText({
+      platform: testCase.platform,
+      codeText: testCase.codeText,
+      proseText: '',
+    });
+    const findings = courseFindings({
+      platform: testCase.platform,
+      courseBlob: testCase.codeText,
+      producedCodeText: testCase.codeText,
+    });
+    const blockerIds = scan.blockers.map(
+      (line) => /\uff08([^\uff09]+)\uff09$/.exec(line)?.[1] ?? line,
+    );
+    const problems = [];
+    for (const want of testCase.expectBlockers) {
+      if (!blockerIds.includes(want)) {
+        problems.push(`应报 blocker ${want}，实际 ${blockerIds.join(' / ') || '无'}`);
+      }
+    }
+    for (const id of blockerIds) {
+      if (!testCase.expectBlockers.includes(id)) problems.push(`误报 blocker ${id}`);
+    }
+    const versionOk = findings.some((finding) => finding.id === 'version.ok');
+    if (testCase.expectVersion && !versionOk) problems.push('应认到版本口径，实际 version.missing');
+    if (!testCase.expectVersion && versionOk) problems.push('不应认到版本口径');
+    results.push({
+      name: testCase.name,
+      platform: testCase.platform,
+      ok: problems.length === 0,
+      problems,
+    });
+  }
+
+  const failed = results.filter((result) => !result.ok);
+  for (const result of results) {
+    console.error(`${result.ok ? '  \u2713' : '  \u2717'} [${result.platform}] ${result.name}`);
+    for (const problem of result.problems) console.error(`      ${problem}`);
+  }
+  const summary = {
+    tool: 'gs2026-net-check-selftest',
+    total: results.length,
+    passed: results.length - failed.length,
+    failed: failed.length,
+    verdict: failed.length === 0 ? 'pass' : 'fail',
+    cases: results,
+  };
+  process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  console.error(
+    failed.length === 0
+      ? `自测通过：${results.length}/${results.length}`
+      : `自测失败：${failed.length}/${results.length}`,
+  );
+  return failed.length === 0 ? 0 : 1;
+}
+
+/* ------------------------------------------------------------------ *
  * 主流程
  * ------------------------------------------------------------------ */
 async function main() {
@@ -411,6 +604,10 @@ async function main() {
     console.error(String(err.message));
     console.error(USAGE);
     process.exit(2);
+  }
+
+  if (opts.selftest) {
+    process.exit(runSelftest());
   }
 
   let detail;
