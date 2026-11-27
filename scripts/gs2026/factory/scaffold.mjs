@@ -58,7 +58,7 @@ function explainBrief(chapter, unit, platform = 'linux', courseKind = '') {
             '平台声明：本课是 Cisco 网络构建课，全部操作在 Cisco IOS 命令行完成，提示符形如 SW1>、SW1#、SW1(config)#；',
             '不得出现其它平台或厂商的命令、路径与提示符；术语用 Cisco 官方叫法（interface、switchport、VLAN、Trunk、SVI、OSPF、ACL 等）。',
             '代码块给出可直接在 IOS 上执行或可验证的完整命令与真实回显，命令与回显分行，回显保留 IOS 的提示符与缩进风格。',
-            '实验环境：SW1/SW2（Cisco 二层交换机）、R1/R2（Cisco 路由器），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30，可用 GNS3 + IOSv 15.2 搭建。',
+            '实验环境：SW1/SW2（Cisco 二层交换机，GNS3 2.2 里用 vIOS-L2 跑 IOS 15.2）、R1/R2（Cisco 路由器，用 dynamips c3725 跑 IOS 12.4），LAN 192.168.10.0/24、192.168.20.0/24，互联段 10.0.0.0/30；不使用 IOL/CSR/IOS-XE。',
             '讲到验证时必须给出具体的 show 命令与关键回显行（例如 show ip interface brief 的 up/up 列），不能只写「验证成功」。',
           ]
         : platform === 'huawei'
@@ -77,7 +77,7 @@ function explainBrief(chapter, unit, platform = 'linux', courseKind = '') {
         ]
       : platform === 'cisco'
         ? [
-            '要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cli，命令与回显分行并带 SW1(config)# 之类提示符；',
+            '要求：以真实可复现的 IOS 命令为主线，代码块语言标注 cisco（与课件元素 language: cisco 一致），命令与回显分行并带 SW1(config)# 之类提示符；',
             '页数 9-11 页；骨架固定：封面 → 任务描述 → 拓扑与地址规划 → 任务实施（准备环境 / 核心配置命令 / 验证回显）→ 任务自评 → 任务拓展；',
           ]
         : platform === 'huawei'
@@ -104,7 +104,7 @@ function labBrief(chapter, platform = 'linux') {
     return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在 Windows Server 真实桌面上完成本章核心操作（${topics}）并逐条验证：界面操作走「服务器管理器 / 事件查看器 / 图形对话框」，命令行走 PowerShell 或 CMD；录制为屏幕操作视频，界面截图与命令输出必须真实，不得使用 Linux 终端。`;
   }
   if (platform === 'cisco') {
-    return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在 Cisco IOS 设备（真实设备或 EVE-NG / Cisco Packet Tracer）上完成本章核心操作（${topics}）并逐条验证：命令与回显必须真实，代码块用 IOS 提示符（SW1#、R1(config)#），录制为终端操作视频；不得混入其它平台或厂商的命令与提示符。`;
+    return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在 Cisco IOS 设备（真实设备，或 GNS3 2.2 里的 dynamips c3725 与 vIOS-L2）上完成本章核心操作（${topics}）并逐条验证：命令与回显必须真实，代码块用 IOS 提示符（SW1#、R1(config)#），录制为终端操作视频；不得混入其它平台或厂商的命令与提示符。`;
   }
   if (platform === 'huawei') {
     return `实操：${chapter.title.replace(/^第.+?章\s*/, '')}综合演练。在华为 VRP 设备（真实设备或 GNS3 2.2 中的 AR6120 / S5735）上完成本章核心操作（${topics}）并逐条验证：命令与回显必须真实，代码块用 VRP 提示符（<AR1>、[AR1]），用 display 命令确认结果，录制为设备命令行操作视频；不得混入 Cisco IOS 或其它操作系统的命令与提示符。`;

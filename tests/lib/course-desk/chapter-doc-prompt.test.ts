@@ -88,7 +88,7 @@ describe('chapterDocDraftSystem', () => {
   it('系统提示词写明平台与版本口径', () => {
     expect(chapterDocDraftSystem('linux')).toContain('Debian 13.6');
     expect(chapterDocDraftSystem('windows')).toContain('Windows Server 2016');
-    expect(chapterDocDraftSystem('cisco')).toContain('Cisco IOS 15.2');
+    expect(chapterDocDraftSystem('cisco')).toContain('dynamips c3725（IOS 12.4）+ vIOS-L2（15.2）');
     expect(chapterDocDraftSystem('huawei')).toContain('V300R022');
   });
 });
@@ -131,9 +131,12 @@ describe('buildChapterDocDraftPrompt', () => {
     expect(prompt).not.toContain('configure terminal');
   });
 
-  it('Cisco：IOSv 15.2 + cisco + SW1 提示符与 IOS 命令', () => {
+  it('Cisco：GNS3 2.2 的 c3725 12.4 / vIOS-L2 15.2 + SW1 提示符与 IOS 命令', () => {
     const prompt = buildChapterDocDraftPrompt({ course, chapter: platformCases[2].chapter });
-    expect(prompt).toContain('Cisco IOS 15.2（IOSv，GNS3 2.2）');
+    expect(prompt).toContain('GNS3 2.2 仿真：dynamips c3725（IOS 12.4）+ vIOS-L2（15.2）');
+    expect(prompt).toContain('不使用 IOL/CSR/IOS-XE');
+    expect(prompt).not.toContain('IOSv 15.2');
+    expect(prompt).not.toContain('Cisco IOS 15.2（IOSv');
     expect(prompt).toContain('```cisco');
     expect(prompt).toContain('SW1>');
     expect(prompt).toContain('SW1#');

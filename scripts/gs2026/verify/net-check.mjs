@@ -63,7 +63,7 @@ const USAGE = `用法: node scripts/gs2026/verify/net-check.mjs --course <course
 const PROMPT_PREFIX = String.raw`(?:^|\n)\s*(?:<[^>\n]+>|\[[^\]\n]+\]|[A-Za-z][\w()./-]*[>#])?\s*`;
 const lineCommand = (command) => new RegExp(`${PROMPT_PREFIX}${command}(?=\\s|$|\\n)`);
 /** 否定句标记：出现这些词的同一行是在「禁止」某写法，不能当成真的用了它。 */
-const NEGATED_LINE = /不用|不要|不许|不得|禁止|避免|替代|而非|不支持|别用/;
+const NEGATED_LINE = /不使用|不用|不要|不许|不得|禁止|避免|替代|而非|不支持|别用/;
 
 const PLATFORM_RULES = {
   cisco: {

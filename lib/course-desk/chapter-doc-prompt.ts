@@ -61,7 +61,7 @@ const DOC_PROFILES: Record<RequirementPlatform, DocProfile> = {
   },
   cisco: {
     course: 'Cisco IOS 交换路由',
-    version: 'Cisco IOS 15.2（IOSv，GNS3 2.2）',
+    version: 'GNS3 2.2 仿真：dynamips c3725（IOS 12.4）+ vIOS-L2（15.2）；不使用 IOL/CSR/IOS-XE',
     fence: 'cisco',
     commands:
       '提示符用 SW1>（用户模式）、SW1#（特权模式）、SW1(config)#（全局配置模式）；进配置先 enable 再 configure terminal，看配置用 show running-config，保存用 write memory',
