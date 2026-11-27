@@ -36,6 +36,10 @@ const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest(
 const slug = (s) => s.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
 
 const course = await (await fetch(`${BASE}/api/courses/${COURSE_ID}`, { headers: { cookie: COOKIE } })).json();
+// 防混包：接口返回的课程必须就是请求的这门课
+const returnedCourseId = course?.course?.id ?? course?.id;
+if (returnedCourseId !== COURSE_ID) throw new Error(`课程 id 不符：请求 ${COURSE_ID}，返回 ${returnedCourseId}（拒绝混包）`);
+const allowedVideoNames = new Set((course.items ?? []).map((it) => it.videoFileName).filter(Boolean));
 const chapterLabel = (course.items.find((it) => String(it.groupLabel || '').startsWith(`第${no}章`)) ?? {}).groupLabel;
 if (!chapterLabel) throw new Error(`第${no}章不存在`);
 const chapterItems = course.items.filter((it) => it.groupLabel === chapterLabel);
@@ -64,6 +68,7 @@ for (const it of explains) {
   const title = it.title.replace(/^\d+\.\d+\s*/, '');
   const destName = `${tag}-VIDEO-${unit}-${slug(title)}.mp4`;
   const src = it.videoFileName ? join(mediaRoot, it.videoFileName) : null;
+  if (src && !allowedVideoNames.has(basename(src))) throw new Error(`视频不属于本课 ${COURSE_ID}：${it.videoFileName}`);
   if (src && existsSync(src)) copy(src, join('01-教学资源包/视频', destName), '教学视频');
   else missingVideos.push(`${it.title}${it.videoFileName ? `（登记 ${it.videoFileName} 但文件不存在）` : '（未出片）'}`);
 }
@@ -76,8 +81,35 @@ if (missingVideos.length && !args['allow-missing-videos']) {
 const labs = chapterItems.filter((it) => it.kind !== 'explain');
 for (const lab of labs) {
   const src = lab.videoFileName ? join(mediaRoot, lab.videoFileName) : null;
+  if (src && !allowedVideoNames.has(basename(src))) throw new Error(`操作视频不属于本课 ${COURSE_ID}：${lab.videoFileName}`);
   if (src && existsSync(src)) {
     copy(src, join('01-教学资源包/视频', `${tag}-VIDEO-LAB-${slug(lab.title.replace(/^实操：/, ''))}.mp4`), '教学视频');
+  }
+}
+
+// 防混包自检：包内每个 mp4 都必须能在本课条目里找到来源，且来源文件存在
+const expectedVideoNames = new Set();
+for (const it of chapterItems) {
+  if (!it.videoFileName) continue;
+  if (it.kind === 'explain') {
+    const unit = (it.title.match(/^(\d+\.\d+)/) ?? [null, ''])[1];
+    expectedVideoNames.add(`${tag}-VIDEO-${unit}-${slug(it.title.replace(/^\d+\.\d+\s*/, ''))}.mp4`);
+  } else {
+    expectedVideoNames.add(`${tag}-VIDEO-LAB-${slug(it.title.replace(/^实操：/, ''))}.mp4`);
+  }
+}
+const packedVideos = existsSync(join(pack, '01-教学资源包/视频')) ? readdirSync(join(pack, '01-教学资源包/视频')) : [];
+for (const f of packedVideos) {
+  if (!expectedVideoNames.has(f)) throw new Error(`包内出现不属于 ${COURSE_ID} 的视频：${f}`);
+}
+for (const it of chapterItems) {
+  if (!it.videoFileName) continue;
+  const unit = it.kind === 'explain' ? (it.title.match(/^(\d+\.\d+)/) ?? [null, ''])[1] : '';
+  const name = it.kind === 'explain'
+    ? `${tag}-VIDEO-${unit}-${slug(it.title.replace(/^\d+\.\d+\s*/, ''))}.mp4`
+    : `${tag}-VIDEO-LAB-${slug(it.title.replace(/^实操：/, ''))}.mp4`;
+  if (it.videoFileName && existsSync(join(mediaRoot, it.videoFileName)) && !packedVideos.includes(name)) {
+    throw new Error(`本课视频未入包：${it.videoFileName}（应复制为 ${name}）`);
   }
 }
 

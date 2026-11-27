@@ -96,14 +96,14 @@ function promptQuiz(ch) {
 本章讲解单元：
 ${unitsText(ch)}
 
-请出 20 道章节题，返回 JSON：
+请出 25 道章节题，返回 JSON：
 {"title":"第${ch.no}章 章节题库","chapter":"M1 第${ch.no}章","items":[
  {"no":1,"type":"单选题","unit":"1.1","difficulty":"易","stem":"题干","A":"选项A","B":"选项B","C":"选项C","D":"选项D","answer":"B","explain":"结论式解析","points":2.5}
 ]}
 硬性要求：
-- 恰好 20 题，严格按下面顺序和题型输出，不得多也不得少：
-  第 1-12 题 = 单选题（12 道）；第 13-16 题 = 多选题（4 道）；第 17-20 题 = 判断题（4 道）。每题 points=2.5。
-- 每道题都只有 A、B、C、D 四个选项，绝不允许出现 E 选项，答案最多 4 个字母。
+- 恰好 25 题，严格按下面顺序和题型输出，不得多也不得少：
+  第 1-15 题 = 单选题（15 道）；第 16-20 题 = 多选题（5 道）；第 21-25 题 = 判断题（5 道）。每题 points=2.5。
+- 每道题（含多选题）都只有 A、B、C、D 四个选项，绝不允许出现 E 选项；多选题正确项 2-4 个。
 - 单选题 answer 为一个字母；多选题 answer 为 2-4 个按字母升序的字母（如 "ACD"）；判断题不带选项字段，answer 为 "对" 或 "错"。
 - unit 写本章单元号（如 ${ch.explains[0].title.slice(0, 3)}）或 "综合"；difficulty 取 易/中/难。
 - 题干不超过 140 字，解析 40-100 字、结论式。`;
@@ -146,20 +146,30 @@ ${unitsText(ch)}
 
 async function chat(env, messages, attempt) {
   const base = env.BAILIAN_BASE_URL.replace(/\/$/, '');
-  const res = await fetch(`${base}/compatible-mode/v1/chat/completions`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${env.BAILIAN_API_KEY}` },
-    body: JSON.stringify({
-      model: args.model || 'qwen3.8-flash',
-      messages,
-      temperature: attempt > 1 ? 0.15 : 0.4,
-      response_format: { type: 'json_object' },
-      enable_thinking: false,
-    }),
+  const body = JSON.stringify({
+    model: args.model || 'qwen3.8-flash',
+    messages,
+    temperature: attempt > 1 ? 0.15 : 0.4,
+    response_format: { type: 'json_object' },
+    enable_thinking: false,
   });
-  if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const data = await res.json();
-  return data.choices?.[0]?.message?.content ?? '';
+  let lastErr;
+  for (let k = 1; k <= 4; k += 1) {
+    try {
+      const res = await fetch(`${base}/compatible-mode/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${env.BAILIAN_API_KEY}` },
+        body,
+      });
+      if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      const data = await res.json();
+      return data.choices?.[0]?.message?.content ?? '';
+    } catch (e) {
+      lastErr = e;
+      if (k < 4) await new Promise((r) => setTimeout(r, 2000 * k));
+    }
+  }
+  throw lastErr;
 }
 
 function parseJson(text) {
@@ -203,7 +213,7 @@ async function generate(env, label, prompt, validateFn, maxTries = 3) {
 function validateQuiz(payload) {
   const errs = [];
   const items = payload.items ?? [];
-  if (items.length !== 20) errs.push(`quiz.items 应为 20，实际 ${items.length}`);
+  if (items.length !== 25) errs.push(`quiz.items 应为 25，实际 ${items.length}`);
   const byType = { 单选题: 0, 多选题: 0, 判断题: 0 };
   items.forEach((it, idx) => {
     byType[it.type] = (byType[it.type] ?? 0) + 1;
@@ -228,10 +238,10 @@ function validateQuiz(payload) {
       errs.push(`第 ${n} 题题型非法：${it.type}`);
     }
   });
-  if (byType.单选题 !== 12 || byType.多选题 !== 4 || byType.判断题 !== 4) errs.push(`题型配比不符：${JSON.stringify(byType)}（要求顺序：1-12 单选、13-16 多选、17-20 判断）`);
-  const expected = [...Array(12).fill('单选题'), ...Array(4).fill('多选题'), ...Array(4).fill('判断题')];
+  if (byType.单选题 !== 15 || byType.多选题 !== 5 || byType.判断题 !== 5) errs.push(`题型配比不符：${JSON.stringify(byType)}（要求顺序：1-15 单选、16-20 多选、21-25 判断）`);
+  const expected = [...Array(15).fill('单选题'), ...Array(5).fill('多选题'), ...Array(5).fill('判断题')];
   items.forEach((it, i) => {
-    if (expected[i] && it.type !== expected[i]) errs.push(`第 ${it.no ?? i + 1} 题应为 ${expected[i]}，实际 ${it.type}（严格按 1-12 单选、13-16 多选、17-20 判断）`);
+    if (expected[i] && it.type !== expected[i]) errs.push(`第 ${it.no ?? i + 1} 题应为 ${expected[i]}，实际 ${it.type}（严格按 1-15 单选、16-20 多选、21-25 判断）`);
   });
   return errs;
 }
@@ -326,6 +336,17 @@ function buildStaged(ch, tagName, stageDirPath) {
   };
 }
 
+function buildQuizArtifacts(tagName, stageDirPath) {
+  mkdirSync(stageDirPath, { recursive: true });
+  const run = (cmd, argv) => execFileSync(cmd, argv, { cwd: ROOT, stdio: 'inherit' });
+  const exDocx = join(stageDirPath, `${tagName}-EXAM-V1.0.docx`);
+  const qzXlsx = join(stageDirPath, `${tagName}-QUIZ-V1.0.xlsx`);
+  run('node', ['scripts/gs2026/exam/build.mjs', '--content', jsonPaths.quiz, '--out', exDocx]);
+  run('python3', ['scripts/gs2026/quiz/build.py', '--data', jsonPaths.quiz, '--out', qzXlsx]);
+  run('soffice', ['--headless', '--convert-to', 'pdf', '--outdir', stageDirPath, exDocx]);
+  return { xlsx: qzXlsx, docx: exDocx, pdf: exDocx.replace(/\.docx$/, '.pdf') };
+}
+
 const main = async () => {
   const items = await courseItems();
   const ch = chapterInfo(items, chapterNo);
@@ -340,6 +361,13 @@ const main = async () => {
     const quizDoc = normalize(quiz, ch);
     writeFileSync(jsonPaths.quiz, JSON.stringify(quizDoc, null, 1) + '\n');
     console.log(`  quiz OK：${quizDoc.items.length} 题 → ${jsonPaths.quiz}`);
+
+    if (args['quiz-only']) {
+      const out = buildQuizArtifacts(tag, stageDir);
+      console.log(`  quiz-only 重建：${out.xlsx}`);
+      console.log(`  quiz-only 重建：${out.docx} / ${out.pdf}`);
+      return;
+    }
 
     const task = await generate(env, 'taskbook+scoring', promptTask(ch), validateTask);
     task.taskbook.meta = { series: '上海工商职业技术学院 · 世赛网络系统管理集训资源', title: `实训任务书：${ch.label.replace(/^第\d+章\s*/, '')}`, code: `GS-2026-WIN-M1-C${chapterNo}-LAB`, version: 'V1.0', date: '2026-11-26', module: '模块一 Windows Server 系统管理', chapter: ch.label, ...task.taskbook.meta };

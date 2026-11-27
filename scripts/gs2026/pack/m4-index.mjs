@@ -15,6 +15,9 @@ const BASE = process.env.COURSE_BASE || 'http://127.0.0.1:3000';
 const deliver = join(ROOT, 'docs/gs2026/deliver');
 
 const course = await (await fetch(`${BASE}/api/courses/${COURSE_ID}`, { headers: { cookie: COOKIE } })).json();
+// 防混包：接口返回的课程必须就是请求的这门课
+const returnedCourseId = course?.course?.id ?? course?.id;
+if (returnedCourseId !== COURSE_ID) throw new Error(`课程 id 不符：请求 ${COURSE_ID}，返回 ${returnedCourseId}（拒绝混包）`);
 const items = course.items ?? [];
 const chapterLabels = [...new Set(items.map((it) => it.groupLabel))].filter(Boolean);
 
@@ -71,6 +74,26 @@ for (const d of detail) {
   }
   lines.push(`- 包内视频 ${d.videos.length} 条（讲解 ${d.explainVideos?.length ?? 0}、操作 ${d.labVideos?.length ?? 0}）、文档 ${d.docs.length} 份`);
   if (d.missing && d.missing !== '未打包') lines.push(`- 缺项：${d.missing.replace(/^- /, '').replace(/\n- /g, '；')}`);
+}
+
+// 防混包自检：各包视频文件名必须能由本课条目推导出来
+for (const label of chapterLabels) {
+  const no = Number((label.match(/^第(\d+)章/) ?? [])[1]);
+  const tag = `M4-CH${String(no).padStart(2, '0')}`;
+  const videoDir = join(deliver, tag, '01-教学资源包/视频');
+  if (!existsSync(videoDir)) continue;
+  const expected = new Set();
+  for (const it of items.filter((x) => x.groupLabel === label && x.videoFileName)) {
+    if (it.kind === 'explain') {
+      const unit = (it.title.match(/^(\d+\.\d+)/) ?? [null, ''])[1];
+      expected.add(`${tag}-VIDEO-${unit}-${String(it.title.replace(/^\d+\.\d+\s*/, '')).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim()}.mp4`);
+    } else {
+      expected.add(`${tag}-VIDEO-LAB-${String(it.title.replace(/^实操：/, '')).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim()}.mp4`);
+    }
+  }
+  for (const f of readdirSync(videoDir).filter((f) => f.endsWith('.mp4'))) {
+    if (!expected.has(f)) throw new Error(`包 ${tag} 出现不属于本课的视频：${f}`);
+  }
 }
 
 const out = join(deliver, 'M4-总清单.md');
