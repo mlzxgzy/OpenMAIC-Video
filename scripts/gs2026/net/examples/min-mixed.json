@@ -1,0 +1,17 @@
+{
+  "lab": "gs2026-min",
+  "tenant": 0,
+  "title": "M4 最小混合拓扑：2×c3725 + 1×AR1K",
+  "nodes": [
+    { "name": "R1", "kind": "cisco", "port": 32769, "model": "Cisco 3725 (dynamips, IOS 12.4(15)T14)" },
+    { "name": "R2", "kind": "cisco", "port": 32770, "model": "Cisco 3725 (dynamips, IOS 12.4(15)T14)" },
+    { "name": "AR1", "kind": "huawei", "port": 32771, "model": "Huawei AR1220 (VRP 5.170)", "login": { "username": "admin", "password": "Huawei@123" } }
+  ],
+  "steps": [
+    { "node": "R1", "caption": "R1 查看版本与接口", "commands": ["show version | include IOS", "show ip interface brief"] },
+    { "node": "R1", "caption": "R1 配置互联地址", "commands": ["conf t", "interface FastEthernet0/0", "ip address 10.0.0.1 255.255.255.0", "no shutdown", "end"] },
+    { "node": "R2", "caption": "R2 配置互联地址", "commands": ["conf t", "interface FastEthernet0/0", "ip address 10.0.0.2 255.255.255.0", "no shutdown", "end"] },
+    { "node": "AR1", "caption": "AR1 配置 GE0/0/0", "commands": ["system-view", "sysname AR1", "interface GigabitEthernet0/0/0", "ip address 10.0.0.3 24", "quit", "quit", "display ip interface brief"] },
+    { "node": "R1", "caption": "R1 连通性验证", "waitMs": 1200, "settleMs": 8000, "commands": ["ping 10.0.0.2 repeat 5", "ping 10.0.0.3 repeat 5"] }
+  ]
+}
