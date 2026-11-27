@@ -1,0 +1,18 @@
+模块,章节,类别,文件,版本,字节数,SHA-256
+Linux 系统管理,第2章 用户、权限与文件访问控制,教学视频,01-教学资源包/视频/LINUX-M2-CH02-VIDEO-2.1-用户与组管理.mp4,V1.0,62563919,4260e20d72bddf3abeee8abb0d40dffe195cbeadc90957f737e162ede2512d11
+Linux 系统管理,第2章 用户、权限与文件访问控制,教学视频,01-教学资源包/视频/LINUX-M2-CH02-VIDEO-2.2-文件权限、ACL 与特殊权限.mp4,V1.0,33746347,424e194b541288a9e2abd9dcf6fdbaee578e498e72bcb7d5f764a92edbc92a02
+Linux 系统管理,第2章 用户、权限与文件访问控制,教学视频,01-教学资源包/视频/LINUX-M2-CH02-VIDEO-2.3-sudo与PAM-AppArmor.mp4,V1.0,39535344,5c28d62180099f9fb926388f4c5c4bf2b1e7ab05f9a8842a493862c21f656015
+Linux 系统管理,第2章 用户、权限与文件访问控制,教学视频,01-教学资源包/视频/LINUX-M2-CH02-LAB-2.4-用户权限与sudo实操.mp4,V1.0,4900081,24175b1c8d4c08c727ca158944760371d371ec2d1c35393b954d0ac0636140e3
+Linux 系统管理,第2章 用户、权限与文件访问控制,培训手册,01-教学资源包/手册/LINUX-M2-CH02-MANUAL-V1.0.docx,V1.0,21496,48f58d988612e5eecdf6a7a265ffb95c0b8d4a95449e19c7b9142f4330e035d0
+Linux 系统管理,第2章 用户、权限与文件访问控制,培训手册,01-教学资源包/手册/LINUX-M2-CH02-MANUAL-V1.0.pdf,V1.0,532425,62b9b729daebce8d9877fe252ae9287f6068905a08a5bcde6ec82b19d85853b1
+Linux 系统管理,第2章 用户、权限与文件访问控制,实训任务书,02-实训资源包/任务书/LINUX-M2-CH02-TASKBOOK-V1.0.docx,V1.0,13080,747927d306f2810b9504106ccb51e582ccf74ea53f6c3e4790870f6ad701c880
+Linux 系统管理,第2章 用户、权限与文件访问控制,实训任务书,02-实训资源包/任务书/LINUX-M2-CH02-TASKBOOK-V1.0.pdf,V1.0,224505,2f70a4fb9ac58fb6526a23b08b73f6f3ce6087fd357231bb4d93e0b54d4faeba
+Linux 系统管理,第2章 用户、权限与文件访问控制,试题册,02-实训资源包/试题册/LINUX-M2-CH02-EXAM-V1.0.docx,V1.0,11759,bd353ee6f3418b30dc38b75348bb85c3274208284faeb20d4d4c16cc20e30589
+Linux 系统管理,第2章 用户、权限与文件访问控制,试题册,02-实训资源包/试题册/LINUX-M2-CH02-EXAM-V1.0.pdf,V1.0,204757,48e7d8cd6959531b5003d20d5eeecd15d9c845c752eaa1a0a9fa0243d1f156d3
+Linux 系统管理,第2章 用户、权限与文件访问控制,题库,02-实训资源包/题库/LINUX-M2-CH02-QUIZ-V1.0.xlsx,V1.0,10552,ac212e4caed45ecf2938608780f92f3c62616f74cddafc979f7b745ca5681406
+Linux 系统管理,第2章 用户、权限与文件访问控制,评分细则,02-实训资源包/评分细则/LINUX-M2-CH02-SCORING-V1.0.xlsx,V1.0,11849,c1bce23b89730fc337f78329b9b197e1671aad32a58572a3c76f1af9c34311eb
+Linux 系统管理,第2章 用户、权限与文件访问控制,在线实验环境,03-在线实验环境/LINUX-M2-CH02-LAB-ENV-V1.0.tar.gz,V1.0,29809777,3dc3bd1e3b196c094cf7cdf317c15b314fea01af5492453725655518ed6ba910
+Linux 系统管理,第2章 用户、权限与文件访问控制,在线实验环境,03-在线实验环境/LINUX-M2-CH02-LAB-ENV-V1.0.tar.gz.sha256,V1.0,95,9fe0a5e92bc5603cdd31f829b95bf19a043c7e57811e998c64b0e006e7c605b5
+Linux 系统管理,第2章 用户、权限与文件访问控制,在线实验环境,03-在线实验环境/deploy.md,V1.0,1217,dc3e6d54ea8788c279e08177cca1fc4c0c61a1df0fe5341c3be55e23751faf5f
+Linux 系统管理,第2章 用户、权限与文件访问控制,在线实验环境,03-在线实验环境/network.md,V1.0,1138,15eecf0a731cd405afdb71aecf594386395b98ecbfb3d1fd75363172155e48c1
+Linux 系统管理,第2章 用户、权限与文件访问控制,在线实验环境,03-在线实验环境/reset.sh,V1.0,887,400494b729c8ab9846891e7e10f23adf99e0e3a707bc412eb64ea0397322c7d3

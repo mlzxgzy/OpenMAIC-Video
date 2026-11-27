@@ -52,12 +52,12 @@ mkdirSync(join(pack, '01-教学资源包/视频'), { recursive: true });
 
 const rows = [];
 const copied = [];
-function copy(src, rel, category, note = '') {
+function copy(src, rel, category, note = '', durationSeconds = '') {
   const dest = join(pack, rel);
   mkdirSync(dirname(dest), { recursive: true });
   copyFileSync(src, dest);
   copied.push(rel);
-  rows.push({ rel, category, note });
+  rows.push({ rel, category, note, durationSeconds });
   return dest;
 }
 
@@ -69,7 +69,7 @@ for (const it of explains) {
   const destName = `${tag}-VIDEO-${unit}-${slug(title)}.mp4`;
   const src = it.videoFileName ? join(mediaRoot, it.videoFileName) : null;
   if (src && !allowedVideoNames.has(basename(src))) throw new Error(`视频不属于本课 ${COURSE_ID}：${it.videoFileName}`);
-  if (src && existsSync(src)) copy(src, join('01-教学资源包/视频', destName), '教学视频');
+  if (src && existsSync(src)) copy(src, join('01-教学资源包/视频', destName), '教学视频', '', it.durationSeconds ?? '');
   else missingVideos.push(`${it.title}${it.videoFileName ? `（登记 ${it.videoFileName} 但文件不存在）` : '（未出片）'}`);
 }
 if (missingVideos.length && !args['allow-missing-videos']) {
@@ -83,7 +83,7 @@ for (const lab of labs) {
   const src = lab.videoFileName ? join(mediaRoot, lab.videoFileName) : null;
   if (src && !allowedVideoNames.has(basename(src))) throw new Error(`操作视频不属于本课 ${COURSE_ID}：${lab.videoFileName}`);
   if (src && existsSync(src)) {
-    copy(src, join('01-教学资源包/视频', `${tag}-VIDEO-LAB-${slug(lab.title.replace(/^实操：/, ''))}.mp4`), '教学视频');
+    copy(src, join('01-教学资源包/视频', `${tag}-VIDEO-LAB-${slug(lab.title.replace(/^实操：/, ''))}.mp4`), '教学视频', '', lab.durationSeconds ?? '');
   }
 }
 
@@ -141,11 +141,11 @@ if (missingDocs.length) {
 }
 
 // 清单
-const header = '模块,章节,类别,文件,版本,字节数,SHA-256,备注';
+const header = '模块,章节,类别,文件,版本,时长(秒),字节数,SHA-256,备注';
 const lines = [header];
 for (const r of rows) {
   const abs = join(pack, r.rel);
-  lines.push(['网络排错（华为 VRP）', chapterLabel, r.category, r.rel, 'V1.0', statSync(abs).size, sha256(abs), r.note ?? ''].join(','));
+  lines.push(['网络排错（华为 VRP）', chapterLabel, r.category, r.rel, 'V1.0', r.durationSeconds ?? '', statSync(abs).size, sha256(abs), r.note ?? ''].join(','));
 }
 writeFileSync(join(pack, '00-清单与校验/交付清单.csv'), lines.join('\n') + '\n');
 
@@ -177,6 +177,8 @@ ${tag}/
 \`\`\`
 
 说明：手册为平台 AI 初稿（待扩写），任务书/试题册/题库/评分细则为本轮生成；视频按出片到位情况入包，缺项见下。
+
+交付清单.csv 列：模块、章节、类别、文件、版本、时长(秒)、字节数、SHA-256、备注；时长取平台条目登记的 durationSeconds（秒），非视频文件留空。
 
 校验方式：\`sha256sum -c 00-清单与校验/SHA256SUMS\`（在交付包根目录执行）。
 

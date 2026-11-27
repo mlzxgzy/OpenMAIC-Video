@@ -1,12 +1,12 @@
-模块,章节,类别,文件,版本,字节数,SHA-256,备注
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,教学视频,01-教学资源包/视频/M4-CH01-VIDEO-1.1-设备登录与 VRP 命令行基础.mp4,V1.0,12645105,ccb4af3b1f291a220c92e620ab99c4ece0c23e416c3937af57562296f9c879f6,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,教学视频,01-教学资源包/视频/M4-CH01-VIDEO-1.2-配置文件管理与 FTP TFTP 备份恢复.mp4,V1.0,13087907,4def9869eff39a6fbc58523db4d1212771e9380c26cb965b8c0886e2aec1a3c7,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,教学视频,01-教学资源包/视频/M4-CH01-VIDEO-LAB-VRP 基础与设备管理综合演练.mp4,V1.0,3536373,0b18b40049f2745b2c6c48d00f28c05bc07cf103ea66d871dd5dfc12f2502793,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,培训手册,01-教学资源包/手册/M4-CH01-MANUAL-V1.0.docx,V1.0,12988,bca59b9632c303bfc9fa8c30ed486fe03eb247fa919937ebeefb027ffb72b18f,平台 AI 初稿，待扩写
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,培训手册,01-教学资源包/手册/M4-CH01-MANUAL-V1.0.pdf,V1.0,164275,627fff664198165cb585ccbe4ac2279918ebedc5811c3bbba87d4effc078de21,平台 AI 初稿，待扩写
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,实训任务书,02-实训资源包/任务书/M4-CH01-TASKBOOK-V1.0.docx,V1.0,13192,eeaca3c65532231d1e41f1ac876e6293942e93038f6cfeab653ac944fe9eb58a,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,实训任务书,02-实训资源包/任务书/M4-CH01-TASKBOOK-V1.0.pdf,V1.0,219973,a2b926880dfab36a6935ad28ba5fed0c6d0a55bc16c53d78e263534a96384e2d,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,试题册,02-实训资源包/试题册/M4-CH01-EXAM-V1.0.docx,V1.0,13591,960921b349a033ca8508e3152513babead9f7bfce503a74b13b09a7114af150e,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,试题册,02-实训资源包/试题册/M4-CH01-EXAM-V1.0.pdf,V1.0,233199,b6d4f166a152dab3c950a67d36aff56012e7eb8019d595d5d552e5aeb5e7afea,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,题库,02-实训资源包/题库/M4-CH01-QUIZ-V1.0.xlsx,V1.0,12716,5aa1483bf45459050a639007799f8dffff67c7e83ccb5161f47dc401653c6270,
-网络排错（华为 VRP）,第1章 VRP 基础与设备管理,评分细则,02-实训资源包/评分细则/M4-CH01-SCORING-V1.0.xlsx,V1.0,11372,ece6551aa0cc019c2b6b62e99e31ff9a28ebaf301b09882f7df173c436011ac5,
+模块,章节,类别,文件,版本,时长(秒),字节数,SHA-256,备注
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,教学视频,01-教学资源包/视频/M4-CH01-VIDEO-1.1-设备登录与 VRP 命令行基础.mp4,V1.0,422,12645105,ccb4af3b1f291a220c92e620ab99c4ece0c23e416c3937af57562296f9c879f6,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,教学视频,01-教学资源包/视频/M4-CH01-VIDEO-1.2-配置文件管理与 FTP TFTP 备份恢复.mp4,V1.0,434,13087907,4def9869eff39a6fbc58523db4d1212771e9380c26cb965b8c0886e2aec1a3c7,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,教学视频,01-教学资源包/视频/M4-CH01-VIDEO-LAB-VRP 基础与设备管理综合演练.mp4,V1.0,148,3536373,0b18b40049f2745b2c6c48d00f28c05bc07cf103ea66d871dd5dfc12f2502793,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,培训手册,01-教学资源包/手册/M4-CH01-MANUAL-V1.0.docx,V1.0,,12988,bca59b9632c303bfc9fa8c30ed486fe03eb247fa919937ebeefb027ffb72b18f,平台 AI 初稿，待扩写
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,培训手册,01-教学资源包/手册/M4-CH01-MANUAL-V1.0.pdf,V1.0,,164275,627fff664198165cb585ccbe4ac2279918ebedc5811c3bbba87d4effc078de21,平台 AI 初稿，待扩写
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,实训任务书,02-实训资源包/任务书/M4-CH01-TASKBOOK-V1.0.docx,V1.0,,13192,eeaca3c65532231d1e41f1ac876e6293942e93038f6cfeab653ac944fe9eb58a,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,实训任务书,02-实训资源包/任务书/M4-CH01-TASKBOOK-V1.0.pdf,V1.0,,219973,a2b926880dfab36a6935ad28ba5fed0c6d0a55bc16c53d78e263534a96384e2d,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,试题册,02-实训资源包/试题册/M4-CH01-EXAM-V1.0.docx,V1.0,,13591,960921b349a033ca8508e3152513babead9f7bfce503a74b13b09a7114af150e,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,试题册,02-实训资源包/试题册/M4-CH01-EXAM-V1.0.pdf,V1.0,,233199,b6d4f166a152dab3c950a67d36aff56012e7eb8019d595d5d552e5aeb5e7afea,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,题库,02-实训资源包/题库/M4-CH01-QUIZ-V1.0.xlsx,V1.0,,12716,5aa1483bf45459050a639007799f8dffff67c7e83ccb5161f47dc401653c6270,
+网络排错（华为 VRP）,第1章 VRP 基础与设备管理,评分细则,02-实训资源包/评分细则/M4-CH01-SCORING-V1.0.xlsx,V1.0,,11372,ece6551aa0cc019c2b6b62e99e31ff9a28ebaf301b09882f7df173c436011ac5,
