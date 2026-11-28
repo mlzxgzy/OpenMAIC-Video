@@ -1,0 +1,528 @@
+{
+  "note": "华为 M4 真机采集命令表（captain 2026-11-28）。设备：AR1=<AR1>，CE1=<CE1>，USG=待定；账号 admin/admin@123（USG 另试）。每步命令按顺序执行，保存 transcript 时保留提示符与真实回显。",
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "VRP 基础与设备管理",
+      "goals": [
+        "登录与视图切换",
+        "接口地址与连通性",
+        "保存配置"
+      ],
+      "devices": {
+        "AR1": [
+          [
+            "display version",
+            "查看 VRP 版本与设备型号"
+          ],
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "interface GigabitEthernet0/0/0",
+            "进入上行接口"
+          ],
+          [
+            "ip address 10.0.12.1 24",
+            "配置互联地址"
+          ],
+          [
+            "quit",
+            "返回系统视图"
+          ],
+          [
+            "display ip interface brief",
+            "确认接口 Up 与地址"
+          ],
+          [
+            "save",
+            "保存配置（Y 确认）"
+          ]
+        ]
+      }
+    },
+    {
+      "chapter": 2,
+      "title": "VLAN 与二层交换",
+      "goals": [
+        "创建 VLAN 并划分 Access/Trunk",
+        "CE 交换机与 AR 单臂路由互通",
+        "查看 MAC/ARP"
+      ],
+      "devices": {
+        "CE1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "vlan batch 10 20",
+            "批量创建 VLAN"
+          ],
+          [
+            "interface GigabitEthernet1/0/1",
+            "连接 AR 的上行口"
+          ],
+          [
+            "port link-type trunk",
+            "设为 Trunk"
+          ],
+          [
+            "port trunk allow-pass vlan 10 20",
+            "放行 VLAN 10/20"
+          ],
+          [
+            "interface GigabitEthernet1/0/2",
+            "接终端接口"
+          ],
+          [
+            "port link-type access",
+            "设为 Access"
+          ],
+          [
+            "port default vlan 10",
+            "划入 VLAN 10"
+          ],
+          [
+            "display vlan",
+            "查看 VLAN 与端口"
+          ],
+          [
+            "display mac-address",
+            "查看 MAC 表"
+          ]
+        ],
+        "AR1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "interface GigabitEthernet0/0/0.10",
+            "创建子接口"
+          ],
+          [
+            "dot1q termination vid 10",
+            "封装 VLAN 10"
+          ],
+          [
+            "ip address 10.10.10.1 24",
+            "配置网关地址"
+          ],
+          [
+            "arp broadcast enable",
+            "开启 ARP 广播"
+          ],
+          [
+            "display ip routing-table",
+            "查看直连路由"
+          ],
+          [
+            "ping -c 3 10.10.10.10",
+            "测试网关连通"
+          ]
+        ]
+      }
+    },
+    {
+      "chapter": 3,
+      "title": "静态路由与 OSPF",
+      "goals": [
+        "静态路由",
+        "OSPF 邻居与路由",
+        "排错命令"
+      ],
+      "devices": {
+        "AR1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "ip route-static 10.20.20.0 255.255.255.0 10.0.12.2",
+            "配置静态路由"
+          ],
+          [
+            "ospf 1 router-id 1.1.1.1",
+            "启动 OSPF 进程"
+          ],
+          [
+            "area 0",
+            "进入骨干区域"
+          ],
+          [
+            "network 10.0.12.0 0.0.0.255",
+            "宣告网段"
+          ],
+          [
+            "display ospf peer brief",
+            "查看邻居状态"
+          ],
+          [
+            "display ip routing-table protocol ospf",
+            "查看 OSPF 路由"
+          ],
+          [
+            "display ospf error",
+            "查看 OSPF 错误统计"
+          ]
+        ]
+      }
+    },
+    {
+      "chapter": 4,
+      "title": "MPLS VPN（双 PE：AR1 + CE1）",
+      "goals": [
+        "MPLS 与 LDP",
+        "MP-BGP VPNv4",
+        "VRF 私网互通"
+      ],
+      "devices": {
+        "AR1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "mpls lsr-id 1.1.1.1",
+            "设置 LSR ID"
+          ],
+          [
+            "mpls",
+            "全局启用 MPLS"
+          ],
+          [
+            "mpls ldp",
+            "启用 LDP"
+          ],
+          [
+            "interface GigabitEthernet0/0/0",
+            "进入互联接口"
+          ],
+          [
+            "mpls",
+            "接口启用 MPLS"
+          ],
+          [
+            "mpls ldp",
+            "接口启用 LDP"
+          ],
+          [
+            "ip vpn-instance vpn1",
+            "创建 VRF"
+          ],
+          [
+            "route-distinguisher 1:1",
+            "设置 RD"
+          ],
+          [
+            "vpn-target 1:1 both",
+            "设置 RT"
+          ],
+          [
+            "interface GigabitEthernet0/0/0.100",
+            "创建私网子接口"
+          ],
+          [
+            "ip binding vpn-instance vpn1",
+            "绑定 VRF"
+          ],
+          [
+            "ip address 192.168.100.1 24",
+            "配置私网地址"
+          ],
+          [
+            "bgp 100",
+            "启动 BGP"
+          ],
+          [
+            "peer 2.2.2.2 as-number 100",
+            "建立 iBGP 邻居"
+          ],
+          [
+            "ipv4-family vpnv4",
+            "进入 VPNv4 地址族"
+          ],
+          [
+            "peer 2.2.2.2 enable",
+            "使能 VPNv4 邻居"
+          ],
+          [
+            "display mpls ldp peer",
+            "查看 LDP 邻居"
+          ],
+          [
+            "display bgp vpnv4 all peer",
+            "查看 VPNv4 邻居"
+          ],
+          [
+            "ping -vpn-instance vpn1 -c 3 192.168.100.2",
+            "私网连通测试"
+          ]
+        ],
+        "CE1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "mpls lsr-id 2.2.2.2",
+            "设置 LSR ID"
+          ],
+          [
+            "mpls",
+            "全局启用 MPLS"
+          ],
+          [
+            "mpls ldp",
+            "启用 LDP"
+          ],
+          [
+            "interface GigabitEthernet1/0/1",
+            "进入互联接口"
+          ],
+          [
+            "mpls",
+            "接口启用 MPLS"
+          ],
+          [
+            "mpls ldp",
+            "接口启用 LDP"
+          ],
+          [
+            "display mpls ldp peer",
+            "查看 LDP 邻居"
+          ]
+        ]
+      }
+    },
+    {
+      "chapter": 5,
+      "title": "高可靠：VRRP、BFD 与链路聚合",
+      "goals": [
+        "VRRP 主备",
+        "BFD 快速检测",
+        "Eth-Trunk"
+      ],
+      "devices": {
+        "AR1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "interface GigabitEthernet0/0/1",
+            "进入下行接口"
+          ],
+          [
+            "vrrp vrid 10 virtual-ip 10.10.10.254",
+            "配置虚拟网关"
+          ],
+          [
+            "vrrp vrid 10 priority 120",
+            "设置主优先级"
+          ],
+          [
+            "display vrrp",
+            "查看 VRRP 状态"
+          ],
+          [
+            "display vrrp statistics",
+            "查看 VRRP 统计"
+          ]
+        ],
+        "CE1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "interface Eth-Trunk 1",
+            "创建链路聚合"
+          ],
+          [
+            "interface GigabitEthernet1/0/3",
+            "加入成员接口"
+          ],
+          [
+            "eth-trunk 1",
+            "绑定到 Eth-Trunk"
+          ],
+          [
+            "interface GigabitEthernet1/0/4",
+            "加入成员接口"
+          ],
+          [
+            "eth-trunk 1",
+            "绑定到 Eth-Trunk"
+          ],
+          [
+            "display eth-trunk 1",
+            "查看聚合状态"
+          ],
+          [
+            "display interface Eth-Trunk 1",
+            "查看聚合接口"
+          ]
+        ]
+      }
+    },
+    {
+      "chapter": 6,
+      "title": "安全：防火墙与 ACL",
+      "goals": [
+        "USG 安全区域与策略",
+        "源 NAT",
+        "ACL 过滤"
+      ],
+      "devices": {
+        "USG": [
+          [
+            "display version",
+            "查看 USG 版本"
+          ],
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "security-zone name trust",
+            "进入 trust 区域"
+          ],
+          [
+            "import interface GigabitEthernet1/0/1",
+            "加入内网接口"
+          ],
+          [
+            "security-zone name untrust",
+            "进入 untrust 区域"
+          ],
+          [
+            "import interface GigabitEthernet1/0/2",
+            "加入外网接口"
+          ],
+          [
+            "security-policy",
+            "进入安全策略视图"
+          ],
+          [
+            "rule name allow-web",
+            "放行内网访问"
+          ],
+          [
+            "source-zone trust",
+            "源区域"
+          ],
+          [
+            "destination-zone untrust",
+            "目的区域"
+          ],
+          [
+            "action permit",
+            "动作放行"
+          ],
+          [
+            "display security-policy rule all",
+            "查看策略"
+          ],
+          [
+            "display firewall session table",
+            "查看会话表"
+          ]
+        ],
+        "AR1": [
+          [
+            "system-view",
+            "进入系统视图"
+          ],
+          [
+            "acl number 3000",
+            "创建高级 ACL"
+          ],
+          [
+            "rule 5 permit tcp source 10.10.10.0 0.0.0.255 destination 10.20.20.10 0 destination-port eq 80",
+            "放行 Web"
+          ],
+          [
+            "rule 10 deny ip",
+            "默认拒绝"
+          ],
+          [
+            "display acl 3000",
+            "查看 ACL"
+          ]
+        ]
+      }
+    },
+    {
+      "chapter": 7,
+      "title": "综合排错方法",
+      "goals": [
+        "分层排查：接口/路由/转发",
+        "CE 二层与 STP",
+        "USG 会话"
+      ],
+      "devices": {
+        "AR1": [
+          [
+            "display interface brief",
+            "查看接口状态"
+          ],
+          [
+            "display ip routing-table",
+            "查看路由表"
+          ],
+          [
+            "display ospf error",
+            "查看 OSPF 错误"
+          ],
+          [
+            "display cpu-usage",
+            "查看 CPU"
+          ],
+          [
+            "ping -c 4 10.0.12.2",
+            "逐跳测试"
+          ],
+          [
+            "tracert 10.20.20.2",
+            "路径追踪"
+          ],
+          [
+            "display logbuffer",
+            "查看日志"
+          ]
+        ],
+        "CE1": [
+          [
+            "display vlan",
+            "查看 VLAN"
+          ],
+          [
+            "display mac-address",
+            "查看 MAC"
+          ],
+          [
+            "display stp brief",
+            "查看 STP"
+          ],
+          [
+            "display logbuffer",
+            "查看日志"
+          ]
+        ],
+        "USG": [
+          [
+            "display session table",
+            "查看会话"
+          ],
+          [
+            "display security-policy rule all",
+            "检查策略命中"
+          ]
+        ]
+      }
+    }
+  ]
+}
