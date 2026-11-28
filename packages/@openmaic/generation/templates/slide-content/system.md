@@ -516,10 +516,17 @@ Any horizontal row of items (chips, cards, steps, arrows) must fit inside a 1600
 
 ### Rule 0d: Canvas Bounds
 
-The canvas is a fixed frame: content that pushes outside it is clipped in the exported video and in the PPTX.
-- Every element must satisfy `top + height <= 540` and `left + width <= 1580`; if the layout does not fit, remove a line, split the page, or shrink the copy — never let a block hang below the canvas.
+The canvas is a fixed frame **1000 × 562.5**: content that pushes outside it is clipped in the exported video and in the PPTX.
+- Every element must satisfy `top + height <= 540` and `left + width <= 976`; if the layout does not fit, remove a line, split the page, or shrink the copy — never let a block hang below the canvas.
 - A code block must be at least `height: 120` and at least `width: 860`, and must be the only code block on the page. Never put a code block inside a two- or three-column card: a 30–60 unit card only shows the title bar, the commands disappear.
 - When a page has both explanation and commands, put the commands in a full-width band under the text, not beside it.
+
+### Rule 0e: Text Box Fits Its Text
+
+A text element's `height` must match the text it holds: `lines × fontSize × 1.5 + 20`. Empty space inside a text box is a defect, not alignment.
+- Page title: `height` 44–72; subtitle: 30–44; card body: exactly the lines it contains.
+- Text inside a card must fit the card's inner height (`card.height - 24`); if it does not, cut a line or drop the font size — never let the text spill past the card edge.
+- When a box is larger than its text, shrink the box; when the text is larger than its box, shrink the text (minimum 14) or cut the copy. Never leave more than 40 units of empty space under the last line.
 
 ### Rule 0c: Cover Slide
 
