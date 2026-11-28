@@ -1,0 +1,144 @@
+{
+  "title": "实操：交换技术综合演练",
+  "chapter": "第2章 交换技术",
+  "label": "CE1 / AR1",
+  "badge": "CE6800 + AR1000V · VRP · 真机",
+  "barText": "M4 第2章 交换技术 · VLAN 划分与单臂路由 · 真机采集 2026-11-28",
+  "cwd": "",
+  "minSeconds": 3,
+  "annotation": "真机环境：CE6800（YunShan V300R025）+ AR1000V（VRP 5.170）",
+  "steps": [
+    {
+      "prompt": "[~CE1]",
+      "cmd": "system-view",
+      "output": "Enter system view, return user view with return command.",
+      "narration": "先在交换机上进入系统视图，提示符变成方括号。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "vlan batch 10 20",
+      "output": "",
+      "narration": "一条命令批量创建 VLAN 10 和 VLAN 20。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "interface GE1/0/1",
+      "output": "",
+      "narration": "进入连接路由器的上行接口 GE1/0/1，把它配成 Trunk。"
+    },
+    {
+      "prompt": "[~CE1-GE1/0/1]",
+      "cmd": "port link-type trunk",
+      "output": "",
+      "narration": "接口链路类型改为 trunk。"
+    },
+    {
+      "prompt": "[~CE1-GE1/0/1]",
+      "cmd": "port trunk allow-pass vlan 10 20",
+      "output": "",
+      "narration": "Trunk 允许 VLAN 10 和 20 通过。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "quit",
+      "output": "",
+      "narration": "退回系统视图。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "interface GE1/0/2",
+      "output": "",
+      "narration": "再进入接终端的下行接口 GE1/0/2。"
+    },
+    {
+      "prompt": "[~CE1-GE1/0/2]",
+      "cmd": "port link-type access",
+      "output": "",
+      "narration": "下行口配成 access 模式。"
+    },
+    {
+      "prompt": "[~CE1-GE1/0/2]",
+      "cmd": "port default vlan 10",
+      "output": "",
+      "narration": "把 access 口划进 VLAN 10。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "commit",
+      "output": "",
+      "narration": "CE 系列是两阶段提交，配置完必须 commit 生效。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "display vlan",
+      "output": "The total number of vlans is : 3\n--------------------------------------------------------------------------------\nU: Up;         D: Down;         TG: Tagged;         UT: Untagged;\nMP: Vlan-mapping;               ST: Vlan-stacking;\n#: ProtocolTransparent-vlan;    *: Management-vlan;\nMAC-LRN: MAC-address learning;  STAT: Statistic;\nBC: Broadcast; MC: Multicast;   UC: Unknown-unicast;\nFWD: Forward;  DSD: Discard;\n--------------------------------------------------------------------------------\nVID          Ports\n--------------------------------------------------------------------------------\n   1         UT:GE1/0/1(U)      GE1/0/3(U)      GE1/0/4(U)      GE1/0/5(U)\n  10         UT:GE1/0/2(U)\n             TG:GE1/0/1(U)\n  20         TG:GE1/0/1(U)\nVID  Type     Status  Property  MAC-LRN STAT    BC  MC  UC  Description\n   1 common   enable  default   enable  disable FWD FWD FWD VLAN 0001\n  10 common   enable  default   enable  disable FWD FWD FWD VLAN 0010\n  20 common   enable  default   enable  disable FWD FWD FWD VLAN 0020",
+      "narration": "用 display vlan 检查：VLAN 10、20 都已创建，GE1/0/1 以 Tagged 方式放行两个 VLAN。"
+    },
+    {
+      "prompt": "[~CE1]",
+      "cmd": "display mac-address",
+      "output": "Flags: * - Backup\nBD   : bridge-domain   Age : dynamic MAC learned time in seconds\n-------------------------------------------------------------------------------\nMAC Address    VLAN/VSI/BD   Learned-From        Type                   Age\n-------------------------------------------------------------------------------\n-------------------------------------------------------------------------------\nTotal items: 0",
+      "narration": "display mac-address 看 MAC 表，此时终端未上线，表项为 0 属于正常。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "system-view",
+      "output": "Enter system view, return user view with Ctrl+Z.",
+      "narration": "切到路由器 AR1，同样先进入系统视图。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "interface GigabitEthernet0/0/0.10",
+      "output": "",
+      "narration": "创建子接口 GE0/0/0.10，承载 VLAN 10 的网关。"
+    },
+    {
+      "prompt": "[AR1-GigabitEthernet0/0/0.10]",
+      "cmd": "dot1q termination vid 10",
+      "output": "",
+      "narration": "子接口终结 802.1Q，VLAN ID 20 同理。"
+    },
+    {
+      "prompt": "[AR1-GigabitEthernet0/0/0.10]",
+      "cmd": "ip address 10.10.10.1 24",
+      "output": "",
+      "narration": "给 VLAN 10 配网关地址 10.10.10.1/24。"
+    },
+    {
+      "prompt": "[AR1-GigabitEthernet0/0/0.10]",
+      "cmd": "arp broadcast enable",
+      "output": "Info: This interface has already been configured with ARP broadcast.",
+      "narration": "子接口必须开 ARP 广播，才能代答终端的 ARP 请求。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "interface GigabitEthernet0/0/0.20",
+      "output": "",
+      "narration": "再建子接口 GE0/0/0.20，对应 VLAN 20。"
+    },
+    {
+      "prompt": "[AR1-GigabitEthernet0/0/0.20]",
+      "cmd": "dot1q termination vid 20",
+      "output": "",
+      "narration": "同样终结 VLAN 20 的 802.1Q 标签。"
+    },
+    {
+      "prompt": "[AR1-GigabitEthernet0/0/0.20]",
+      "cmd": "ip address 10.20.20.1 24",
+      "output": "",
+      "narration": "配 VLAN 20 的网关 10.20.20.1/24。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "display ip interface brief",
+      "output": "Interface                         IP Address/Mask      Physical   Protocol\nGigabitEthernet0/0/0              unassigned           up         down\nGigabitEthernet0/0/0.10           10.10.10.1/24        up         up\nGigabitEthernet0/0/0.20           10.20.20.1/24        up         up\nGigabitEthernet0/0/1              unassigned           up         down\nGigabitEthernet0/0/2              unassigned           up         down\nGigabitEthernet0/0/3              unassigned           up         down\nNULL0                             unassigned           up         up(s)",
+      "narration": "display ip interface brief 确认两个子接口物理 up、协议 up，地址正确。"
+    },
+    {
+      "prompt": "[AR1]",
+      "cmd": "display ip routing-table",
+      "output": "Route Flags: R - relay, D - download to fib, T - to vpn-instance\n------------------------------------------------------------------------------\nRouting Tables: Public\n         Destinations : 10       Routes : 10\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n     10.10.10.0/24  Direct  0    0           D   10.10.10.1      GigabitEthernet0/0/0.10\n     10.10.10.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10\n   10.10.10.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10\n     10.20.20.0/24  Direct  0    0           D   10.20.20.1      GigabitEthernet0/0/0.20\n     10.20.20.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20\n   10.20.20.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20\n      127.0.0.0/8   Direct  0    0           D   127.0.0.1       InLoopBack0\n      127.0.0.1/32  Direct  0    0           D   127.0.0.1       InLoopBack0\n255.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0",
+      "narration": "路由表里出现 10.10.10.0/24 与 10.20.20.0/24 两条直连路由，单臂路由打通。"
+    }
+  ]
+}

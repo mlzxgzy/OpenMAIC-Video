@@ -1,0 +1,90 @@
+{
+ "title": "实操：高级路由综合演练",
+ "chapter": "第4章 高级路由",
+ "label": "AR1 / CE1",
+ "badge": "AR1000V · VRP 5.170 · 真机",
+ "barText": "M4 第4章 高级路由 · 真机采集 2026-11-28",
+ "cwd": "",
+ "minSeconds": 8,
+ "annotation": "真机环境：AR1000V（VRP 5.170）",
+ "steps": [
+  {
+   "prompt": "[AR1]",
+   "cmd": "interface GigabitEthernet0/0/0",
+   "output": "",
+   "narration": "进入互联接口"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0]",
+   "cmd": "ip address 10.0.12.1 24",
+   "output": "",
+   "narration": "配置互联地址（已有则跳过）"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0]",
+   "cmd": "quit",
+   "output": "",
+   "narration": "返回系统视图"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "bgp 65001",
+   "output": "Jan  1 2017 00:03:56+00:00 AR1 %%01IFNET/4/LINK_STATE(l)[3]:The line protocol IP on the interface GigabitEthernet0/0/0 has entered the UP state.",
+   "narration": "启动 BGP 进程"
+  },
+  {
+   "prompt": "[AR1-bgp]",
+   "cmd": "router-id 1.1.1.1",
+   "output": "",
+   "narration": "设置 router-id"
+  },
+  {
+   "prompt": "[AR1-bgp]",
+   "cmd": "peer 10.0.12.2 as-number 65002",
+   "output": "Jan  1 2017 00:03:56+00:00 AR1 %%01RM/4/IPV4_DEFT_RT_CHG(l)[4]:IPV4 default Route is changed. (ChangeType=Add, InstanceId=0, Protocol=Static, ExitIf=GigabitEthernet0/0/0, Nexthop=10.0.12.2, Neighbour=0.0.0.0, Preference=60, Label=NULL, Metric=0)",
+   "narration": "配置 EBGP 邻居"
+  },
+  {
+   "prompt": "[AR1-bgp]",
+   "cmd": "network 10.1.1.0 255.255.255.0",
+   "output": "Info: The network does not exist.",
+   "narration": "宣告直连网段"
+  },
+  {
+   "prompt": "[AR1-bgp]",
+   "cmd": "quit",
+   "output": "",
+   "narration": "退出 BGP"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "display bgp peer",
+   "output": " Status codes: * - Dynamic\n\n BGP local router ID : 1.1.1.1\n Local AS number : 65001\n Total number of peers : 1\t\t  Peers in established state : 0\n Total number of dynamic peers : 0\n\n  Peer            V          AS  MsgRcvd  MsgSent  OutQ  Up/Down       State PrefRcv\n\n  10.0.12.2       4       65002        0        0     0 00:00:00        Idle       0",
+   "narration": "查看邻居状态"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "display bgp routing-table",
+   "output": "",
+   "narration": "查看 BGP 路由"
+  },
+  {
+   "prompt": "[~CE1]",
+   "cmd": "quit",
+   "output": "",
+   "narration": "返回系统视图"
+  },
+  {
+   "prompt": "<CE1>",
+   "cmd": "quit",
+   "output": "Info: The max number of VTY users is 5, and the number of current VTY users on line is 0.\nUser interface con0 is available\n\nPlease Press ENTER.",
+   "narration": "退出 BGP"
+  },
+  {
+   "prompt": "<CE1>",
+   "cmd": "display bgp peer",
+   "output": "",
+   "narration": "查看邻居状态"
+  }
+ ]
+}

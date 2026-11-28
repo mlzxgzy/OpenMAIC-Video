@@ -1,0 +1,60 @@
+{
+ "title": "实操：网络排错综合演练",
+ "chapter": "第7章 网络排错",
+ "label": "AR1 / CE1",
+ "badge": "AR1000V · VRP 5.170 · 真机",
+ "barText": "M4 第7章 网络排错 · 真机采集 2026-11-28",
+ "cwd": "",
+ "minSeconds": 8,
+ "annotation": "真机环境：AR1000V（VRP 5.170）",
+ "steps": [
+  {
+   "prompt": "<AR1>",
+   "cmd": "display interface brief",
+   "output": "PHY: Physical\n*down: administratively down\n(l): loopback\n(s): spoofing\n(b): BFD down\n^down: standby\n(e): ETHOAM down\n(v): VirtualPort\nInUti/OutUti: input utility/output utility\nInterface                   PHY   Protocol  InUti OutUti   inErrors  outErrors\nGigabitEthernet0/0/0        up    up           --     --          0          0\nGigabitEthernet0/0/0.10     up    up           --     --          0          0\nGigabitEthernet0/0/0.20     up    up           --     --          0          0\nGigabitEthernet0/0/0.100    up    down         --     --          0          0\nGigabitEthernet0/0/1        up    down         --     --          0          0\nGigabitEthernet0/0/2        up    down         --     --          0          0\nGigabitEthernet0/0/3        up    down         --     --          0          0\nGigabitEthernet0/0/4        up    down         --     --          0          0\nGigabitEthernet0/0/5        up    down         --     --          0          0\nGigabitEthernet0/0/6(v)     up    down         --     --          0          0\nNULL0                       up    up(s)        --     --          0          0",
+   "narration": "查看接口状态"
+  },
+  {
+   "prompt": "<AR1>",
+   "cmd": "display ip routing-table",
+   "output": "Route Flags: R - relay, D - download to fib, T - to vpn-instance\n------------------------------------------------------------------------------\nRouting Tables: Public\n         Destinations : 14       Routes : 14       \n\nDestination/Mask    Proto   Pre  Cost      Flags NextHop         Interface\n\n        0.0.0.0/0   Static  60   0          RD   10.0.12.2       GigabitEthernet0/0/0\n      10.0.12.0/24  Direct  0    0           D   10.0.12.1       GigabitEthernet0/0/0\n      10.0.12.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0\n    10.0.12.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0\n     10.10.10.0/24  Direct  0    0           D   10.10.10.1      GigabitEthernet0/0/0.10\n     10.10.10.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10\n   10.10.10.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10\n     10.20.20.0/24  Direct  0    0           D   10.20.20.1      GigabitEthernet0/0/0.20\n     10.20.20.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20\n   10.20.20.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20\n      127.0.0.0/8   Direct  0    0           D   127.0.0.1       InLoopBack0\n      127.0.0.1/32  Direct  0    0           D   127.0.0.1       InLoopBack0\n127.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0\n255.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0",
+   "narration": "查看路由表"
+  },
+  {
+   "prompt": "<AR1>",
+   "cmd": "display ospf error",
+   "output": "",
+   "narration": "查看 OSPF 错误"
+  },
+  {
+   "prompt": "<AR1>",
+   "cmd": "display cpu-usage",
+   "output": "CPU   Usage Stat. Cycle: 10 (Second)\nCPU   Usage Stat. Time : 2017-01-01  00:19:27 \nControl Plane\n    CPU Usage:  7.0%   Max: 22.8% \n    User:  5.0%   System:  2.0%   SoftIrq:  0.0%   HardIrq:  0.0%   Idle: 93.0%  \n    CPU utilization for ten seconds:  7.0%  one minute:   6.0%  five minutes:   6.0% .\nData    Plane\n    CPU Usage:  0.0%   Max:  2.1% \n    CPU utilization for ten seconds:  0.0%  one minute:   0.0%  five minutes:   0.0% .\n\nPID   ProcessName         CPU%     CoreIndex      Runtime     State\n505   cap                 0.0%      CPU1           118723      R\n560   main_task           6.7%      CPU0           15167       S\n521   fwm-irc             0.0%      CPU0           604         S\n998   redis-server        0.0%      CPU0           193         S\n710   kni_single          0.0%      CPU0           147         S\n13    rcu_preempt         0.0%      CPU0           63          I\n1017  kworker/0:3-ata_sff  0.0%      CPU0           11          I\n1     systemd             0.0%      CPU0           288         S\n1003  confd               0.0%      CPU0           80          S\n361   monitor             0.0%      CPU0           29          S\n1012                      0.0%      CPU0           22          I\n74    systemd-journal     0.0%      CPU0           15          S\n17    migration/1         0.0%      CPU1           10          S\n  ---- More ----",
+   "narration": "查看 CPU"
+  },
+  {
+   "prompt": "<CE1>",
+   "cmd": "display vlan",
+   "output": "The total number of vlans is : 3\n--------------------------------------------------------------------------------\nU: Up;         D: Down;         TG: Tagged;         UT: Untagged;\nMP: Vlan-mapping;               ST: Vlan-stacking;\n#: ProtocolTransparent-vlan;    *: Management-vlan;\nMAC-LRN: MAC-address learning;  STAT: Statistic;\nBC: Broadcast; MC: Multicast;   UC: Unknown-unicast;\nFWD: Forward;  DSD: Discard;\n--------------------------------------------------------------------------------\n\nVID          Ports                                                          \n--------------------------------------------------------------------------------\n   1         UT:Eth-Trunk1(U)   GE1/0/1(U)      GE1/0/5(U)      GE1/0/6(U)      \n                GE1/0/7(U)      GE1/0/8(U)      GE1/0/9(U)      GE1/0/10(U)     \n  10         UT:GE1/0/2(U)                                                      \n             TG:GE1/0/1(U)                                                      \n  20         TG:GE1/0/1(U)                                                      \n                                                                                \nVID  Type     Status  Property  MAC-LRN STAT    BC  MC  UC  Description\n--------------------------------------------------------------------------------\n   1 common   enable  default   enable  disable FWD FWD FWD VLAN 0001           \n  10 common   enable  default   enable  disable FWD FWD FWD VLAN 0010           \n  20 common   enable  default   enable  disable FWD FWD FWD VLAN 0020",
+   "narration": "查看 VLAN"
+  },
+  {
+   "prompt": "<CE1>",
+   "cmd": "display mac-address",
+   "output": "Flags: * - Backup\n       # - forwarding logical interface, operations cannot be performed based \n           on the interface.\nBD   : bridge-domain   Age : dynamic MAC learned time in seconds\n-------------------------------------------------------------------------------\nMAC Address    VLAN/VSI/BD   Learned-From        Type                   Age\n-------------------------------------------------------------------------------\n-------------------------------------------------------------------------------\nTotal items: 0",
+   "narration": "查看 MAC"
+  },
+  {
+   "prompt": "<CE1>",
+   "cmd": "display stp brief",
+   "output": "MSTID  Port                        Role  STP State     Protection      Cost    Edged\n     0  GE1/0/1                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/2                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/5                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/6                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/7                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/8                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/9                     DESI  forwarding    none           20000    enable    \n     0  GE1/0/10                    DESI  forwarding    none           20000    enable    \n     0  Eth-Trunk1                  DESI  forwarding    none           10000    enable",
+   "narration": "查看 STP"
+  },
+  {
+   "prompt": "<CE1>",
+   "cmd": "display logbuffer",
+   "output": "Logging buffer configuration and contents : enabled\nAllowed max buffer size : 10240\nActual buffer size : 512\nChannel number : 4 , Channel name : logbuffer\nDropped messages : 0\nOverwritten messages : 0\nCurrent messages : 89\n... (older entries omitted) ...\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/4, Reason=Interface physical link is up)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847109, EntPhysicalName=GE1/0/4, ifOperStatus=1, ifAdminStatus=9)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/3, Reason=Interface physical link is up)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847108, EntPhysicalName=GE1/0/3, ifOperStatus=1, ifAdminStatus=9)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/2, Reason=Interface physical link is up)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847107, EntPhysicalName=GE1/0/2, ifOperStatus=1, ifAdminStatus=9)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/1, Reason=Interface physical link is up)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847106, EntPhysicalName=GE1/0/1, ifOperStatus=1, ifAdminStatus=9)\nNov 28 2026 05:37:22 CE1 %%01DEVM/4/DEVM_ENT_STATUS_CHANGE(l):CID=0x80fc0101;Entity status has changed. (EntityName= card slot 1/0,EntityType = 4,Status = 8)\nNov 28 2026 05:37:00 CE1 %%01SNMP/4/SNMP_RESET(l):CID=0x80d5041d;SNMP was switched to a new process.\nNov 28 2026 05:36:35 CE1 %%01DRIVER/4/WBoardStsChanged(l):CID=0x80fc0101;Slot 1 MPU registered successfully.\nNov 28 2026 05:36:35 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16843009, EntPhysicalName=MEth0/0/0, ifOperStatus=1, ifAdminStatus=1)\nNov 28 2026 05:36:35 CE1 %%01DEVM/4/DEVM_ENT_STATUS_CHANGE(l):CID=0x80fc0101;Entity status has changed. (EntityName= card slot 1/0,EntityType = 4,Status = 12)\nNov 28 2026 05:36:09 CE1 %%01DRIVER/4/WBoardStsChanged(l):CID=0x80fa0003;Slot 1 MPU is plugged in.",
+   "narration": "查看日志"
+  }
+ ]
+}

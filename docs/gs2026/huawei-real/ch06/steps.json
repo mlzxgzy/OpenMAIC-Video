@@ -1,0 +1,108 @@
+{
+ "title": "实操：高可靠与安全综合演练",
+ "chapter": "第6章 高可靠与安全",
+ "label": "AR1 / CE1",
+ "badge": "AR1000V · VRP 5.170 · 真机",
+ "barText": "M4 第6章 高可靠与安全 · 真机采集 2026-11-28",
+ "cwd": "",
+ "minSeconds": 7,
+ "annotation": "真机环境：AR1000V（VRP 5.170）",
+ "steps": [
+  {
+   "prompt": "[AR1]",
+   "cmd": "interface GigabitEthernet0/0/1",
+   "output": "",
+   "narration": "进入下行接口"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/1]",
+   "cmd": "vrrp vrid 10 virtual-ip 10.10.10.254",
+   "output": "",
+   "narration": "配置虚拟网关"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/1]",
+   "cmd": "vrrp vrid 10 priority 120",
+   "output": "",
+   "narration": "设置主优先级"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/1]",
+   "cmd": "display vrrp",
+   "output": "  GigabitEthernet0/0/1 | Virtual Router 10\n    State : Initialize\n    Virtual IP : 10.10.10.254\n    Master IP : 0.0.0.0\n    PriorityRun : 120\n    PriorityConfig : 120\n    MasterPriority : 0\n    Preempt : YES   Delay Time : 0 s\n    TimerRun : 1 s\n    TimerConfig : 1 s\n    Auth type : NONE\n    Virtual MAC : 0000-5e00-010a\n    Check TTL : YES\n    Config type : normal-vrrp\n    Backup-forward : disabled\n    Create time : 2017-01-01 00:08:01\n    Last change time : 0000-00-00 00:00:00",
+   "narration": "查看 VRRP 状态"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/1]",
+   "cmd": "display vrrp statistics",
+   "output": "  Checksum errors : 0 \n   Version errors : 0 \n      Vrid errors : 0 \n     Other errors : 0 \n\n  GigabitEthernet0/0/1 | Virtual Router 10 \n                            Transited to master : 0 \n                            Transited to backup : 0 \n                        Transited to initialize : 0 \n                        Received advertisements : 0 \n                            Sent advertisements : 0 \n                  Advertisement interval errors : 0 \n                 Failed to authentication check : 0 \n                         Received ip ttl errors : 0 \n            Received packets with priority zero : 0 \n                Sent packets with priority zero : 0 \n                  Received invalid type packets : 0 \n        Received unmatched address list packets : 0 \n            Unknown authentication type packets : 0 \n                 Mismatched authentication type : 0 \n                           Packet length errors : 0 \n       Discarded packets since track admin-vrrp : 0 \n                     Received attacking packets : 0 \n                      Received selfsend packets : 0 \n  ---- More ----",
+   "narration": "查看 VRRP 统计"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/1]",
+   "cmd": "quit",
+   "output": "",
+   "narration": "退出接口视图，回到系统视图。"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "acl number 3000",
+   "output": "",
+   "narration": "创建高级 ACL 3000，准备放行 Web 流量。"
+  },
+  {
+   "prompt": "[AR1-acl-adv-3000]",
+   "cmd": "rule 5 permit tcp source 10.10.10.0 0.0.0.255 destination 10.20.20.10 0 destination-port eq 80",
+   "output": "rule 5 permit tcp source 10.10.10.0 0.0.0.255 destination 10.2 0.20.10 0 destination-port eq 80",
+   "narration": "放行 Web"
+  },
+  {
+   "prompt": "[AR1-acl-adv-3000]",
+   "cmd": "rule 10 deny ip",
+   "output": "",
+   "narration": "默认拒绝"
+  },
+  {
+   "prompt": "[AR1-acl-adv-3000]",
+   "cmd": "display acl 3000",
+   "output": "Advanced ACL 3000, 2 rules\nAcl's step is 5\n rule 5 permit tcp source 10.10.10.0 0.0.0.255 destination 10.20.20.10 0 destination-port eq www \n rule 10 deny ip",
+   "narration": "查看 ACL"
+  },
+  {
+   "prompt": "[~CE1]",
+   "cmd": "interface Eth-Trunk 1",
+   "output": "",
+   "narration": "创建链路聚合"
+  },
+  {
+   "prompt": "[*CE1-Eth-Trunk1]",
+   "cmd": "interface GE1/0/3",
+   "output": "",
+   "narration": "加入成员接口（CE 真机接口名为 GE1/0/x）"
+  },
+  {
+   "prompt": "[*CE1-GE1/0/3]",
+   "cmd": "eth-trunk 1",
+   "output": "",
+   "narration": "绑定到 Eth-Trunk"
+  },
+  {
+   "prompt": "[*CE1-GE1/0/3]",
+   "cmd": "interface GE1/0/4",
+   "output": "",
+   "narration": "加入成员接口（CE 真机接口名为 GE1/0/x）"
+  },
+  {
+   "prompt": "[*CE1-GE1/0/4]",
+   "cmd": "eth-trunk 1",
+   "output": "",
+   "narration": "绑定到 Eth-Trunk"
+  },
+  {
+   "prompt": "[*CE1-GE1/0/4]",
+   "cmd": "display eth-trunk 1",
+   "output": "",
+   "narration": "查看聚合状态"
+  }
+ ]
+}

@@ -1,0 +1,108 @@
+{
+ "title": "实操：MPLS VPN（L3VPN 基础）综合演练",
+ "chapter": "第5章 MPLS VPN（L3VPN 基础）",
+ "label": "AR1 / CE1",
+ "badge": "AR1000V · VRP 5.170 · 真机",
+ "barText": "M4 第5章 MPLS VPN（L3VPN 基础） · 真机采集 2026-11-28",
+ "cwd": "",
+ "minSeconds": 7,
+ "annotation": "真机环境：AR1000V（VRP 5.170）",
+ "steps": [
+  {
+   "prompt": "[AR1]",
+   "cmd": "mpls lsr-id 1.1.1.1",
+   "output": "",
+   "narration": "设置 LSR ID"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "mpls",
+   "output": "Info: Mpls starting, please wait... OK!",
+   "narration": "全局启用 MPLS"
+  },
+  {
+   "prompt": "[AR1-mpls]",
+   "cmd": "mpls ldp",
+   "output": "",
+   "narration": "启用 LDP"
+  },
+  {
+   "prompt": "[AR1-mpls-ldp]",
+   "cmd": "interface GigabitEthernet0/0/0",
+   "output": "",
+   "narration": "进入互联接口"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0]",
+   "cmd": "mpls",
+   "output": "",
+   "narration": "接口启用 MPLS"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0]",
+   "cmd": "mpls ldp",
+   "output": "",
+   "narration": "接口启用 LDP"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0]",
+   "cmd": "ip vpn-instance vpn1",
+   "output": "",
+   "narration": "创建 VRF"
+  },
+  {
+   "prompt": "[AR1-vpn-instance-vpn1]",
+   "cmd": "route-distinguisher 1:1",
+   "output": "",
+   "narration": "设置 RD"
+  },
+  {
+   "prompt": "[AR1-vpn-instance-vpn1-af-ipv4]",
+   "cmd": "vpn-target 1:1 both",
+   "output": " IVT Assignment result: \nInfo: VPN-Target assignment is successful.\n EVT Assignment result: \nInfo: VPN-Target assignment is successful.",
+   "narration": "设置 RT"
+  },
+  {
+   "prompt": "[AR1-vpn-instance-vpn1-af-ipv4]",
+   "cmd": "interface GigabitEthernet0/0/0.100",
+   "output": "",
+   "narration": "创建私网子接口"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0.100]",
+   "cmd": "ip binding vpn-instance vpn1",
+   "output": "Info: All IPv4 related configurations on this interface are removed!\nInfo: All IPv6 related configurations on this interface are removed!",
+   "narration": "绑定 VRF"
+  },
+  {
+   "prompt": "[AR1-GigabitEthernet0/0/0.100]",
+   "cmd": "ip address 192.168.100.1 24",
+   "output": "",
+   "narration": "配置私网地址"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "display mpls ldp peer",
+   "output": "",
+   "narration": "查看 LDP 邻居"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "display bgp vpnv4 all peer",
+   "output": "",
+   "narration": "查看 VPNv4 邻居"
+  },
+  {
+   "prompt": "[AR1]",
+   "cmd": "ping -vpn-instance vpn1 -c 3 192.168.100.2",
+   "output": "  PING 192.168.100.2: 56  data bytes, press CTRL_C to break",
+   "narration": "私网连通测试"
+  },
+  {
+   "prompt": "[~CE1]",
+   "cmd": "interface GE1/0/1",
+   "output": "",
+   "narration": "进入互联接口（CE 真机接口名为 GE1/0/x）"
+  }
+ ]
+}
