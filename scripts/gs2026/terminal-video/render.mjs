@@ -24,7 +24,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
 const ROOT = resolve(import.meta.dirname, '../../..');
@@ -129,8 +129,8 @@ function escapeHtml(text) {
 function trimOutput(text) {
   const lines = text.replace(/\r/g, '').split('\n');
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
-  if (lines.length <= 20) return lines;
-  return [...lines.slice(0, 14), '…', ...lines.slice(-4)];
+  if (lines.length <= 26) return lines;
+  return [...lines.slice(0, 20), '…', ...lines.slice(-6)];
 }
 
 function frameHtml({ title, chapter, step, total, command, output, cwd, note, label, badge, promptLine, barText, annotation }) {
@@ -152,7 +152,7 @@ function frameHtml({ title, chapter, step, total, command, output, cwd, note, la
     background: #0b1220;
     color: #d7e3f4;
     font-family: "Noto Sans CJK SC", "Source Han Sans SC", "DejaVu Sans", sans-serif;
-    padding: 56px 72px;
+    padding: 56px 72px 150px;
     display: flex; flex-direction: column; gap: 24px;
   }
   .head { display: flex; align-items: baseline; justify-content: space-between; }
@@ -253,20 +253,226 @@ function audioDuration(path) {
   }
 }
 
+/** 字幕切分：按标点切成 ≤maxChars 的单行 cue（默认 16–20 字），返回 [{text, chars}]。 */
+function splitSubtitleCues(text, maxChars = 20) {
+  const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
+  if (!clean) return [];
+  const pieces = clean.split(/(?<=[。！？；，、,.!?;])/).filter((x) => x.trim());
+  const cues = [];
+  let buf = '';
+  for (const piece of pieces) {
+    if (buf && (buf + piece).length > maxChars) {
+      cues.push(buf);
+      buf = '';
+    }
+    if (piece.length > maxChars) {
+      let rest = piece;
+      while (rest.length > maxChars) {
+        let cut = rest.lastIndexOf(' ', maxChars);
+        if (cut < maxChars * 0.4) cut = maxChars;
+        cues.push(rest.slice(0, cut));
+        rest = rest.slice(cut).replace(/^\s+/, '');
+      }
+      buf = rest;
+    } else {
+      buf += piece;
+    }
+  }
+  if (buf.trim()) cues.push(buf);
+  return cues.map((t) => t.trim()).filter(Boolean);
+}
+
+function assTime(seconds) {
+  const total = Math.max(0, seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const sec = Math.floor(total % 60);
+  const cs = Math.round((total - Math.floor(total)) * 100);
+  const pad = (n, w = 2) => String(n).padStart(w, '0');
+  return `${h}:${pad(m)}:${pad(sec)}.${pad(Math.min(cs, 99))}`;
+}
+
+/** 生成单段字幕 ASS：白字黑边、底部居中，cue 时长按字数比例铺满该步时长。 */
+function writeAss(path, narration, duration) {
+  const cues = splitSubtitleCues(narration);
+  if (!cues.length) return null;
+  const totalChars = cues.reduce((a, c) => a + c.length, 0) || 1;
+  const usable = Math.max(0.6, duration - 0.3);
+  const events = [];
+  let t = 0.15;
+  for (const cue of cues) {
+    const span = Math.max(0.9, (cue.length / totalChars) * usable);
+    const end = Math.min(duration - 0.1, t + span);
+    if (end <= t) break;
+    events.push(
+      `Dialogue: 0,${assTime(t)},${assTime(end)},Default,,0,0,0,,${cue.replaceAll('{', '(').replaceAll('}', ')')}`,
+    );
+    t = end;
+  }
+  const ass = `[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans CJK SC,48,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,3,0,2,80,80,46,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+${events.join('\n')}
+`;
+  writeFileSync(path, ass, 'utf8');
+  return path;
+}
+
+/** 真机 transcript 切段：支持「提示符+命令同一行」与「提示符单独一行、下一行才是命令」，跳过注释与分节线。 */
+/** 真机 transcript 切段：支持「提示符+命令同一行」与「提示符单独一行、下一行才是命令」，跳过注释与分节线。 */
+function parseTranscript(text, fallbackPrompt = '<AR1>') {
+  // 提示符可带空格也可紧贴命令（真机 transcript 里常见 [AR1]save）
+  const PROMPT_ANY = /^\s*(<[^<>\n]{1,40}>|\[[^\[\]\n]{1,80}\])\s*(.*)$/;
+  const LOG_LINE = /^\s*[A-Z][a-z]{2}\s+\d{1,2}\s+\d{4}\s+\d{2}:\d{2}:\d{2}|%%\d{2}/;
+  const lines = text.replace(/\r/g, '').split('\n');
+  const steps = [];
+  let cur = null;
+  let pendingPrompt = null;
+  const flush = () => {
+    if (cur && cur.cmd) steps.push({ ...cur, output: cur.output.replace(/\n+$/, '') });
+    cur = null;
+  };
+  for (const raw of lines) {
+    const line = raw.replace(/\s+$/, '');
+    if (!line.trim()) {
+      if (cur && cur.output) cur.output += '\n';
+      continue;
+    }
+    if (/^\s*#/.test(line) || /^\s*={3,}/.test(line)) continue;
+    const pm = PROMPT_ANY.exec(line);
+    if (pm && pm[2].trim()) {
+      flush();
+      cur = { prompt: pm[1], cmd: pm[2].trim(), output: '' };
+      pendingPrompt = null;
+      continue;
+    }
+    if (pm) {
+      // 提示符单独一行：只记录，等下一行真正的命令；中间可能夹设备异步日志
+      pendingPrompt = pm[1];
+      continue;
+    }
+    if (pendingPrompt && LOG_LINE.test(line)) {
+      if (cur) cur.output += (cur.output ? '\n' : '') + line;
+      continue;
+    }
+    if (pendingPrompt) {
+      flush();
+      cur = { prompt: pendingPrompt, cmd: line.trim(), output: '' };
+      pendingPrompt = null;
+      continue;
+    }
+    if (cur) {
+      cur.output += (cur.output ? '\n' : '') + line;
+    } else {
+      cur = { prompt: fallbackPrompt, cmd: line.trim(), output: '' };
+    }
+  }
+  flush();
+  if (!steps.length) {
+    for (const block of text.replace(/\r/g, '').split(/\n\s*\n/)) {
+      const ls = block.split('\n').filter((x) => x.trim() && !/^\s*#/.test(x) && !/^\s*={3,}/.test(x));
+      if (!ls.length) continue;
+      steps.push({ prompt: fallbackPrompt, cmd: ls[0].trim(), output: ls.slice(1).join('\n') });
+    }
+  }
+  return steps
+    .filter((x) => x.cmd)
+    .map((x) => ({ prompt: x.prompt, cmd: x.cmd, output: x.output }));
+}
+
+function purposesForChapter(transcriptDir) {
+  const candidates = [
+    resolve(transcriptDir, '..', 'chapters.json'),
+    resolve(ROOT, 'scripts/gs2026/huawei-real/chapters.json'),
+  ];
+  const dirName = basename(transcriptDir);
+  const chapterNo = Number((dirName.match(/(\d+)/) ?? [])[1] ?? 0);
+  for (const file of candidates) {
+    try {
+      const data = JSON.parse(readFileSync(file, 'utf8'));
+      const list = Array.isArray(data.chapters) ? data.chapters : [];
+      const entry = list.find((c) => Number(c.chapter) === chapterNo) ?? list[0];
+      if (!entry) continue;
+      const map = new Map();
+      for (const cmds of Object.values(entry.devices ?? {})) {
+        for (const pair of Array.isArray(cmds) ? cmds : []) {
+          if (Array.isArray(pair) && pair[0]) map.set(String(pair[0]).trim(), String(pair[1] ?? ''));
+        }
+      }
+      if (map.size) return { map, title: entry.title ?? '', chapterNo: Number(entry.chapter) || chapterNo };
+    } catch { /* ignore */ }
+  }
+  return { map: new Map(), title: '', chapterNo };
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const specPath = resolve(ROOT, args.spec ?? 'scripts/gs2026/terminal-video/chapter2-lab.json');
   const outPath = resolve(ROOT, args.out ?? 'docs/gs2026/samples/2.4-lab.mp4');
   const transcriptPath = typeof args.transcript === 'string' ? resolve(ROOT, args.transcript) : null;
+  const transcriptDir = typeof args['transcript-dir'] === 'string' ? resolve(ROOT, args['transcript-dir']) : null;
+  const replay = Boolean(transcriptPath || transcriptDir);
   const host = typeof args.host === 'string' ? args.host : typeof args.ssh === 'string' ? args.ssh : null;
   const timeoutMs = Math.max(5, Number(args.timeout ?? 180)) * 1000;
   const container = process.env.TERM_CONTAINER ?? 'gs2026-lab';
-  const specHead = (() => { try { return JSON.parse(readFileSync(resolve(ROOT, typeof args.transcript === 'string' ? args.transcript : String(args.spec ?? '')), 'utf8')); } catch { return {}; } })();
-  const label = typeof args.label === 'string' ? args.label : (specHead.label ?? 'root@debian13');
-  const badge = typeof args.badge === 'string' ? args.badge : (specHead.badge ?? 'Debian 13 · 真实命令回放');
   const env = readEnvLocal();
-  const spec = JSON.parse(readFileSync(transcriptPath ?? specPath, 'utf8'));
-  const mode = transcriptPath ? 'transcript（回放已录制输出，不执行命令）' : host ? `ssh ${host}` : `docker exec ${container}`;
+  const readJsonIfExists = (path) => { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return {}; } };
+
+  let spec;
+  if (transcriptDir) {
+    const meta = readJsonIfExists(resolve(transcriptDir, 'meta.json'));
+    const raw = readFileSync(resolve(transcriptDir, 'transcript.txt'), 'utf8');
+    const narrations = (() => {
+      try {
+        return readFileSync(resolve(transcriptDir, 'narration.txt'), 'utf8')
+          .split('\n')
+          .map((x) => x.trim())
+          .filter((x) => x && !x.startsWith('#'));
+      } catch { return []; }
+    })();
+    const parsed = parseTranscript(raw, meta.prompt ?? '<AR1>');
+    const { map: purposeMap, title: chapterTitle, chapterNo } = purposesForChapter(transcriptDir);
+    const fallbackNarration = (step) => {
+      const purpose = purposeMap.get(step.cmd);
+      return purpose ? `${purpose}，输入 ${step.cmd}。` : `输入命令 ${step.cmd}。`;
+    };
+    spec = {
+      title: meta.title ?? (chapterTitle ? `M4 · 第${chapterNo}章 ${chapterTitle}` : 'M4 · 真机 transcript'),
+      chapter: meta.chapter ?? '',
+      label: meta.label ?? 'AR1',
+      badge: meta.badge ?? 'AR1000V · VRP V300R022 · 真机回放',
+      barText: meta.barText ?? '真机 transcript · 按提示符回放',
+      annotation: meta.annotation,
+      minSeconds: meta.minSeconds ?? 4.5,
+      steps: parsed.map((step, i) => ({
+        ...step,
+        narration: narrations[i] ?? step.narration ?? fallbackNarration(step),
+      })),
+    };
+    process.stdout.write(`[transcript-dir] ${transcriptDir} → ${spec.steps.length} 步\n`);
+  } else {
+    spec = JSON.parse(readFileSync(transcriptPath ?? specPath, 'utf8'));
+  }
+
+  const label = typeof args.label === 'string' ? args.label : (spec.label ?? 'root@debian13');
+  const badge = typeof args.badge === 'string' ? args.badge : (spec.badge ?? 'Debian 13 · 真实命令回放');
+  const mode = transcriptDir
+    ? `transcript-dir（回放真机 transcript，不执行命令）`
+    : transcriptPath
+      ? 'transcript（回放已录制输出，不执行命令）'
+      : host
+        ? `ssh ${host}`
+        : `docker exec ${container}`;
   process.stdout.write(`[mode] ${mode}（单条超时 ${timeoutMs / 1000}s）\n`);
 
   const run = (cmd, cwd) => {
@@ -283,14 +489,14 @@ async function main() {
   mkdirSync(WORK, { recursive: true });
   mkdirSync(dirname(outPath), { recursive: true });
 
-  if (!transcriptPath && Array.isArray(spec.prepare)) {
+  if (!replay && Array.isArray(spec.prepare)) {
     for (const cmd of spec.prepare) {
       const result = run(cmd, '/root');
       process.stdout.write(`[prepare] ${cmd.split('\n')[0].slice(0, 70)} → ${result.ok ? 'ok' : '失败（忽略）'}\n`);
     }
   }
 
-  if (!transcriptPath && Array.isArray(spec.reset)) {
+  if (!replay && Array.isArray(spec.reset)) {
     for (const cmd of spec.reset) {
       run(cmd, '/root');
     }
@@ -299,9 +505,9 @@ async function main() {
 
   // 1) 逐条执行命令，采集真实输出（transcript 模式直接回放）
   const steps = [];
-  if (transcriptPath) {
+  if (replay) {
     for (const step of spec.steps) steps.push({ ...step, output: step.output ?? '' });
-    process.stdout.write(`[transcript] 回放 ${steps.length} 步：${transcriptPath}\n`);
+    process.stdout.write(`[transcript] 回放 ${steps.length} 步：${transcriptDir ?? transcriptPath}\n`);
   } else for (let i = 0; i < spec.steps.length; i++) {
     const step = spec.steps[i];
     const cmd = step.cmd.trim();
@@ -363,7 +569,11 @@ async function main() {
     }
     const minHold = Number(step.seconds ?? spec.minSeconds ?? 4.5);
     const duration = Math.max(minHold, audio > 0 ? audio + 1.0 : 0);
-    segments.push({ framePath, audioPath: audio > 0 ? audioPath : null, duration });
+    // 中文字幕：每步一段 ASS，cue 时间轴铺满该步时长（可用 --subs off 关闭）
+    const subPath = args.subs === 'off' || !step.narration
+      ? null
+      : writeAss(resolve(WORK, `sub-${String(i + 1).padStart(2, '0')}.ass`), step.narration, duration);
+    segments.push({ framePath, audioPath: audio > 0 ? audioPath : null, duration, subPath });
     process.stdout.write(`  frame ${i + 1}: ${duration.toFixed(1)}s\n`);
   }
   await browser.close();
@@ -379,6 +589,10 @@ async function main() {
     // 无旁白时补一条静音音轨；输入必须写在输出参数之前
     else ffArgs.push('-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo');
     if (seg.audioPath) ffArgs.push('-af', 'apad');
+    if (seg.subPath) {
+      const filterPath = seg.subPath.replaceAll('\\', '/').replaceAll("'", "'\\''").replaceAll(':', '\\:');
+      ffArgs.push('-vf', `subtitles=filename='${filterPath}'`);
+    }
     ffArgs.push(
       '-t',
       seg.duration.toFixed(2),
