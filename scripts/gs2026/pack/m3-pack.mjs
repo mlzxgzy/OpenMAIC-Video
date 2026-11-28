@@ -34,6 +34,7 @@ const deliverRoot = join(ROOT, 'docs/gs2026/deliver');
 const pack = join(deliverRoot, tag);
 const docRoot = join(ROOT, '.course-docs', COURSE_ID);
 const mediaRoot = join(ROOT, '.course-media', COURSE_ID, 'videos');
+const slidesRoot = join(ROOT, '.course-slides', COURSE_ID);
 const envDoc = join(ROOT, 'docs/gs2026/11-网络实验环境.md');
 const sha256 = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
 const slug = (s) => s.replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -73,6 +74,8 @@ for (const [idx, it] of explains.entries()) {
   const src = it.videoFileName ? join(mediaRoot, it.videoFileName) : null;
   if (src && existsSync(src)) copy(src, join('01-教学资源包/视频', destName), '教学视频');
   else missingVideos.push(`${it.title}${it.videoFileName ? `（登记 ${it.videoFileName} 但文件不存在）` : '（未出片）'}`);
+  const slideSrc = it.stageId ? join(slidesRoot, `${it.stageId}.pptx`) : null;
+  if (slideSrc && existsSync(slideSrc)) copy(slideSrc, join('01-教学资源包/课件', `${tag}-SLIDES-${unit}-${slug(title)}.pptx`), '课件 PPTX');
 }
 if (missingVideos.length && !args['allow-missing-videos']) {
   console.error(`[${tag}] 缺讲解视频，先不要打包：\n- ${missingVideos.join('\n- ')}`);

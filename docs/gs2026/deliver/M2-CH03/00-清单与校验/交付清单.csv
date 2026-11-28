@@ -1,8 +1,12 @@
 模块,章节,类别,文件,版本,时长,字节数,SHA-256,备注
 Linux 系统管理,第3章 系统运行管理与日志,教学视频,01-教学资源包/视频/M2-CH03-VIDEO-3.1-systemd 服务管理与单元文件.mp4,V1.0,6:06,11028883,dbed5ecf21e1fe7302443397d1ef2d2ea9d9beae31e4862cfe33e25ab71e8e7d,
+Linux 系统管理,第3章 系统运行管理与日志,课件 PPTX,01-教学资源包/课件/M2-CH03-SLIDES-3.1-systemd 服务管理与单元文件.pptx,V1.0,,201139,d4e0efa9023282722dd3250bd2d05c30a25314a16ac120b524fe64cdfa73c33a,
 Linux 系统管理,第3章 系统运行管理与日志,教学视频,01-教学资源包/视频/M2-CH03-VIDEO-3.2-软件包管理与仓库配置.mp4,V1.0,6:08,11328147,a35b62baa1b5a2fd252a6f9b15595e01267a714ab600f04853928e07b8277c31,
+Linux 系统管理,第3章 系统运行管理与日志,课件 PPTX,01-教学资源包/课件/M2-CH03-SLIDES-3.2-软件包管理与仓库配置.pptx,V1.0,,227451,6888444244fdb27b0c867d90e9d65b4bcf30eba480be9e5132e68c0d22e47b5f,
 Linux 系统管理,第3章 系统运行管理与日志,教学视频,01-教学资源包/视频/M2-CH03-VIDEO-3.3-rsyslog 与 journalctl 日志管理.mp4,V1.0,5:28,10477783,5d014e48dfae4c80d424f835c7b734ebebdbfe60e42e7d558a247abef7dac925,
+Linux 系统管理,第3章 系统运行管理与日志,课件 PPTX,01-教学资源包/课件/M2-CH03-SLIDES-3.3-rsyslog 与 journalctl 日志管理.pptx,V1.0,,217198,42d0e92d1d5fb0e6887d8b7bcd8321be30232b435a5f2b5c1bdaa33b53b782dc,
 Linux 系统管理,第3章 系统运行管理与日志,教学视频,01-教学资源包/视频/M2-CH03-VIDEO-3.4-计划任务：cron 与 systemd timer.mp4,V1.0,5:33,10380253,586d034695c65021e4f69e4d4a79c99c5dd6d951bd48f012c17e8e56e48859ff,
+Linux 系统管理,第3章 系统运行管理与日志,课件 PPTX,01-教学资源包/课件/M2-CH03-SLIDES-3.4-计划任务：cron 与 systemd timer.pptx,V1.0,,207767,d592a2128441b7bbb323597b6a0cb21638a37ee4216caf7285d117d551389f97,
 Linux 系统管理,第3章 系统运行管理与日志,教学视频,01-教学资源包/视频/M2-CH03-VIDEO-LAB-系统运行管理与日志综合演练.mp4,V1.0,3:43,5985676,f58643ab79abdff7786ff8048248c52f908c6f674f27a02ac6f2fe36d2d390b0,
 Linux 系统管理,第3章 系统运行管理与日志,培训手册,01-教学资源包/手册/M2-CH03-MANUAL-V1.0.docx,V1.0,,13785,430600b64d0b049851fbbcf95f976b8b526eca9abf6653597d21d040b54014bc,平台 AI 初稿，待扩写
 Linux 系统管理,第3章 系统运行管理与日志,培训手册,01-教学资源包/手册/M2-CH03-MANUAL-V1.0.pdf,V1.0,,187656,ad8c100477f67c4556e501a267204acf9b1d3f93b9f383fcff8ebf147d188a00,平台 AI 初稿，待扩写
