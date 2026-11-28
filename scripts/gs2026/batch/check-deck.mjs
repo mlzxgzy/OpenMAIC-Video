@@ -183,11 +183,11 @@ function checkItem({ course, item, scenes, platform }) {
     }
     const promptRe =
       platform === 'huawei'
-        ? /(?:^|\n)\s*(?:<AR\d|\[AR\d|<SW\d|\[SW\d)/
+        ? /(?:^|\n)\s*(?:<AR\d|<SW\d|<CE\d|\[~?\*?AR\d|\[~?\*?SW\d|\[~?\*?CE\d)/
         : /(?:^|\n)\s*(?:[A-Z]{1,4}\d)(?:\(config[^)]*\))?[>#]/;
     if (codeElements.length > 0 && !promptRe.test(codeText)) {
       problems.push(
-        `命令块缺提示符：${platform === 'huawei' ? '<AR1> / [AR1]' : '设备提示符（如 SW1# / R1# / R1(config)#）'}`,
+        `命令块缺提示符：${platform === 'huawei' ? '<AR1> / [AR1] / <CE1> / [~CE1]' : '设备提示符（如 SW1# / R1# / R1(config)#）'}`,
       );
     }
   }
