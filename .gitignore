@@ -129,3 +129,7 @@ eval/orchestration/results-child-failure/
 # 本地验收脚本与截图
 /.tmp/
 /.course-docs/
+
+# 打包产物与压缩包不入库（GitHub 单文件 100MB 上限）
+docs/gs2026/deliver/*.zip
+docs/gs2026/deliver/*.zip.sha256
