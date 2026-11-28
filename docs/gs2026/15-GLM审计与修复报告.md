@@ -85,3 +85,12 @@
 - `text-spill-card` 2 条为测量串号误报（同场景两块底板被串），不动。
 - GLM 的 `decoration` probe 噪声过高，已从默认集移除。
 - 建议后续把「标签紧贴代码框」的几何规则写进生成模板：`label.height` 取墨水高，`code.top = label.top + label.height + 6`，从生成侧杜绝复发。
+
+## 六、收尾：标签与代码框的间距回归
+
+第一轮 `fix-labels.mjs` 把标签盒高收到墨水高后，标签下沿与代码框上沿又贴到了一起（`M4 5.1 p9` 的「验证命令：」下沿仍被代码窗口的圆点条切掉半个字）。补了一轮 `.tmp/glm-audit/fix-labels2.mjs`：
+
+- 规则：`code.top = label.top + label.height + 8`，并把 code 高度夹到画布底部安全线内（`CANVAS_H - 18`，下限 44）。
+- 结果：`stages=5 changes=9`（`M2 1.1 p5`、`M2 2.1 p6`、`M2 3.1 p5`、`M4 2.2 p9` 三处、`M4 5.1 p9` 三处）。
+- 在线课堂与实际导出 PPTX 双重复检：标签完整可读，代码块首行不再被窗口装饰条压住。
+- 受影响的 5 条讲解视频重出并回灌交付目录，最终 **61/61 条成片全部 succeeded**。
