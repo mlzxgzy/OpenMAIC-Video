@@ -1,8 +1,9 @@
 {
-  "title": "M4 · 第1章 VRP 基础与设备管理",
-  "chapter": "第1章 VRP 基础与设备管理",
-  "label": "AR1",
-  "badge": "AR1000V · VRP V300R022 · 真机",
-  "barText": "真机 transcript（2026-11-28 13:17 采集）· 按提示符回放",
-  "minSeconds": 7
+ "title": "M4 · 第1章 VRP 基础与设备管理",
+ "chapter": "第1章 VRP 基础与设备管理",
+ "label": "AR1",
+ "badge": "AR1000V · VRP 5.170 · 真机采集",
+ "barText": "真机 transcript（2026-11-28 13:17 采集）· 按提示符回放",
+ "minSeconds": 7,
+ "annotation": "真机环境：AR1000V（VRP 5.170，V300R022C00SPC100）"
 }

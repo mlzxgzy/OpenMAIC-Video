@@ -31,7 +31,7 @@ for (const n of [1, 2, 3, 4, 5, 6, 7]) {
 }
 const labNote =
   labItems.length && labInPack >= labItems.length
-    ? `${labItems.length} 条操作视频已全部入包（华为 VRP 命令回放，非真机环境，1920×1080·30fps，画面固定标注「非真机环境」）`
+    ? `${labItems.length} 条操作视频已全部入包（EVE-NG 真机采集：AR1000V VRP 5.170 + CE6800 YunShan V300R025，1920×1080·30fps）`
     : `${labItems.length} 条操作视频：已登记 ${labRegistered} 条、已入包 ${labInPack} 条，未入包的在 lab 条目出片后重跑本清单即可`;
 
 const lines = [];
