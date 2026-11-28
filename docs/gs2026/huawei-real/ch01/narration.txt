@@ -1,0 +1,8 @@
+# M4 第1章 旁白（按 transcript 步骤顺序，1 行 1 步）
+先确认设备软件版本，输入 display version，核对 VRP 版本 V300R022 与设备型号 AR1000V。
+进入系统视图，输入 system-view，提示符从用户视图切换为系统视图 [AR1]。
+进入上行接口，输入 interface GigabitEthernet0/0/0，进入接口视图。
+配置互联地址，输入 ip address 10.0.12.1 24，掩码长度为二十四位。
+接口地址配置完成后返回系统视图，输入 quit，回到 [AR1] 提示符下继续后续配置。
+确认接口状态与地址，输入 display ip interface brief，查看 GigabitEthernet0/0/0 的物理与协议状态均为 up。
+保存配置，输入 save，按 y 确认，等待提示配置文件保存成功，配置才会写入设备。

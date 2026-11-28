@@ -265,6 +265,12 @@ function splitSubtitleCues(text, maxChars = 20) {
       cues.push(buf);
       buf = '';
     }
+    // 中文开头、且整句只比上限长一点的，整句成一条（避免把英文命令切成两半）
+    if (piece.length > maxChars && /^[\u4e00-\u9fa5]/.test(piece) && piece.length <= maxChars * 1.7) {
+      cues.push(piece);
+      buf = '';
+      continue;
+    }
     if (piece.length > maxChars) {
       let rest = piece;
       while (rest.length > maxChars) {
@@ -279,7 +285,19 @@ function splitSubtitleCues(text, maxChars = 20) {
     }
   }
   if (buf.trim()) cues.push(buf);
-  return cues.map((t) => t.trim()).filter(Boolean);
+  // 收尾整理：避免出现「以小写英文开头」的碎片 cue（会把命令切成 brief。 这类残句），
+  // 碎片并入上一条；纯标点 cue 丢弃。
+  const merged = [];
+  for (const raw of cues.map((t) => t.trim()).filter(Boolean)) {
+    const prev = merged[merged.length - 1];
+    const fragment = /^[a-z0-9]/.test(raw) || raw.length < 6;
+    if (prev && fragment) {
+      merged[merged.length - 1] = `${prev}${raw}`;
+      continue;
+    }
+    merged.push(raw);
+  }
+  return merged.filter((t) => /[\u4e00-\u9fa5A-Za-z0-9]/.test(t));
 }
 
 function assTime(seconds) {
