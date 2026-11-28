@@ -33,3 +33,22 @@ node scripts/gs2026/terminal-video/render.mjs \
 | ch01 正式版 | 2026-11-28 13:17 | 7 | **约 62 秒**（62.5s，minSeconds 7） | `docs/gs2026/samples/M4-real-ch1.mp4` |
 
 > ch01 早期 12:53 快照版（8 步、40.6s）已被正式版覆盖；正式版含 `<AR1>display version`、`system-view`、接口地址配置、`display ip interface brief` 全量回显与 `save`（`Configuration file had been saved successfully`）。
+
+## 七章真机 transcript 清单（t35 交付）
+
+采集时间 2026-11-28；环境 EVE-NG `192.168.122.105`，lab `gs2026-hw.unl`（tenant 1，lab id `d4e5f6a7-0000-4000-8000-000000000001`），
+AR1 = AR1000V（VRP 5.170 V300R022C00SPC100，console 32899），CE1 = CE6800（YunShan，console 32897）。
+采集工具 `scripts/gs2026/huawei-real/collect.py` + 命令表 `chapters-v2.json`。
+
+| 章 | 主题 | 设备 | 步数 | 命令报错 | 行数 | 采集时间 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ch01 | VRP 基础 | AR1 | 7 | 0 | 66 | 2026-11-28 13:17 | captain 采集版，未改动 |
+| ch02 | VLAN / trunk / 单臂路由 | CE1 + AR1 | 30 | 0 | 257 | 14:34:26 | `display vlan` 已验证 VLAN10/20 与 Tagged 口 |
+| ch03 | 静态路由与 OSPF 邻居 | AR1 | 10 | 0 | 79 | 14:36:45 | `display ospf peer brief` 为 Full |
+| ch04 | BGP 邻居与路由宣告 | AR1 + CE1 | 25 | 6 | 128 | 14:36:50 | CE1 段 console 空闲踢回用户视图导致配置命令 Unrecognized（AR1 段正常） |
+| ch05 | MPLS VPN（LDP + VPNv4） | AR1 + CE1 | 32 | 15 | 190 | 14:39:03 | 同 ch04 的 CE1 视图问题；AR1 段 MPLS LDP/VPNv4 正常 |
+| ch06 | VRRP / ACL / Eth-Trunk | AR1 + CE1 | 22 | 2 | 142 | 14:40:56 | ACL 前残字 `ystem-view`、CE1 `display interface Eth-Trunk` 参数名 |
+| ch07 | 综合排错 | AR1 + CE1 | 14 | 1 | 267 | 14:54:07 | `tracert 10.20.20.2` 超时吞掉下一条首字符；captain 决定留作已知项 |
+
+> 每章 `notes.md` 记录了设备/端口/步数/错误数与重采命令；`failures.json` 存在时以 notes 里的「已知异常」为准。
+> 已交付片：`docs/gs2026/samples/M4-real-ch1.mp4`（ch01 样片），其余由 win-producer 按同模板出片。
