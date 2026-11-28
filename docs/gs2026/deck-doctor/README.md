@@ -42,3 +42,7 @@ node scripts/gs2026/deck-doctor/compare.mjs
 - 不删改文字；溢出只能增高、缩字号、或记录为未解决。
 - PPTX 用系统字体渲染，浏览器与 PowerPoint 度量略有差异。
 - 修复会改动 stage 场景（`updatedAt` 变化），视频不会自动重出。
+
+
+## v2 流程（2026-11-28）
+重叠页（代码块压卡片）不再用几何微调，改为重生成该章课件；随后 `scan → fix2 → export-slides --force → pptx-scan → 抽页转图`。PPTX 级检查见 `.tmp/pptx-scan.py`（解析 p:sp 的 off/ext/文字/z 序，检查出画布、遮挡、空卡），最终结果写 `report.md`。
