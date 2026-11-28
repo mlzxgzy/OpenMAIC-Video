@@ -58,6 +58,35 @@ class Console:
                 break
         return self.buf
 
+    def wait_prompt(self, timeout=90.0, settle=1.0):
+        """等到控制台出现提示符（<AR1> / [AR1] / <CE1>）再开始发命令，避免盲发被对话吞掉。"""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            self._pump(settle)
+            for line in self.buf.replace("\r\n", "\n").split("\n"):
+                if PROMPT_RE.match(line.strip()):
+                    return line.strip()
+        return None
+
+    def handle_password_change(self, old_password, new_password, rounds=6):
+        """首登/过期改密对话：Y → Old password → New password → Confirm password。"""
+        for _ in range(rounds):
+            text = self.buf.replace("\r\n", "\n")
+            if re.search(r"needs to be changed.*\[Y/N\]\s*:?\s*$", text) or re.search(r"Change now\? \[Y/N\]\s*:?\s*$", text):
+                self.send("Y", 1.2)
+                continue
+            if re.search(r"Old password:\s*$", text):
+                self.send(old_password or "", 1.2)
+                continue
+            if re.search(r"(New password|Confirm password|Confirm):\s*$", text):
+                self.send(new_password or old_password or "", 1.2)
+                continue
+            if re.search(r"(Username|Password):\s*$", text):
+                return False
+            if PROMPT_RE.search(text.strip().split("\n")[-1].strip()):
+                return True
+        return True
+
     def close(self):
         try:
             self.s.close()
@@ -95,6 +124,21 @@ def clean(out: str, command: str = "") -> str:
             break
     return dedupe_prompts("\n".join(lines).strip("\n"))
 
+def acquire_lock(port):
+    """同一 console 端口只允许一个采集进程，防止多个脚本互相打断污染 transcript。"""
+    import fcntl, os
+    path = f"/tmp/gs2026-capture-{port}.lock"
+    fh = open(path, "w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print(f"[capture] 端口 {port} 已被另一个采集进程占用（{path}），先确认没有别的脚本在跑", file=sys.stderr)
+        raise SystemExit(3)
+    fh.write(str(os.getpid()))
+    fh.flush()
+    return fh
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--host", required=True)
@@ -104,16 +148,40 @@ def main():
     ap.add_argument("--command", action="append", required=True)
     ap.add_argument("--settle", type=float, default=1.6)
     ap.add_argument("--pre", action="append", default=[], help="commands sent first (not recorded)")
+    ap.add_argument("--username", default=None, help="console username if a Username: prompt appears")
+    ap.add_argument("--password", default=None, help="console password if a Password: prompt appears")
+    ap.add_argument("--new-password", default=None, help="new password when the device asks to change an expired one")
+    ap.add_argument("--no-lock", action="store_true", help="skip the per-port exclusive lock (not recommended)")
+    ap.add_argument("--wait-prompt", type=float, default=90.0, help="seconds to wait for the console prompt before sending anything")
     a = ap.parse_args()
 
+    lock = None if a.no_lock else acquire_lock(a.port)
     c = Console(a.host, a.port)
-    prompt = a.prompt
+    if a.username or a.password:
+        for _ in range(4):
+            if "Username:" in c.buf and a.username:
+                c.send(a.username, 1.5); c._pump(1.5)
+            if "Password:" in c.buf and a.password:
+                c.send(a.password, 1.5); c._pump(1.5)
+            if "Username:" not in c.buf and "Password:" not in c.buf:
+                break
+            time.sleep(0.5)
+    c.handle_password_change(a.password, a.new_password or a.password)
+    seen = c.wait_prompt(a.wait_prompt)
+    if not seen:
+        print(f"[capture] 端口 {a.port} 等了 {a.wait_prompt:.0f}s 仍没有提示符，可能不是登录状态或被别的客户端打断", file=sys.stderr)
+        raise SystemExit(2)
+    prompt = seen or a.prompt
     for pre in a.pre:
         raw = c.send(pre)
         prompt = detect_prompt(clean(raw), prompt)
     blocks = []
     for cmd in a.command:
-        out = clean(c.send(cmd, a.settle), cmd)
+        raw = c.send(cmd, a.settle)
+        echoes = len(re.findall(r"(?:^|\r\n)" + re.escape(cmd) + r"\s*(?:\r\n|$)", raw))
+        if echoes > 1:
+            print(f"[capture] 警告：命令回显出现 {echoes} 次，疑似有其他客户端同时连在 {a.port} 上", file=sys.stderr)
+        out = clean(raw, cmd)
         if cmd.strip() == "save":
             c.send("y", 2.0)
             c._pump(8.0)
