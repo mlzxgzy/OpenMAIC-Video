@@ -8,20 +8,20 @@
   "module": "模块四 网络排错（华为 VRP）",
   "chapter": "第1章 VRP 基础与设备管理"
  },
- "background": "本次实训基于 GNS3 仿真环境，部署两台 AR6120 路由器（AR1/AR2）和两台 S5735 交换机（SW1/SW2）。互联链路使用 192.168.12.0/24 网段，管理平面规划为 192.168.10.0/24。学员需掌握通过 Console 或 SSH 登录设备，熟练切换用户视图与系统视图，利用 ? 和 Tab 键进行命令补全，并能够执行配置保存、查看版本信息及通过 TFTP/FTP 协议备份和恢复 vrpcfg.zip 配置文件，确保设备在重启后配置不丢失且具备可回滚能力。",
+ "background": "本次实训基于 EVE-NG 真机环境，包含一台华为 AR1000V 路由器（AR1）和一台华为 CE6800 交换机（CE1）。两者通过 GE0/0/0 与 GE1/0/1 互联，网段为 10.0.12.0/24。业务规划中，AR1 需配置子接口实现 VLAN 间路由，涉及 10.10.10.0/24 和 10.20.20.0/24 网段。学生需掌握从 Console 登录、视图切换、命令补全等基础操作，到配置文件备份恢复的全流程，确保在单台设备受限环境下完成等价配置验证，重点训练 VRP 命令行规范及配置持久化能力。",
  "objectives": [
-  "能正确区分 <AR1> 用户视图与 [AR1] 系统视图，并使用 system-view、quit、return 命令进行层级切换。",
-  "熟练使用 ? 帮助信息和 Tab 键补全功能，提高命令行输入效率与准确性。",
-  "掌握 display version、display current-configuration 等常用信息查看命令。",
-  "理解 save 命令的作用，能完成配置保存并验证重启后配置生效。",
-  "能通过 TFTP 客户端将设备配置文件 vrpcfg.zip 上传至 PC 进行备份。",
-  "能执行 reset saved-configuration 清空配置，并从 FTP/TFTP 服务器恢复指定配置文件。"
+  "能正确区分用户视图 <AR1>、系统视图 [AR1] 及接口子视图，熟练使用 system-view、quit、return 命令进行层级切换。",
+  "掌握 ? 帮助查询与 Tab 键自动补全功能，提高命令输入效率与准确性。",
+  "能使用 display version、display current-configuration 等命令查看设备状态与当前配置。",
+  "理解 save 命令的作用，能执行配置保存并验证重启后配置是否生效。",
+  "掌握 TFTP/FTP 客户端基本用法，能将 vrpcfg.zip 备份至外部服务器或从服务器恢复配置。",
+  "熟悉 reset saved-configuration 的风险，能在测试环境中执行配置清空与重新加载操作。"
  ],
  "environment": {
-  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
-  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
-  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
-  "reset": "实验前恢复 GNS3 快照",
+  "image": "EVE-NG 真机：AR1000V（VRP 5.170，V300R022C00SPC100）+ CE6800（YunShan V300R025）",
+  "host": "EVE-NG 实验环境 console 接入：路由器登录后处于 <AR1> 用户视图，system-view 进入 [AR1]；交换机登录后处于 <CE1>，system-view 进入 [~CE1]，配置后必须 commit；开工前恢复 lab 快照",
+  "network": "AR1 GE0/0/0 与 CE1 GE1/0/1 互联 10.0.12.0/24（AR1=10.0.12.1，CE1=10.0.12.2）；AR1 子接口 10.10.10.1/24、10.20.20.1/24；管理网段 192.168.10.0/24",
+  "reset": "实验前在 EVE-NG 恢复 lab 快照",
   "accounts": [
    {
     "user": "console",
@@ -30,182 +30,158 @@
    }
   ],
   "notes": [
-   "严禁使用非 VRP 命令格式，所有操作必须基于华为 VRP 语法。",
-   "执行 reset saved-configuration 前务必确认已备份当前有效配置，防止数据丢失。"
+   "CE6800 每条配置后必须 commit，未提交不生效",
+   "只有 1 台路由器 AR1 与 1 台交换机 CE1，不要按双机拓扑设计"
   ]
  },
  "tasks": [
   {
    "no": "任务一",
-   "title": "设备登录与视图切换",
-   "brief": "通过 Console 登录 AR1，识别当前视图，进入系统视图修改主机名为 AR1，再进入接口视图配置 GE0/0/0 IP 地址，最后返回用户视图。",
+   "title": "VRP 视图切换与基础信息查看",
+   "brief": "登录 AR1 和 CE1，练习用户视图、系统视图及接口视图的切换。使用 display 命令查看版本、接口状态及设备名称，验证对 VRP 层级结构的理解。",
    "designMinutes": 10,
-   "deliverable": "截图显示不同视图下的提示符变化及配置结果",
+   "deliverable": "截图显示成功进入各视图并执行 display version 和 display interface brief 的结果。",
    "steps": [
     {
-     "text": "启动 AR1 并通过 Console 登录，观察默认提示符",
-     "command": "<Huawei>"
+     "text": "在 AR1 上从用户视图进入系统视图，修改主机名为 AR1（若默认非此名），然后进入 GE0/0/0 接口视图。",
+     "command": "system-view\nsysname AR1\ninterface GigabitEthernet0/0/0"
     },
     {
-     "text": "进入系统视图并修改设备名称",
-     "command": "system-view\nsysname AR1"
+     "text": "使用 return 返回用户视图，再使用 quit 逐级退出或再次进入系统视图，观察提示符变化。",
+     "command": "return\nquit"
     },
     {
-     "text": "进入 GigabitEthernet0/0/0 接口视图",
-     "command": "interface GigabitEthernet 0/0/0"
+     "text": "在 AR1 用户视图下查看设备版本信息和接口简要状态。",
+     "command": "display version\ndisplay interface brief"
     },
     {
-     "text": "配置接口 IP 地址 192.168.12.1/24",
-     "command": "ip address 192.168.12.1 255.255.255.0"
-    },
-    {
-     "text": "直接返回用户视图",
-     "command": "return"
+     "text": "登录 CE1，进入系统视图，查看设备版本，确认 YunShan OS 标识。",
+     "command": "system-view\ndisplay version"
     }
    ]
   },
   {
    "no": "任务二",
-   "title": "命令行辅助与信息查看",
-   "brief": "在 AR1 上练习使用 ? 获取命令帮助，使用 Tab 补全长命令，并查看设备版本、当前配置及接口状态信息。",
+   "title": "命令行辅助功能应用",
+   "brief": "利用 ? 获取上下文帮助，使用 Tab 键补全长命令。查找以 'd' 开头的命令，并尝试补全 'display current-configuration'。",
    "designMinutes": 10,
-   "deliverable": "记录使用的补全技巧及 display 命令输出关键行",
+   "deliverable": "记录使用 ? 和 Tab 键的操作过程及屏幕回显片段。",
    "steps": [
     {
-     "text": "在用户视图下输入 dis? 查看所有以 dis 开头的命令",
-     "command": "dis?"
+     "text": "在 AR1 用户视图下，输入 d? 查看所有以 d 开头的命令列表。",
+     "command": "d?"
     },
     {
-     "text": "输入 disp 并按 Tab 键自动补全为 display",
-     "command": "disp<Tab>"
+     "text": "输入 dis 并按 Tab 键，观察是否自动补全为 display，继续输入 cu 并按 Tab 键补全 current-configuration。",
+     "command": "dis<Tab>cu<Tab>"
     },
     {
-     "text": "查看设备软件版本信息",
-     "command": "display version"
+     "text": "在系统视图下，输入 int? 查看接口类型选项，选择 GigabitEthernet 并补全接口编号。",
+     "command": "system-view\nint?<Tab>"
     },
     {
-     "text": "查看当前生效的配置",
-     "command": "display current-configuration"
-    },
-    {
-     "text": "查看接口简要状态",
-     "command": "display interface brief"
+     "text": "使用 history 命令查看最近执行的命令记录。",
+     "command": "history-command show"
     }
    ]
   },
   {
    "no": "任务三",
-   "title": "配置保存与重启验证",
-   "brief": "保存 AR1 当前运行配置到存储介质，重启设备，验证配置是否保留，并检查下次启动配置文件。",
+   "title": "基础 IP 配置与连通性验证",
+   "brief": "在 AR1 和 CE1 上配置互联接口 IP 地址，确保直连链路互通。注意 CE1 配置后需执行 commit。",
    "designMinutes": 15,
-   "deliverable": "save 成功提示及重启后 display startup 输出",
+   "deliverable": "ping 测试成功的截图及接口 IP 配置回显。",
    "steps": [
     {
-     "text": "保存当前配置",
-     "command": "save"
+     "text": "在 AR1 上配置 GE0/0/0 接口 IP 为 10.0.12.1/24。",
+     "command": "system-view\ninterface GigabitEthernet0/0/0\nip address 10.0.12.1 255.255.255.0\nundo shutdown"
     },
     {
-     "text": "确认保存操作（输入 y）",
-     "command": "y"
+     "text": "在 CE1 上配置 GE1/0/1 接口 IP 为 10.0.12.2/24，并执行 commit。",
+     "command": "system-view\ninterface GigabitEthernet1/0/1\nip address 10.0.12.2 255.255.255.0\ncommit"
     },
     {
-     "text": "查看下次启动配置文件",
-     "command": "display startup"
+     "text": "在 AR1 上 ping CE1 的接口地址，验证连通性。",
+     "command": "ping 10.0.12.2"
     },
     {
-     "text": "重启设备",
-     "command": "reboot"
-    },
-    {
-     "text": "重启后再次查看配置确认存在",
-     "command": "display current-configuration | include sysname"
+     "text": "在 CE1 上 ping AR1 的接口地址，验证双向连通性。",
+     "command": "ping 10.0.12.1"
     }
    ]
   },
   {
    "no": "任务四",
-   "title": "TFTP 配置备份",
-   "brief": "假设 PC 端已开启 TFTP 服务（IP: 192.168.10.100），将 AR1 的配置文件 vrpcfg.zip 上传至 PC 进行备份。",
-   "designMinutes": 15,
-   "deliverable": "PC 端收到 vrpcfg.zip 文件，设备端显示传输成功",
+   "title": "配置保存与重启验证",
+   "brief": "将当前运行配置保存到启动配置文件，模拟重启后配置保留的场景。对比 display current-configuration 与 display saved-configuration 的区别。",
+   "designMinutes": 10,
+   "deliverable": "save 命令执行结果及 display saved-configuration 的关键片段。",
    "steps": [
     {
-     "text": "进入系统视图",
-     "command": "system-view"
+     "text": "在 AR1 用户视图下执行 save 命令，确认保存配置。",
+     "command": "save"
     },
     {
-     "text": "执行 TFTP 上传命令",
-     "command": "tftp 192.168.10.100 put vrpcfg.zip"
+     "text": "查看已保存的配置内容，确认包含刚才配置的 IP 地址。",
+     "command": "display saved-configuration | include ip address"
     },
     {
-     "text": "等待传输完成，检查文件大小",
-     "command": "dir"
+     "text": "在 CE1 上执行保存操作（CE6800 通常自动同步或需特定命令，此处演示标准保存逻辑，若支持 save 则执行，否则依赖 commit 持久化）。",
+     "command": "save"
     },
     {
-     "text": "返回用户视图",
-     "command": "quit"
+     "text": "解释 save 与 commit 在各自平台上的持久化机制差异。",
+     "command": ""
     }
    ]
   },
   {
    "no": "任务五",
-   "title": "配置清空与 FTP 恢复",
-   "brief": "清空 AR1 的保存配置，重启使设备回到出厂状态，然后通过 FTP 从 PC 下载之前备份的配置文件并应用。",
-   "designMinutes": 20,
-   "deliverable": "设备恢复原有 sysname 和 IP 配置",
+   "title": "TFTP 备份配置文件",
+   "brief": "假设存在一台 TFTP 服务器（IP 192.168.10.100），将 AR1 的当前配置打包并上传至服务器。若无真实服务器，仅演示命令语法。",
+   "designMinutes": 15,
+   "deliverable": "tftp put 命令的执行界面截图（即使失败也需展示命令格式正确性）。",
    "steps": [
     {
-     "text": "清空保存配置",
-     "command": "reset saved-configuration"
+     "text": "在 AR1 上确认当前配置已保存，生成 vrpcfg.zip 文件。",
+     "command": "save"
     },
     {
-     "text": "确认清空操作",
-     "command": "y"
+     "text": "使用 tftp 命令将 vrpcfg.zip 上传至 192.168.10.100。",
+     "command": "tftp 192.168.10.100 put vrpcfg.zip"
     },
     {
-     "text": "重启设备",
-     "command": "reboot"
+     "text": "查看 FTP/TFTP 相关服务状态或日志，确认传输尝试。",
+     "command": "display ftp-server"
     },
     {
-     "text": "重启后进入系统视图，配置管理口 IP 以便连接 PC",
-     "command": "system-view\ninterface GigabitEthernet 0/0/1\nip address 192.168.10.1 255.255.255.0"
-    },
-    {
-     "text": "通过 FTP 下载配置文件",
-     "command": "ftp 192.168.10.100\nuser admin password123\nget vrpcfg.zip"
-    },
-    {
-     "text": "设置下次启动文件并重启",
-     "command": "startup saved-configuration vrpcfg.zip\nreboot"
+     "text": "讨论若使用 FTP 方式备份，需要先在设备上创建用户和目录的命令步骤。",
+     "command": ""
     }
    ]
   },
   {
    "no": "任务六",
-   "title": "综合排错：SSH 登录与权限管理",
-   "brief": "在 AR1 上配置 SSH 服务，创建管理员用户，允许远程登录，并从 SW1 通过 SSH 登录 AR1 验证连通性与权限。",
+   "title": "综合演练：配置恢复与子接口准备",
+   "brief": "模拟配置丢失场景，从本地或远程恢复配置，并为后续 VLAN 间路由任务预配 AR1 子接口。",
    "designMinutes": 20,
-   "deliverable": "SW1 成功 SSH 登录 AR1 并执行 display 命令",
+   "deliverable": "成功恢复配置后的 display current-configuration 摘要，以及子接口配置回显。",
    "steps": [
     {
-     "text": "生成 RSA 密钥对",
-     "command": "rsa local-key-pair create"
+     "text": "在 AR1 上重置保存的配置（谨慎操作，仅在实验环境），重启设备。",
+     "command": "reset saved-configuration\nreboot"
     },
     {
-     "text": "配置 AAA 认证模式",
-     "command": "aaa\nlocal-user admin class manage\npassword hash Huawei@123\nservice-type ssh terminal ftp\nauthorization-attribute user-role network-admin"
+     "text": "重启后，重新配置基础 IP 或通过 TFTP get 恢复之前的备份（此处演示手动重配核心部分）。",
+     "command": "system-view\ninterface GigabitEthernet0/0/0\nip address 10.0.12.1 255.255.255.0"
     },
     {
-     "text": "启用 SSH 服务",
-     "command": "ssh server enable"
+     "text": "在 AR1 上创建子接口 GE0/0/0.10 和 .20，配置 dot1q termination vid 10/20 及对应 IP。",
+     "command": "interface GigabitEthernet0/0/0.10\ndot1q termination vid 10\nip address 10.10.10.1 255.255.255.0\narp broadcast enable\ninterface GigabitEthernet0/0/0.20\ndot1q termination vid 20\nip address 10.20.20.1 255.255.255.0\narp broadcast enable"
     },
     {
-     "text": "在 SW1 上尝试 SSH 登录 AR1",
-     "command": "ssh 192.168.12.1 -l admin"
-    },
-    {
-     "text": "输入密码并验证身份",
-     "command": "Huawei@123\ndisplay users"
+     "text": "保存最终配置，并验证子接口状态。",
+     "command": "save\ndisplay interface GigabitEthernet0/0/0.10"
     }
    ]
   }
@@ -213,51 +189,51 @@
  "verify": [
   {
    "no": 1,
-   "check": "AR1 主机名是否正确修改",
-   "command": "display current-configuration | include sysname",
-   "expected": "sysname AR1"
+   "check": "AR1 主机名是否正确设置为 AR1",
+   "command": "display hostname",
+   "expected": "输出包含 Host name: AR1"
   },
   {
    "no": 2,
-   "check": "GE0/0/0 接口 IP 是否配置",
+   "check": "AR1 GE0/0/0 接口 IP 是否为 10.0.12.1",
    "command": "display ip interface brief",
-   "expected": "GigabitEthernet0/0/0 192.168.12.1 up up"
+   "expected": "GE0/0/0 行显示 IP Address 为 10.0.12.1"
   },
   {
    "no": 3,
-   "check": "VRP 版本是否为 V300R022",
-   "command": "display version",
-   "expected": "Version 300R022"
+   "check": "CE1 GE1/0/1 接口 IP 是否为 10.0.12.2",
+   "command": "display ip interface brief",
+   "expected": "GE1/0/1 行显示 IP Address 为 10.0.12.2"
   },
   {
    "no": 4,
-   "check": "配置文件是否已保存",
-   "command": "display startup",
-   "expected": "Startup configuration file: vrpcfg.zip"
+   "check": "AR1 与 CE1 之间是否连通",
+   "command": "ping -c 3 10.0.12.2",
+   "expected": "Ping statistics: 3 packets transmitted, 3 received, 0% packet loss"
   },
   {
    "no": 5,
-   "check": "TFTP 备份文件是否存在于 PC",
-   "command": "N/A (Check on PC)",
-   "expected": "vrpcfg.zip 文件大小非零"
+   "check": "AR1 子接口 .10 是否存在且状态 Up",
+   "command": "display interface GigabitEthernet0/0/0.10",
+   "expected": "Interface status is UP, IP Address 10.10.10.1"
   },
   {
    "no": 6,
-   "check": "重置配置后设备是否无自定义配置",
-   "command": "display current-configuration",
-   "expected": "仅包含默认配置，无 sysname AR1"
+   "check": "AR1 子接口 .20 是否存在且状态 Up",
+   "command": "display interface GigabitEthernet0/0/0.20",
+   "expected": "Interface status is UP, IP Address 10.20.20.1"
   },
   {
    "no": 7,
-   "check": "SSH 服务是否启用",
-   "command": "display ssh server status",
-   "expected": "SSH Server Version : 2.0\nSSH Service Port : 22\nSSH Authentication timeout : 60 seconds\nSSH authentication-retries : 3\nSSH server key generation mode : auto\nSSH server key update interval : 0 minutes\nSSH server rekey interval : 0 minutes\nSSH server cipher algorithm : aes128_ctr\nSSH server hmac algorithm : sha1\nSSH server compression algorithm : none\nSSH server public key algorithm : rsa\nSSH server authentication method : password\nSSH server login user list :\nadmin"
+   "check": "AR1 配置是否已保存",
+   "command": "display saved-configuration | include sysname",
+   "expected": "输出包含 sysname AR1"
   },
   {
    "no": 8,
-   "check": "本地用户权限级别",
-   "command": "display local-user",
-   "expected": "User-name: admin\nClass: manage\nService-type: ssh terminal ftp\nAuthorization-attribute: user-role network-admin"
+   "check": "CE1 配置是否已提交生效",
+   "command": "display configuration effective",
+   "expected": "包含 interface GigabitEthernet1/0/1 下的 ip address 配置"
   }
  ],
  "scoring": {
@@ -268,12 +244,12 @@
    "安全与规范性 20",
    "记录与可复核 10"
   ],
-  "note": "根据各任务步骤完成情况、命令书写规范及最终验证结果打分。"
+  "note": "计分方式说明：每个任务根据关键命令执行情况和验证结果打分。CE1 未 commit 视为配置无效，扣分。视图切换错误导致命令无法执行，酌情扣分。"
  },
  "submit": [
-  "GNS3 拓扑文件 (.gns3)",
-  "AR1 和 SW1 的最终配置文本 (.cfg)",
-  "TFTP 备份成功的屏幕截图",
-  "SSH 远程登录成功的屏幕截图"
+  "AR1 和 CE1 的最终 running-config 文本导出",
+  "所有任务的验证命令回显截图（至少包含任务三、四、六）",
+  "实验报告：简述 save 与 commit 的区别，以及 reset saved-configuration 的风险",
+  "TFTP 备份操作的命令记录（无论成功与否，需展示命令格式）"
  ]
 }

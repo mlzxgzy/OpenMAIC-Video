@@ -28,39 +28,39 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "基础接口与直连路由配置",
-   "points": 10,
+   "title": "基础互联与 VLAN 配置",
+   "points": 15,
    "minutes": 10
   },
   {
    "no": "任务二",
-   "title": "EBGP 邻居建立与宣告",
-   "points": 20,
+   "title": "单臂路由与子接口配置",
+   "points": 15,
    "minutes": 15
   },
   {
    "no": "任务三",
-   "title": "IBGP 模拟与 Next-Hop-Local 配置",
-   "points": 15,
-   "minutes": 10
+   "title": "BGP 邻居建立与 Router-ID 配置",
+   "points": 20,
+   "minutes": 20
   },
   {
    "no": "任务四",
-   "title": "IP Prefix 列表配置",
+   "title": "BGP 路由宣告与下一跳处理",
    "points": 15,
-   "minutes": 10
+   "minutes": 15
   },
   {
    "no": "任务五",
-   "title": "Route-Policy 策略编写与应用",
-   "points": 20,
+   "title": "IP-Prefix 与 Route-Policy 配置",
+   "points": 15,
    "minutes": 15
   },
   {
    "no": "任务六",
-   "title": "综合排错与验证",
+   "title": "综合应用：BGP 策略部署与验证",
    "points": 20,
-   "minutes": 20
+   "minutes": 25
   }
  ],
  "rows": [
@@ -69,7 +69,7 @@
    "task": "任务一",
    "point": "AR1 GE0/0/0 接口 IP 配置正确",
    "check": "display ip interface brief",
-   "expected": "GE0/0/0 UP, IP 192.168.12.1/24",
+   "expected": "10.0.12.1/24, State: up",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -77,9 +77,19 @@
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "AR2 GE0/0/0 接口 IP 配置正确",
+   "point": "CE1 GE1/0/1 接口 IP 配置正确",
    "check": "display ip interface brief",
-   "expected": "GE0/0/0 UP, IP 192.168.12.2/24",
+   "expected": "10.0.12.2/24, State: up",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "CE1 VLAN 10 和 20 创建成功",
+   "check": "display vlan",
+   "expected": "VLAN 10, 20 exist",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -87,9 +97,9 @@
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "AR1 BGP 进程及 Router-ID 配置",
-   "check": "display bgp configuration",
-   "expected": "AS 65001, Router-ID 1.1.1.1",
+   "point": "AR1 子接口 .10 配置正确",
+   "check": "display ip interface brief",
+   "expected": "10.10.10.1/24, State: up",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -97,29 +107,19 @@
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "AR1 EBGP 邻居建立成功",
-   "check": "display bgp peer",
-   "expected": "State: Established",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T2-3",
-   "task": "任务二",
-   "point": "AR1 正确宣告 192.168.10.0/24",
-   "check": "display bgp routing-table",
-   "expected": "Network 192.168.10.0/24 present",
+   "point": "AR1 子接口 .20 配置正确",
+   "check": "display ip interface brief",
+   "expected": "10.20.20.1/24, State: up",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
-   "id": "T2-4",
+   "id": "T2-3",
    "task": "任务二",
-   "point": "AR2 正确宣告 192.168.20.0/24",
-   "check": "display bgp routing-table",
-   "expected": "Network 192.168.20.0/24 present",
+   "point": "Dot1q 封装类型正确",
+   "check": "display interface GigabitEthernet0/0/0.10",
+   "expected": "Encapsulation: 802.1Q, VID: 10",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -127,9 +127,9 @@
   {
    "id": "T3-1",
    "task": "任务三",
-   "point": "Loopback0 接口配置正确",
-   "check": "display ip interface brief",
-   "expected": "Loopback0 UP, IP 1.1.1.1/32",
+   "point": "BGP 进程 65001 启动",
+   "check": "display bgp peer",
+   "expected": "Local AS: 65001",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -137,9 +137,9 @@
   {
    "id": "T3-2",
    "task": "任务三",
-   "point": "Next-hop-local 命令配置正确",
-   "check": "display bgp configuration",
-   "expected": "peer ... next-hop-local configured",
+   "point": "Router-ID 配置正确",
+   "check": "display bgp peer",
+   "expected": "Local Router ID: 1.1.1.1",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -147,19 +147,29 @@
   {
    "id": "T3-3",
    "task": "任务三",
-   "point": "路由下一跳属性验证",
-   "check": "display bgp routing-table",
-   "expected": "Next-hop changed to local or loopback depending on topology",
+   "point": "EBGP 邻居配置正确",
+   "check": "display bgp peer",
+   "expected": "Peer: 10.0.12.2, Remote AS: 65002",
    "points": 5,
-   "kind": "主观",
-   "dim": "功能可达性"
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-4",
+   "task": "任务三",
+   "point": "Loopback 接口配置正确",
+   "check": "display ip interface brief",
+   "expected": "Loopback0: 1.1.1.1/32",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
   },
   {
    "id": "T4-1",
    "task": "任务四",
-   "point": "IP Prefix 名称及索引正确",
-   "check": "display ip ip-prefix name PERMIT_10",
-   "expected": "Name: PERMIT_10, Index 10 exists",
+   "point": "BGP 宣告 10.10.10.0/24",
+   "check": "display bgp routing-table",
+   "expected": "Route entry for 10.10.10.0/24 exists",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -167,108 +177,108 @@
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "IP Prefix 匹配规则正确",
-   "check": "display ip ip-prefix name PERMIT_10",
-   "expected": "Permit 192.168.10.0/24",
-   "points": 5,
+   "point": "BGP 宣告 10.20.20.0/24",
+   "check": "display bgp routing-table",
+   "expected": "Route entry for 10.20.20.0/24 exists",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "IP Prefix 无语法错误",
-   "check": "display current-configuration | include ip ip-prefix",
-   "expected": "No error messages, correct syntax",
-   "points": 5,
+   "point": "Next-hop-local 命令配置",
+   "check": "display current-configuration configuration bgp",
+   "expected": "peer 10.0.12.2 next-hop-local present",
+   "points": 4,
    "kind": "客观",
-   "dim": "安全与规范性"
+   "dim": "配置正确性"
   },
   {
    "id": "T5-1",
    "task": "任务五",
-   "point": "Route-Policy 节点 10 配置正确",
-   "check": "display route-policy FILTER_IN",
-   "expected": "Node 10 Permit, If-match ip-prefix PERMIT_10",
-   "points": 5,
+   "point": "IP-Prefix 列表创建",
+   "check": "display ip ip-prefix name PREFIX_TEST",
+   "expected": "PREFIX_TEST defined with rule 10",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T5-2",
    "task": "任务五",
-   "point": "Route-Policy 节点 20 配置正确",
-   "check": "display route-policy FILTER_IN",
-   "expected": "Node 20 Deny",
-   "points": 5,
+   "point": "Route-Policy 创建",
+   "check": "display route-policy RP_FILTER",
+   "expected": "RP_FILTER node 10 permits matching prefix",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T5-3",
    "task": "任务五",
-   "point": "策略应用到 BGP Import 方向",
-   "check": "display bgp configuration",
-   "expected": "peer ... route-policy FILTER_IN import",
-   "points": 5,
+   "point": "If-match 关联正确",
+   "check": "display route-policy RP_FILTER",
+   "expected": "Match clause references PREFIX_TEST",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
-   "id": "T5-4",
-   "task": "任务五",
-   "point": "路由过滤功能生效",
-   "check": "display bgp routing-table",
-   "expected": "Only permitted routes appear from neighbor",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
    "id": "T6-1",
    "task": "任务六",
-   "point": "故障定位逻辑清晰",
-   "check": "实训报告",
-   "expected": "描述了排查步骤（如先查邻居再查策略）",
-   "points": 5,
-   "kind": "主观",
-   "dim": "记录与可复核"
+   "point": "策略应用到 BGP Export 方向",
+   "check": "display bgp peer verbose",
+   "expected": "Export policy: RP_FILTER attached to peer",
+   "points": 9,
+   "kind": "客观",
+   "dim": "功能可达性"
   },
   {
    "id": "T6-2",
    "task": "任务六",
-   "point": "最终路由表符合预期",
-   "check": "display bgp routing-table",
-   "expected": "All required networks present with correct attributes",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T6-3",
-   "task": "任务六",
-   "point": "配置保存规范",
-   "check": "save",
-   "expected": "Configuration saved successfully",
-   "points": 5,
+   "point": "配置保存成功",
+   "check": "display saved-configuration",
+   "expected": "Configuration saved to flash",
+   "points": 4,
    "kind": "客观",
    "dim": "安全与规范性"
   },
   {
-   "id": "T6-4",
+   "id": "T6-3",
    "task": "任务六",
-   "point": "提交材料完整性",
-   "check": "文件清单",
-   "expected": "包含拓扑、配置、截图、报告",
-   "points": 5,
-   "kind": "客观",
+   "point": "实验报告完整性",
+   "check": "Manual Review",
+   "expected": "Report includes screenshots and analysis",
+   "points": 4,
+   "kind": "主观",
    "dim": "记录与可复核"
+  },
+  {
+   "id": "GEN-1",
+   "task": "通用",
+   "point": "无 /Linux 命令混用",
+   "check": "Code Review",
+   "expected": "Only Huawei VRP commands used",
+   "points": 4,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "GEN-2",
+   "task": "通用",
+   "point": "CE1 配置 Commit 执行",
+   "check": "Display Config",
+   "expected": "Changes are committed on CE1",
+   "points": 4,
+   "kind": "客观",
+   "dim": "安全与规范性"
   }
  ],
  "notes": [
-  "若 BGP 邻居状态非 Established，任务二相关得分减半。",
-  "route-policy 应用后必须执行 refresh 命令，否则不视为生效，扣分。",
-  "出现 命令语法直接判定该项为 0 分。",
-  "截图模糊或无法辨认关键信息，酌情扣除记录分。"
+  "所有 BGP 相关配置必须在 AR1 上完成，CE1 仅作为对端模拟或二层交换角色",
+  "若 BGP 邻居无法 Established，请检查物理链路连通性及 AS 号配置，此项扣分但不影响后续策略配置的得分",
+  "Route-Policy 的 if-match 条件必须严格对应 ip-prefix 名称，拼写错误不得分",
+  "提交物中的截图必须清晰可见命令提示符及完整输出，模糊不清视为无效证据"
  ]
 }

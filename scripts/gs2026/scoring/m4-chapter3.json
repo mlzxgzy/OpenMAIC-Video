@@ -28,38 +28,38 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "接口三层化与直连路由验证",
+   "title": "基础接口配置与直连路由验证",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务二",
-   "title": "ARP 表项与连通性测试",
-   "points": 10,
+   "title": "CE1 VLAN 与 Trunk 配置",
+   "points": 15,
    "minutes": 10
   },
   {
    "no": "任务三",
-   "title": "配置远端网段静态路由",
+   "title": "AR1 单臂路由子接口配置",
    "points": 20,
    "minutes": 15
   },
   {
    "no": "任务四",
-   "title": "配置默认路由与优先级调整",
+   "title": "静态路由配置与递归解析",
    "points": 15,
    "minutes": 10
   },
   {
    "no": "任务五",
-   "title": "路由递归与下一跳可达性排错",
+   "title": "默认路由与优先级调整",
    "points": 15,
    "minutes": 15
   },
   {
    "no": "任务六",
-   "title": "综合路径追踪与故障隔离",
-   "points": 25,
+   "title": "综合排错：ARP 与路由缺失故障",
+   "points": 20,
    "minutes": 20
   }
  ],
@@ -67,29 +67,29 @@
   {
    "id": "T1-1",
    "task": "任务一",
-   "point": "SW1 GE0/0/1 成功转换为三层接口",
-   "check": "display interface GigabitEthernet0/0/1",
-   "expected": "Link type: routed",
-   "points": 4,
+   "point": "AR1 GE0/0/0 接口 IP 配置正确",
+   "check": "display ip interface brief",
+   "expected": "IP: 10.0.12.1, Mask: 255.255.255.0",
+   "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "SW1 GE0/0/1 IP 地址配置正确",
+   "point": "接口状态为 Up",
    "check": "display ip interface brief",
-   "expected": "192.168.10.1/24",
-   "points": 4,
+   "expected": "Physical: up, Protocol: up",
+   "points": 5,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "功能可达性"
   },
   {
    "id": "T1-3",
    "task": "任务一",
-   "point": "AR1 GE0/0/0 IP 地址配置正确",
-   "check": "display ip interface brief",
-   "expected": "192.168.12.1/24",
+   "point": "直连路由表项生成",
+   "check": "display ip routing-table protocol direct",
+   "expected": "Destination: 10.0.12.0/24",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
@@ -97,49 +97,79 @@
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "AR1 与 AR2 直连 Ping 通",
-   "check": "ping 192.168.12.2",
-   "expected": "Success rate is 100 percent",
+   "point": "VLAN 10 和 20 创建成功",
+   "check": "display vlan",
+   "expected": "VLAN ID 10, 20 存在",
    "points": 4,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "AR1 ARP 表项学习正确",
-   "check": "display arp",
-   "expected": "包含 192.168.12.2 的 MAC 映射",
+   "point": "GE1/0/1 配置为 Trunk",
+   "check": "display interface GigabitEthernet1/0/1 switchport",
+   "expected": "Port link-type: trunk",
    "points": 4,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T2-3",
+   "task": "任务二",
+   "point": "Trunk 允许 VLAN 10/20 通过",
+   "check": "display interface GigabitEthernet1/0/1 switchport",
+   "expected": "Allowed VLANs: 10,20",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
   },
   {
    "id": "T3-1",
    "task": "任务三",
-   "point": "AR1 静态路由配置语法正确",
-   "check": "display current-configuration | include ip route-static",
-   "expected": "ip route-static 10.1.1.0 255.255.255.0 192.168.12.2",
-   "points": 9,
+   "point": "子接口 .10 封装 VLAN 10 且 IP 正确",
+   "check": "display ip interface brief",
+   "expected": "GE0/0/0.10 IP: 10.10.10.1/24",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T3-2",
    "task": "任务三",
-   "point": "AR2 回程路由配置正确",
-   "check": "display ip routing-table protocol static",
-   "expected": "包含 192.168.10.0/24 指向 192.168.12.1",
-   "points": 9,
+   "point": "子接口 .20 封装 VLAN 20 且 IP 正确",
+   "check": "display ip interface brief",
+   "expected": "GE0/0/0.20 IP: 10.20.20.1/24",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "启用 ARP 广播",
+   "check": "display current-configuration interface GigabitEthernet0/0/0.10",
+   "expected": "包含 arp broadcast enable",
+   "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-4",
+   "task": "任务三",
+   "point": "VLAN 间 Ping 测试通",
+   "check": "ping 10.10.10.2 (假设终端)",
+   "expected": "Reply from 10.10.10.2",
+   "points": 4,
+   "kind": "主观",
+   "dim": "功能可达性"
+  },
+  {
    "id": "T4-1",
    "task": "任务四",
-   "point": "AR1 默认路由配置存在",
-   "check": "display ip routing-table 0.0.0.0",
-   "expected": "Destination/Mask: 0.0.0.0/0",
+   "point": "静态路由目标网段正确",
+   "check": "display ip routing-table 172.16.1.0",
+   "expected": "Route exists for 172.16.1.0/24",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
@@ -147,9 +177,9 @@
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "静态路由优先级调整为 100",
-   "check": "display ip routing-table 10.1.1.0",
-   "expected": "Preference: 100",
+   "point": "下一跳地址正确",
+   "check": "display ip routing-table 172.16.1.0",
+   "expected": "NextHop: 10.0.12.2",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
@@ -157,118 +187,108 @@
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "默认路由下一跳正确",
-   "check": "display ip routing-table 0.0.0.0",
-   "expected": "NextHop: 192.168.12.2",
+   "point": "下一跳可达性验证",
+   "check": "ping 10.0.12.2",
+   "expected": "Ping successful",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "T5-1",
+   "task": "任务五",
+   "point": "默认路由配置存在",
+   "check": "display ip routing-table protocol static",
+   "expected": "Destination: 0.0.0.0/0",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
-   "id": "T5-1",
-   "task": "任务五",
-   "point": "错误下一跳路由未生效",
-   "check": "display ip routing-table 172.16.1.0",
-   "expected": "Route not found 或 Invalid",
-   "points": 4,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
    "id": "T5-2",
    "task": "任务五",
-   "point": "修正后路由生效",
-   "check": "display ip routing-table 172.16.1.0",
-   "expected": "Protocol: Static, State: Active",
+   "point": "默认路由优先级为 70",
+   "check": "display ip routing-table protocol static verbose",
+   "expected": "Preference: 70",
    "points": 4,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T5-3",
    "task": "任务五",
-   "point": "理解递归原理并记录",
-   "check": "实验报告文字描述",
-   "expected": "明确说明下一跳必须可达才能激活路由",
+   "point": "浮动路由优先级为 80",
+   "check": "display ip routing-table protocol static verbose",
+   "expected": "Second entry Preference: 80",
    "points": 4,
-   "kind": "主观",
-   "dim": "记录与可复核"
+   "kind": "客观",
+   "dim": "配置正确性"
   },
   {
    "id": "T6-1",
    "task": "任务六",
-   "point": "Tracert 路径完整",
-   "check": "tracert 10.1.1.1",
-   "expected": "显示两跳以上且无星号超时",
-   "points": 9,
+   "point": "故障复现：Ping 失败",
+   "check": "ping 10.10.10.2",
+   "expected": "Request timeout or Destination unreachable",
+   "points": 4,
    "kind": "客观",
    "dim": "功能可达性"
   },
   {
    "id": "T6-2",
    "task": "任务六",
-   "point": "源地址绑定 Ping 测试成功",
-   "check": "ping -a 192.168.10.1 10.1.1.1",
-   "expected": "Success rate is 100 percent",
-   "points": 9,
+   "point": "诊断：ARP 表项缺失",
+   "check": "display arp",
+   "expected": "No entry for 10.10.10.x",
+   "points": 4,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "记录与可复核"
   },
   {
    "id": "T6-3",
    "task": "任务六",
-   "point": "配置已保存",
-   "check": "display saved-configuration",
-   "expected": "包含最新路由配置",
+   "point": "修复：重新开启 ARP 广播",
+   "check": "display current-configuration interface GigabitEthernet0/0/0.10",
+   "expected": "arp broadcast enable present",
    "points": 4,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "验证：Ping 恢复成功",
+   "check": "ping 10.10.10.2",
+   "expected": "Reply from 10.10.10.2",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "G-1",
+   "task": "全局",
+   "point": "CE1 配置已 Commit",
+   "check": "display configuration candidate",
+   "expected": "Empty or no pending changes",
+   "points": 9,
    "kind": "客观",
    "dim": "安全与规范性"
   },
   {
-   "id": "GEN-1",
-   "task": "通用",
-   "point": "未使用禁用命令或语法",
+   "id": "G-2",
+   "task": "全局",
+   "point": "无冗余或错误配置",
    "check": "人工审查配置脚本",
-   "expected": "无 风格命令",
-   "points": 4,
-   "kind": "客观",
-   "dim": "安全与规范性"
-  },
-  {
-   "id": "GEN-2",
-   "task": "通用",
-   "point": "截图清晰且标注设备名",
-   "check": "提交物检查",
-   "expected": "每张图左上角可见设备提示符",
-   "points": 4,
+   "expected": "Clean config without typos",
+   "points": 9,
    "kind": "主观",
-   "dim": "记录与可复核"
-  },
-  {
-   "id": "GEN-3",
-   "task": "通用",
-   "point": "实验报告格式规范",
-   "check": "提交物检查",
-   "expected": "符合模板要求，无乱码",
-   "points": 4,
-   "kind": "主观",
-   "dim": "记录与可复核"
-  },
-  {
-   "id": "GEN-4",
-   "task": "通用",
-   "point": "接口描述信息配置",
-   "check": "display interface description",
-   "expected": "关键接口有 Description 字段",
-   "points": 4,
-   "kind": "客观",
    "dim": "安全与规范性"
   }
  ],
  "notes": [
-  "若接口未执行 undo shutdown 导致 down，直接扣除对应任务的功能可达性分数。",
-  "静态路由下一跳写错但能通过递归找到路由的情况，视为配置不规范，扣除部分配置分。",
-  "未保存配置导致重启后丢失，视为严重失误，扣除‘安全与规范性’维度全部 20 分。",
-  "所有 display 命令必须在系统视图或用户视图下执行，权限不足导致的报错不计入得分。"
+  "CE6800 若未执行 commit，所有配置视为无效，该项得分为 0",
+  "静态路由若下一跳不可达，路由表不会加载，需先检查直连路由",
+  "子接口必须开启 arp broadcast enable，否则无法响应 ARP 请求",
+  "评分时以最终稳定运行状态为准，中间调试过程的报错不扣分，但需保留截图证明排错思路"
  ]
 }

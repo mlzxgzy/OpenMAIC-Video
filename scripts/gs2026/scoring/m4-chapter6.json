@@ -28,48 +28,48 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "基础网络连通性检查",
-   "points": 10,
-   "minutes": 10
+   "title": "VRRP 基础配置与虚拟 IP 绑定",
+   "points": 15,
+   "minutes": 15
   },
   {
    "no": "任务二",
-   "title": "配置 VRRP 主备网关",
-   "points": 20,
+   "title": "BFD 会话创建与 VRRP 联动",
+   "points": 15,
    "minutes": 15
   },
   {
    "no": "任务三",
-   "title": "配置 BFD 快速检测",
-   "points": 20,
-   "minutes": 20
+   "title": "Track 接口联动与优先级调整",
+   "points": 15,
+   "minutes": 15
   },
   {
    "no": "任务四",
-   "title": "配置基本 ACL 管理控制",
+   "title": "CE6800 Eth-Trunk 链路聚合配置",
    "points": 15,
    "minutes": 15
   },
   {
    "no": "任务五",
-   "title": "配置高级 ACL 流量过滤",
+   "title": "ACL 规则定义与应用",
    "points": 15,
    "minutes": 15
   },
   {
    "no": "任务六",
-   "title": "综合故障切换验证",
-   "points": 20,
-   "minutes": 25
+   "title": "综合验证与故障排查",
+   "points": 25,
+   "minutes": 20
   }
  ],
  "rows": [
   {
    "id": "T1-1",
    "task": "任务一",
-   "point": "SW1 VLAN 10 配置正确且接口加入",
-   "check": "display vlan 10",
-   "expected": "Port list 包含 Gi0/0/2 等下行口",
+   "point": "VRRP 虚拟 IP 配置正确",
+   "check": "display vrrp",
+   "expected": "Virtual IP 为 10.0.12.254",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -77,9 +77,19 @@
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "SW1 Vlanif10 IP 地址正确",
-   "check": "display ip interface brief",
-   "expected": "Vlanif10 IP 为 192.168.10.1/24",
+   "point": "VRRP 优先级配置正确",
+   "check": "display vrrp",
+   "expected": "Priority 为 120",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T1-3",
+   "task": "任务一",
+   "point": "抢占模式及延迟配置",
+   "check": "display vrrp",
+   "expected": "Preempt Mode Enable, Delay 10s",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -87,89 +97,69 @@
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "SW1 VRRP 优先级设置为 120",
-   "check": "display vrrp",
-   "expected": "Priority: 120",
+   "point": "BFD 会话创建成功",
+   "check": "display bfd session all",
+   "expected": "Session State Up",
    "points": 5,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "功能可达性"
   },
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "SW1 VRRP 状态为 Master",
+   "point": "BFD 与 VRRP 关联",
    "check": "display vrrp",
-   "expected": "State: Master",
+   "expected": "Track BFD Session 1",
    "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T2-3",
    "task": "任务二",
-   "point": "SW2 VRRP 优先级设置为 100",
-   "check": "display vrrp",
-   "expected": "Priority: 100",
-   "points": 5,
-   "kind": "客观",
-   "dim": "配置正确性"
-  },
-  {
-   "id": "T2-4",
-   "task": "任务二",
-   "point": "SW2 VRRP 状态为 Backup",
-   "check": "display vrrp",
-   "expected": "State: Backup",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T3-1",
-   "task": "任务三",
-   "point": "BFD 会话在 SW1 上建立",
+   "point": "BFD 参数合理性",
    "check": "display bfd session all",
-   "expected": "State: Up",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T3-2",
-   "task": "任务三",
-   "point": "BFD 会话在 SW2 上建立",
-   "check": "display bfd session all",
-   "expected": "State: Up",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T3-3",
-   "task": "任务三",
-   "point": "VRRP 绑定 BFD 会话",
-   "check": "display vrrp verbose",
-   "expected": "Track BFD Session: 1",
-   "points": 5,
-   "kind": "客观",
-   "dim": "配置正确性"
-  },
-  {
-   "id": "T3-4",
-   "task": "任务三",
-   "point": "BFD 参数配置合理",
-   "check": "display bfd session all",
-   "expected": "Min Tx/Rx Interval 符合默认或自定义值",
+   "expected": "Min Tx/Rx Interval 合理",
    "points": 5,
    "kind": "主观",
    "dim": "安全与规范性"
   },
   {
+   "id": "T3-1",
+   "task": "任务三",
+   "point": "Track 对象创建",
+   "check": "display track 1",
+   "expected": "Track 1 Exists",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-2",
+   "task": "任务三",
+   "point": "Track 关联 VRRP",
+   "check": "display vrrp",
+   "expected": "Track 1 Decrement 50",
+   "points": 5,
+   "kind": "客观",
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T3-3",
+   "task": "任务三",
+   "point": "Track 状态监测",
+   "check": "display track 1",
+   "expected": "Status Positive",
+   "points": 5,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
    "id": "T4-1",
    "task": "任务四",
-   "point": "ACL 2000 规则顺序正确",
-   "check": "display acl 2000",
-   "expected": "Rule 5 permit, Rule 10 deny",
+   "point": "Eth-Trunk 创建",
+   "check": "display eth-trunk 1",
+   "expected": "Trunk ID 1 Exists",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -177,9 +167,9 @@
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "ACL 2000 应用于 SW1 入方向",
-   "check": "display traffic-filter applied-record",
-   "expected": "Interface Vlanif10, Direction Inbound",
+   "point": "成员端口加入",
+   "check": "display eth-trunk 1",
+   "expected": "GE1/0/1 in Member List",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -187,9 +177,9 @@
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "ACL 2000 应用于 SW2 入方向",
-   "check": "display traffic-filter applied-record",
-   "expected": "Interface Vlanif10, Direction Inbound",
+   "point": "LACP 模式配置",
+   "check": "display eth-trunk 1",
+   "expected": "Mode LACP",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -197,9 +187,9 @@
   {
    "id": "T5-1",
    "task": "任务五",
-   "point": "ACL 3000 定义 HTTP 拒绝规则",
+   "point": "ACL 规则定义",
    "check": "display acl 3000",
-   "expected": "Deny tcp ... dest-port eq 80",
+   "expected": "Rule 5 Permit Telnet",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -207,9 +197,9 @@
   {
    "id": "T5-2",
    "task": "任务五",
-   "point": "ACL 3000 应用于 SW1 出方向",
-   "check": "display traffic-filter applied-record",
-   "expected": "Interface Gi0/0/2, Direction Outbound",
+   "point": "ACL 拒绝规则",
+   "check": "display acl 3000",
+   "expected": "Rule 10 Deny IP",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -217,58 +207,68 @@
   {
    "id": "T5-3",
    "task": "任务五",
-   "point": "ACL 3000 命中计数增加",
-   "check": "display acl 3000",
-   "expected": "Matched count > 0 after test",
-   "points": 4,
+   "point": "ACL 接口应用",
+   "check": "display current-configuration interface GigabitEthernet0/0/0",
+   "expected": "traffic-filter inbound acl 3000",
+   "points": 5,
    "kind": "客观",
    "dim": "功能可达性"
   },
   {
    "id": "T6-1",
    "task": "任务六",
-   "point": "故障时 SW2 切换为 Master",
-   "check": "display vrrp (on SW2)",
-   "expected": "State changes to Master within 3s",
+   "point": "综合验证完整性",
+   "check": "N/A",
+   "expected": "提供所有关键 display 输出",
    "points": 9,
-   "kind": "客观",
-   "dim": "功能可达性"
+   "kind": "主观",
+   "dim": "记录与可复核"
   },
   {
    "id": "T6-2",
    "task": "任务六",
-   "point": "恢复后 SW1 重新抢占为 Master",
-   "check": "display vrrp (on SW1)",
-   "expected": "State changes back to Master after delay",
+   "point": "故障模拟分析",
+   "check": "N/A",
+   "expected": "描述 VRRP 状态变化过程",
    "points": 4,
-   "kind": "客观",
+   "kind": "主观",
    "dim": "功能可达性"
   },
   {
    "id": "T6-3",
    "task": "任务六",
-   "point": "实验记录完整清晰",
-   "check": "提交物检查",
-   "expected": "包含截图、时间戳、分析结论",
+   "point": "配置规范性",
+   "check": "N/A",
+   "expected": "无冗余配置，注释清晰",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "实验报告质量",
+   "check": "N/A",
+   "expected": "结构完整，问题解答准确",
    "points": 4,
    "kind": "主观",
    "dim": "记录与可复核"
   },
   {
-   "id": "GEN-1",
-   "task": "通用",
-   "point": "配置保存规范",
-   "check": "save 命令执行记录",
-   "expected": "配置文件已保存，无未保存更改警告",
+   "id": "T6-5",
+   "task": "任务六",
+   "point": "VRRP 统计信息查看",
+   "check": "display vrrp statistics",
+   "expected": "显示发送/接收报文计数",
    "points": 4,
-   "kind": "主观",
-   "dim": "安全与规范性"
+   "kind": "客观",
+   "dim": "功能可达性"
   }
  ],
  "notes": [
-  "VRRP 优先级必须严格区分主备，若相同则无法确定选举结果，扣分。",
-  "BFD 会话若未建立（State Down），则无法实现快速切换，任务三不得分。",
-  "ACL 应用方向错误（如应入方向却配了出方向）导致策略无效，扣该项全部分数。",
-  "故障切换验证需提供明确的时间证据，仅口头描述不予认可。"
+  "CE6800 配置若未执行 commit，视为无效配置，该项不得分",
+  "VRRP 状态若因单设备限制无法形成主备，只要配置语法正确且状态机运行正常即得分",
+  "ACL 命中计数若为 0，需确认是否有测试流量，若无流量但配置正确，酌情给分",
+  "严禁出现 相关命令或术语，发现即扣除相应任务全部分数"
  ]
 }

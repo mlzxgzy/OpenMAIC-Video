@@ -28,38 +28,38 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "设备登录与视图切换",
+   "title": "VRP 视图切换与基础信息查看",
    "points": 15,
    "minutes": 10
   },
   {
    "no": "任务二",
-   "title": "命令行辅助与信息查看",
-   "points": 15,
+   "title": "命令行辅助功能应用",
+   "points": 10,
    "minutes": 10
   },
   {
    "no": "任务三",
-   "title": "配置保存与重启验证",
-   "points": 15,
+   "title": "基础 IP 配置与连通性验证",
+   "points": 20,
    "minutes": 15
   },
   {
    "no": "任务四",
-   "title": "TFTP 配置备份",
+   "title": "配置保存与重启验证",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务五",
-   "title": "配置清空与 FTP 恢复",
-   "points": 20,
-   "minutes": 20
+   "title": "TFTP 备份配置文件",
+   "points": 10,
+   "minutes": 15
   },
   {
    "no": "任务六",
-   "title": "综合排错：SSH 登录与权限管理",
-   "points": 20,
+   "title": "综合演练：配置恢复与子接口准备",
+   "points": 30,
    "minutes": 20
   }
  ],
@@ -67,99 +67,59 @@
   {
    "id": "T1-1",
    "task": "任务一",
-   "point": "成功进入系统视图",
-   "check": "display current-configuration | include sysname",
-   "expected": "提示符变为 [Huawei] 或 [AR1]",
-   "points": 3,
+   "point": "AR1 成功进入系统视图并修改主机名",
+   "check": "display hostname",
+   "expected": "Host name: AR1",
+   "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "主机名修改为 AR1",
-   "check": "display current-configuration | include sysname",
-   "expected": "sysname AR1",
-   "points": 4,
-   "kind": "客观",
-   "dim": "配置正确性"
+   "point": "AR1 成功进入接口视图并返回用户视图",
+   "check": "无直接命令，看操作流",
+   "expected": "提示符正确变化",
+   "points": 5,
+   "kind": "主观",
+   "dim": "安全与规范性"
   },
   {
    "id": "T1-3",
    "task": "任务一",
-   "point": "接口 IP 配置正确",
-   "check": "display ip interface brief",
-   "expected": "GE0/0/0 IP 为 192.168.12.1",
-   "points": 4,
+   "point": "正确执行 display version 查看版本",
+   "check": "display version",
+   "expected": "显示 VRP 版本号",
+   "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T1-4",
-   "task": "任务一",
-   "point": "正确使用 return 返回用户视图",
-   "check": "Prompt Check",
-   "expected": "提示符变回 <AR1>",
-   "points": 4,
-   "kind": "主观",
-   "dim": "安全与规范性"
+   "dim": "记录与可复核"
   },
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "使用 ? 获取帮助",
-   "check": "Command History",
-   "expected": "执行了 dis? 或类似命令",
-   "points": 3,
-   "kind": "主观",
-   "dim": "记录与可复核"
+   "point": "正确使用 ? 获取帮助",
+   "check": "d?",
+   "expected": "列出以 d 开头的命令",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
   },
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "使用 Tab 补全命令",
-   "check": "Command History",
-   "expected": "执行了完整命令而非缩写错误",
-   "points": 3,
-   "kind": "主观",
+   "point": "正确使用 Tab 补全命令",
+   "check": "dis<Tab>",
+   "expected": "自动补全为 display",
+   "points": 5,
+   "kind": "客观",
    "dim": "安全与规范性"
-  },
-  {
-   "id": "T2-3",
-   "task": "任务二",
-   "point": "查看版本信息",
-   "check": "display version",
-   "expected": "输出包含 VRP 版本号",
-   "points": 3,
-   "kind": "客观",
-   "dim": "配置正确性"
-  },
-  {
-   "id": "T2-4",
-   "task": "任务二",
-   "point": "查看当前配置",
-   "check": "display current-configuration",
-   "expected": "输出包含刚才配置的 sysname",
-   "points": 3,
-   "kind": "客观",
-   "dim": "配置正确性"
-  },
-  {
-   "id": "T2-5",
-   "task": "任务二",
-   "point": "查看接口状态",
-   "check": "display interface brief",
-   "expected": "列出所有接口及其状态",
-   "points": 3,
-   "kind": "客观",
-   "dim": "功能可达性"
   },
   {
    "id": "T3-1",
    "task": "任务三",
-   "point": "执行 save 命令",
-   "check": "Command Execution",
-   "expected": "出现 Are you sure to continue? 提示",
+   "point": "AR1 GE0/0/0 IP 配置正确",
+   "check": "display ip interface brief",
+   "expected": "10.0.12.1",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
@@ -167,9 +127,9 @@
   {
    "id": "T3-2",
    "task": "任务三",
-   "point": "确认保存",
-   "check": "Command Execution",
-   "expected": "输入 y 并显示 Configuration will be written to flash",
+   "point": "CE1 GE1/0/1 IP 配置正确且已 commit",
+   "check": "display ip interface brief",
+   "expected": "10.0.12.2",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
@@ -177,9 +137,9 @@
   {
    "id": "T3-3",
    "task": "任务三",
-   "point": "查看启动配置",
-   "check": "display startup",
-   "expected": "Next startup saved-configuration file: vrpcfg.zip",
+   "point": "AR1 Ping CE1 成功",
+   "check": "ping 10.0.12.2",
+   "expected": "0% packet loss",
    "points": 4,
    "kind": "客观",
    "dim": "功能可达性"
@@ -187,129 +147,99 @@
   {
    "id": "T3-4",
    "task": "任务三",
-   "point": "重启后配置保留",
-   "check": "display current-configuration | include sysname",
-   "expected": "sysname AR1 依然存在",
-   "points": 3,
+   "point": "CE1 Ping AR1 成功",
+   "check": "ping 10.0.12.1",
+   "expected": "0% packet loss",
+   "points": 4,
    "kind": "客观",
    "dim": "功能可达性"
   },
   {
    "id": "T4-1",
    "task": "任务四",
-   "point": "TFTP 上传命令格式正确",
-   "check": "Command Syntax",
-   "expected": "tftp 192.168.10.100 put vrpcfg.zip",
-   "points": 5,
+   "point": "AR1 执行 save 命令成功",
+   "check": "display saved-configuration",
+   "expected": "包含最新配置",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "传输成功反馈",
-   "check": "Output Message",
-   "expected": "Transfer successful.",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
+   "point": "理解 save 与 commit 区别",
+   "check": "口头或书面回答",
+   "expected": "准确描述",
+   "points": 4,
+   "kind": "主观",
+   "dim": "记录与可复核"
   },
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "PC 端文件接收",
-   "check": "File System Check",
-   "expected": "PC 目录下存在 vrpcfg.zip",
-   "points": 5,
+   "point": "CE1 配置持久化检查",
+   "check": "display configuration effective",
+   "expected": "配置存在",
+   "points": 4,
    "kind": "客观",
    "dim": "功能可达性"
   },
   {
    "id": "T5-1",
    "task": "任务五",
-   "point": "清空配置命令",
-   "check": "Command Execution",
-   "expected": "reset saved-configuration 执行无误",
+   "point": "TFTP 命令语法正确",
+   "check": "tftp ... put ...",
+   "expected": "命令格式无误",
    "points": 4,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "安全与规范性"
   },
   {
    "id": "T5-2",
    "task": "任务五",
-   "point": "重启后无自定义配置",
-   "check": "display current-configuration",
-   "expected": "无 sysname AR1，恢复默认",
-   "points": 4,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T5-3",
-   "task": "任务五",
-   "point": "FTP 下载成功",
-   "check": "dir",
-   "expected": "设备存储中重新出现 vrpcfg.zip",
-   "points": 4,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T5-4",
-   "task": "任务五",
-   "point": "设置启动文件",
-   "check": "display startup",
-   "expected": "Next startup saved-configuration file: vrpcfg.zip",
+   "point": "备份文件存在性检查",
+   "check": "dir flash:/vrpcfg.zip",
+   "expected": "文件存在",
    "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
-   "id": "T5-5",
-   "task": "任务五",
-   "point": "最终恢复验证",
-   "check": "display current-configuration | include sysname",
-   "expected": "sysname AR1",
-   "points": 4,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
    "id": "T6-1",
    "task": "任务六",
-   "point": "RSA 密钥生成",
-   "check": "display rsa local-key-pair public",
-   "expected": "显示公钥信息",
-   "points": 4,
+   "point": "AR1 子接口 .10 配置正确",
+   "check": "display interface GigabitEthernet0/0/0.10",
+   "expected": "IP 10.10.10.1, Status UP",
+   "points": 9,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T6-2",
    "task": "任务六",
-   "point": "AAA 用户配置",
-   "check": "display local-user",
-   "expected": "存在 admin 用户，角色为 network-admin",
-   "points": 4,
+   "point": "AR1 子接口 .20 配置正确",
+   "check": "display interface GigabitEthernet0/0/0.20",
+   "expected": "IP 10.20.20.1, Status UP",
+   "points": 9,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T6-3",
    "task": "任务六",
-   "point": "SSH 服务启用",
-   "check": "display ssh server status",
-   "expected": "SSH Server Enable: Yes",
+   "point": "dot1q termination 配置正确",
+   "check": "display current-configuration interface GigabitEthernet0/0/0.10",
+   "expected": "包含 dot1q termination vid 10",
    "points": 4,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T6-4",
    "task": "任务六",
-   "point": "远程登录成功",
-   "check": "display users",
-   "expected": "显示来自 SW1 IP 的 VTY 会话",
+   "point": "ARP broadcast enable 配置正确",
+   "check": "display current-configuration interface GigabitEthernet0/0/0.10",
+   "expected": "包含 arp broadcast enable",
    "points": 4,
    "kind": "客观",
    "dim": "功能可达性"
@@ -317,19 +247,28 @@
   {
    "id": "T6-5",
    "task": "任务六",
-   "point": "权限验证",
-   "check": "system-view",
-   "expected": "成功进入系统视图，证明拥有高权限",
+   "point": "最终配置保存",
+   "check": "display saved-configuration | include sub-interface",
+   "expected": "包含子接口配置",
    "points": 4,
    "kind": "客观",
    "dim": "安全与规范性"
+  },
+  {
+   "id": "ALL-1",
+   "task": "全局",
+   "point": "实验报告完整性",
+   "check": "文档审查",
+   "expected": "包含所有截图和分析",
+   "points": 9,
+   "kind": "主观",
+   "dim": "记录与可复核"
   }
  ],
  "notes": [
-  "所有命令必须严格遵循华为 VRP 语法，出现 风格命令（如 show, config t）该项不得分。",
-  "save 命令执行后若未确认（未输入 y），视为未完成保存任务。",
-  "TFTP/FTP 传输失败若因网络不通导致，需先排查物理连接或 IP 配置，否则扣除相应功能分。",
-  "reset saved-configuration 属于高危操作，必须在有备份的前提下进行，否则扣除安全分。",
-  "SSH 配置中若未生成 RSA 密钥，无法启用 SSH 服务，该任务整体不得分。"
+  "CE6800 交换机配置后必须执行 commit 命令，否则配置不生效，此项缺失扣除该任务分数的 50%。",
+  "严禁使用 或其他厂商命令，出现即该项得 0 分。",
+  "reset saved-configuration 为高危操作，必须在确认实验环境隔离后方可执行，误操作导致环境损坏需承担相应责任。",
+  "TFTP 备份若因网络不通失败，只要命令语法正确且尝试过程符合规范，可得满分。"
  ]
 }

@@ -8,20 +8,20 @@
   "module": "模块四 网络排错（华为 VRP）",
   "chapter": "第5章 MPLS VPN（L3VPN 基础）"
  },
- "background": "现有拓扑包含两台核心路由器 AR1、AR2 和两台接入交换机 SW1、SW2。AR1 与 AR2 通过 GigabitEthernet0/0/0 互联，地址规划为 192.168.12.0/24；管理网段为 192.168.10.0/24。当前网络仅运行 OSPF 实现底层连通性，未部署 MPLS。本次任务目标是在 AR1 和 AR2 上启用 MPLS 及 LDP 协议建立标签交换路径（LSP），并在 PE 设备上创建 VPN 实例（VRF），配置 RD 和 RT，将用户侧接口绑定至 VRF，最终实现不同 VPN 用户间的路由隔离与互通，并掌握相关 display 命令的判读方法。",
+ "background": "本实验基于 EVE-NG 真机环境，包含一台华为 AR1000V 路由器（AR1）和一台华为 CE6800 交换机（CE1）。AR1 与 CE1 通过 GE0/0/0 互联至 10.0.12.0/24 网段。由于设备受限，无法构建传统双 PE 的 MPLS 骨干网，故采用「单台 AR1 模拟 PE/P 角色 + 单台 CE1 模拟 CE」的等价拓扑。AR1 配置子接口 GE0/0/0.10 (10.10.10.1/24) 和 .20 (10.20.20.1/24)，分别绑定不同 VRF 实例以隔离业务流量；CE1 内部划分 VLAN 10 和 VLAN 20 作为终端接入。本次任务旨在掌握在 AR1 上启用 MPLS/LDP、创建 VPN 实例并绑定接口，理解 RD/RT 作用及标签转发机制，并通过 display 命令排查 LSP 建立与路由引入问题。",
  "objectives": [
-  "能正确配置 mpls lsr-id 并在全局及接口视图下使能 MPLS 功能",
-  "能配置 LDP 会话并验证邻居状态为 Operational",
-  "能通过 display mpls lsp 查看入站、出站及转发标签信息",
-  "能创建 ip vpn-instance 并配置唯一的 route-distinguisher (RD)",
-  "能配置 vpn-target 实现路由的导入导出控制",
-  "能将物理接口绑定到指定 VRF 并验证路由表隔离效果"
+  "能在 AR1 上正确配置 mpls lsr-id 并在全局及接口下使能 MPLS 与 LDP 协议",
+  "能通过 display mpls ldp peer 和 display mpls lsp 验证 LDP 会话状态及本地 LSP 生成情况",
+  "能在 AR1 上创建两个独立的 IP vpn-instance，并正确配置 route-distinguisher (RD)",
+  "能将 AR1 的子接口绑定到对应的 VPN 实例，实现路由表逻辑隔离",
+  "能配置 CE1 的 VLAN 及 Trunk 链路，使其能与 AR1 的不同子接口通信",
+  "能通过 ping 测试跨 VRF 或同 VRF 内的连通性，并利用 display ip routing-table vpn-instance 分析路由来源"
  ],
  "environment": {
-  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
-  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
-  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
-  "reset": "实验前恢复 GNS3 快照",
+  "image": "EVE-NG 真机：AR1000V（VRP 5.170，V300R022C00SPC100）+ CE6800（YunShan V300R025）",
+  "host": "EVE-NG 实验环境 console 接入：路由器登录后处于 <AR1> 用户视图，system-view 进入 [AR1]；交换机登录后处于 <CE1>，system-view 进入 [~CE1]，配置后必须 commit；开工前恢复 lab 快照",
+  "network": "AR1 GE0/0/0 与 CE1 GE1/0/1 互联 10.0.12.0/24（AR1=10.0.12.1，CE1=10.0.12.2）；AR1 子接口 10.10.10.1/24、10.20.20.1/24；管理网段 192.168.10.0/24",
+  "reset": "实验前在 EVE-NG 恢复 lab 快照",
   "accounts": [
    {
     "user": "console",
@@ -30,155 +30,183 @@
    }
   ],
   "notes": [
-   "严禁使用非 VRP 命令语法，所有操作必须基于华为 VRP 平台",
-   "配置 MPLS 前需确保底层 IGP（如 OSPF）已完全收敛且链路可达",
-   "VRF 绑定后接口不再参与全局路由表计算，需注意默认路由或静态路由的配置位置"
+   "CE6800 每条配置后必须 commit，未提交不生效",
+   "只有 1 台路由器 AR1 与 1 台交换机 CE1，不要按双机拓扑设计",
+   "MPLS 在本实验中仅用于演示标签分配与 LSP 概念，实际数据转发依赖 IP 路由"
   ]
  },
  "tasks": [
   {
    "no": "任务一",
-   "title": "MPLS 全局使能与 LSR ID 配置",
-   "brief": "在 AR1 和 AR2 上配置唯一的 MPLS LSR ID，并在全局视图下使能 MPLS 功能。这是建立标签交换路径的前提条件，LSR ID 通常建议使用 Loopback 接口地址以确保稳定性。",
+   "title": "基础互联与二层配置",
+   "brief": "完成 AR1 与 CE1 的物理互联配置，确保 10.0.12.0/24 网段互通。在 CE1 上创建 VLAN 10 和 VLAN 20，并将上行口配置为 Trunk 模式，允许相关 VLAN 通过，为后续子接口封装做准备。",
    "designMinutes": 10,
-   "deliverable": "display current-configuration | include mpls 截图",
+   "deliverable": "AR1 与 CE1 之间 ping 通截图，CE1 VLAN 配置回显",
    "steps": [
     {
-     "text": "进入系统视图",
-     "command": "system-view"
+     "text": "登录 AR1，进入系统视图，配置 GE0/0/0 接口 IP 地址",
+     "command": "system-view\ninterface GigabitEthernet0/0/0\nip address 10.0.12.1 255.255.255.0\nquit"
     },
     {
-     "text": "配置 AR1 的 LSR ID 为 1.1.1.1",
-     "command": "mpls lsr-id 1.1.1.1"
+     "text": "登录 CE1，进入系统视图，创建 VLAN 10 和 VLAN 20",
+     "command": "system-view\nvlan batch 10 20\ncommit"
     },
     {
-     "text": "全局使能 MPLS",
-     "command": "mpls"
+     "text": "配置 CE1 上行接口 GE1/0/1 为 Trunk 模式，允许 VLAN 10, 20 通过",
+     "command": "interface GigabitEthernet1/0/1\nport link-type trunk\nport trunk allow-pass vlan 10 20\nquit\ncommit"
     },
     {
-     "text": "返回用户视图保存配置",
-     "command": "quit; save"
+     "text": "配置 CE1 接口 IP 以便管理或测试（可选，若需三层互通则配 IP，此处仅做二层透传准备，假设 CE1 仅做交换功能，AR1 做网关）\n注：若需测试直连，可在 CE1 配置 Vlanif",
+     "command": "interface Vlanif10\nip address 10.10.10.2 255.255.255.0\nquit\ninterface Vlanif20\nip address 10.20.20.2 255.255.255.0\nquit\ncommit"
+    },
+    {
+     "text": "在 AR1 上 ping CE1 的管理 IP 或直连 IP 验证连通性",
+     "command": "ping 10.0.12.2"
     }
    ]
   },
   {
    "no": "任务二",
-   "title": "接口 MPLS 与 LDP 使能",
-   "brief": "在 AR1 和 AR2 的连接接口 GigabitEthernet0/0/0 上使能 MPLS 和 LDP。LDP 用于分发标签映射，只有两端都开启 LDP 才能建立会话并生成 LSP。",
-   "designMinutes": 10,
-   "deliverable": "display mpls interface 输出记录",
+   "title": "MPLS 与 LDP 基础配置",
+   "brief": "在 AR1 上开启 MPLS 功能，配置 LSR ID，并使能 LDP 协议。虽然单机环境下无法建立完整的端到端 LSP，但需观察本地标签分配及 LDP 进程启动状态，理解 MPLS 控制平面初始化过程。",
+   "designMinutes": 15,
+   "deliverable": "display mpls ldp session 和 display mpls interface 回显",
    "steps": [
     {
-     "text": "进入接口视图",
-     "command": "interface GigabitEthernet0/0/0"
+     "text": "进入 AR1 系统视图，配置全局 MPLS LSR ID",
+     "command": "system-view\nmpls lsr-id 1.1.1.1"
     },
     {
-     "text": "使能 MPLS",
-     "command": "mpls"
+     "text": "进入 MPLS 视图，使能 MPLS 和 LDP",
+     "command": "mpls\nmpls ldp\nquit"
     },
     {
-     "text": "使能 LDP",
-     "command": "mpls ldp enable"
+     "text": "进入互联接口 GE0/0/0，使能 MPLS 和 MPLS LDP",
+     "command": "interface GigabitEthernet0/0/0\nmpls\nmpls ldp\nquit"
     },
     {
-     "text": "退出接口视图",
-     "command": "quit"
+     "text": "查看 MPLS 接口状态，确认 GE0/0/0 已启用 MPLS",
+     "command": "display mpls interface"
+    },
+    {
+     "text": "查看 LDP 会话状态（单机无对等体，应显示无会话或等待邻居），验证 LDP 进程运行",
+     "command": "display mpls ldp session"
     }
    ]
   },
   {
    "no": "任务三",
-   "title": "验证 LDP 会话与 LSP 建立",
-   "brief": "检查 LDP 对等体是否建立成功，状态应为 Operational。同时查看 MPLS 转发表，确认是否存在指向对端 Loopback 地址的标签交换路径（LSP）。",
-   "designMinutes": 15,
-   "deliverable": "display mpls ldp peer 和 display mpls lsp 截图",
+   "title": "VPN 实例创建与属性配置",
+   "brief": "在 AR1 上创建两个 VPN 实例 vpn1 和 vpn2，分别配置不同的 Route Distinguisher (RD) 以实现路由隔离，并配置 Route Target (RT) 用于潜在的路由导入导出策略（尽管单机无 BGP，但需掌握语法）。",
+   "designMinutes": 10,
+   "deliverable": "display ip vpn-instance verbose 回显",
    "steps": [
     {
-     "text": "查看 LDP 对等体状态",
-     "command": "display mpls ldp peer"
+     "text": "进入 AR1 系统视图，创建 VPN 实例 vpn1",
+     "command": "system-view\nip vpn-instance vpn1"
     },
     {
-     "text": "查看 MPLS 标签交换路径",
-     "command": "display mpls lsp"
+     "text": "为 vpn1 配置 RD 和 RT",
+     "command": "route-distinguisher 100:1\nvpn-target 100:1 import-extcommunity\nvpn-target 100:1 export-extcommunity\nquit"
     },
     {
-     "text": "分析输出中的下一跳和出接口",
-     "command": "—"
+     "text": "创建 VPN 实例 vpn2",
+     "command": "ip vpn-instance vpn2"
+    },
+    {
+     "text": "为 vpn2 配置不同的 RD 和 RT",
+     "command": "route-distinguisher 200:1\nvpn-target 200:1 import-extcommunity\nvpn-target 200:1 export-extcommunity\nquit"
+    },
+    {
+     "text": "查看 VPN 实例详细信息，确认 RD/RT 配置生效",
+     "command": "display ip vpn-instance verbose"
     }
    ]
   },
   {
    "no": "任务四",
-   "title": "创建 VPN 实例与配置 RD",
-   "brief": "在 AR1 上创建名为 vpn1 的 VPN 实例，并配置 Route Distinguisher (RD) 为 1:1。RD 用于区分不同客户相同 IP 地址空间的路由，是 VRF 的核心标识。",
-   "designMinutes": 10,
-   "deliverable": "display ip vpn-instance verbose 输出",
+   "title": "子接口绑定与 VRF 路由隔离",
+   "brief": "在 AR1 上配置子接口 GE0/0/0.10 和 .20，使用 dot1q 封装对应 VLAN ID，并将它们分别绑定到 vpn1 和 vpn2。验证不同 VRF 下的路由表是否独立。",
+   "designMinutes": 15,
+   "deliverable": "display ip interface brief 和 display ip routing-table vpn-instance 回显",
    "steps": [
     {
-     "text": "进入系统视图",
-     "command": "system-view"
+     "text": "进入 AR1 主接口 GE0/0/0，创建子接口 .10 并配置 dot1q 封装",
+     "command": "interface GigabitEthernet0/0/0.10\ndot1q termination vid 10\nip binding vpn-instance vpn1\nip address 10.10.10.1 255.255.255.0\narp broadcast enable\nquit"
     },
     {
-     "text": "创建 VPN 实例",
-     "command": "ip vpn-instance vpn1"
+     "text": "创建子接口 .20 并配置 dot1q 封装，绑定到 vpn2",
+     "command": "interface GigabitEthernet0/0/0.20\ndot1q termination vid 20\nip binding vpn-instance vpn2\nip address 10.20.20.1 255.255.255.0\narp broadcast enable\nquit"
     },
     {
-     "text": "配置 RD",
-     "command": "route-distinguisher 1:1"
+     "text": "查看接口简要信息，确认子接口状态为 Up",
+     "command": "display ip interface brief"
     },
     {
-     "text": "退出 VPN 实例视图",
-     "command": "quit"
+     "text": "查看 vpn1 的路由表，应只包含 10.10.10.0/24 网段",
+     "command": "display ip routing-table vpn-instance vpn1"
+    },
+    {
+     "text": "查看 vpn2 的路由表，应只包含 10.20.20.0/24 网段",
+     "command": "display ip routing-table vpn-instance vpn2"
     }
    ]
   },
   {
    "no": "任务五",
-   "title": "配置 RT 与接口绑定 VRF",
-   "brief": "在 vpn1 实例中配置 Route Target (RT) 为 1:1 both，允许路由导入和导出。随后将 AR1 连接用户的接口 GigabitEthernet0/0/1 绑定到 vpn1 实例，实现流量隔离。",
-   "designMinutes": 15,
-   "deliverable": "display ip routing-table vpn-instance vpn1 截图",
+   "title": "业务连通性测试与故障排查",
+   "brief": "测试 AR1 各子接口与 CE1 对应 Vlanif 接口的连通性。模拟常见错误（如 VLAN ID 不匹配、VRF 绑定错误），并使用 ping -vrf 参数进行针对性测试，记录排错过程。",
+   "designMinutes": 20,
+   "deliverable": "Ping 测试结果截图，排错笔记",
    "steps": [
     {
-     "text": "进入 vpn1 实例视图",
-     "command": "ip vpn-instance vpn1"
+     "text": "从 AR1 的 vpn1 上下文 ping CE1 的 Vlanif10 地址",
+     "command": "ping -vrf vpn1 10.10.10.2"
     },
     {
-     "text": "配置 RT 导入导出策略",
-     "command": "vpn-target 1:1 both"
+     "text": "从 AR1 的 vpn2 上下文 ping CE1 的 Vlanif20 地址",
+     "command": "ping -vrf vpn2 10.20.20.2"
     },
     {
-     "text": "进入用户侧接口",
-     "command": "interface GigabitEthernet0/0/1"
+     "text": "尝试从 AR1 默认路由表 ping 10.10.10.2，预期失败（因该网段在 vpn1 中）",
+     "command": "ping 10.10.10.2"
     },
     {
-     "text": "绑定 VPN 实例",
-     "command": "ip binding vpn-instance vpn1"
+     "text": "检查 ARP 表项，确认子接口学习到正确的 MAC 地址",
+     "command": "display arp | include 10.10.10.2"
+    },
+    {
+     "text": "若不通，检查 CE1 端口是否允许对应 VLAN 通过，或 AR1 子接口封装是否正确",
+     "command": "display port vlan | include GigabitEthernet1/0/1"
     }
    ]
   },
   {
    "no": "任务六",
-   "title": "综合验证与故障排查模拟",
-   "brief": "模拟一个常见错误场景：假设 RT 配置不匹配导致路由无法学习。学生需通过 display 命令定位问题，修正配置，并验证从用户侧 ping 通对端用户侧 IP 的过程，观察 MPLS 标签封装情况。",
-   "designMinutes": 20,
-   "deliverable": "ping 测试截图及 debug mpls packet 简要日志（如有权限）",
+   "title": "综合验证与文档整理",
+   "brief": "汇总所有配置，验证 MPLS 标签分配情况（即使无远端 LSP，也可查看本地标签池），整理最终的网络拓扑图与配置清单，撰写实验总结报告。",
+   "designMinutes": 15,
+   "deliverable": "完整配置脚本，实验总结报告",
    "steps": [
     {
-     "text": "检查 VRF 路由表是否有对端路由",
-     "command": "display ip routing-table vpn-instance vpn1"
+     "text": "在 AR1 上查看 MPLS 标签转发表（FTN/NHLFE），观察是否有本地生成的标签映射",
+     "command": "display mpls forwarding-table"
     },
     {
-     "text": "若缺失，检查 BGP 或静态路由配置及 RT 匹配",
-     "command": "display bgp vpnv4 all routing-table"
+     "text": "保存 AR1 当前配置",
+     "command": "save"
     },
     {
-     "text": "执行连通性测试",
-     "command": "ping -vpn-instance vpn1 192.168.20.1"
+     "text": "保存 CE1 当前配置",
+     "command": "save"
     },
     {
-     "text": "记录测试结果",
-     "command": "—"
+     "text": "导出或复制关键 display 命令输出，包括 LDP 状态、VPN 实例信息、路由表",
+     "command": "display current-configuration | include mpls\n display current-configuration | include vpn-instance"
+    },
+    {
+     "text": "清理临时文件，退出设备",
+     "command": "quit"
     }
    ]
   }
@@ -186,51 +214,51 @@
  "verify": [
   {
    "no": 1,
-   "check": "AR1 LSR ID 配置正确",
-   "command": "display mpls lsr-id",
-   "expected": "显示 LSR ID 为 1.1.1.1"
+   "check": "AR1 与 CE1 直连链路连通性",
+   "command": "ping 10.0.12.2",
+   "expected": "Reply from 10.0.12.2: bytes=56 Sequence=1 ttl=64 time<1ms"
   },
   {
    "no": 2,
-   "check": "AR1 接口 MPLS 使能",
-   "command": "display mpls interface",
-   "expected": "Gi0/0/0 状态为 Up，MPLS 使能"
+   "check": "AR1 MPLS 全局配置状态",
+   "command": "display mpls lsr-id",
+   "expected": "LSR ID: 1.1.1.1"
   },
   {
    "no": 3,
-   "check": "LDP 会话建立",
-   "command": "display mpls ldp peer",
-   "expected": "Peer 状态为 Operational，Session ID 正常"
+   "check": "AR1 接口 MPLS 使能状态",
+   "command": "display mpls interface",
+   "expected": "Interface: GigabitEthernet0/0/0, Status: Up, Protocol: LDP"
   },
   {
    "no": 4,
-   "check": "LSP 存在",
-   "command": "display mpls lsp",
-   "expected": "存在指向 2.2.2.2/32 的 Ingress/Egress LSP"
+   "check": "VPN 实例 vpn1 存在且 RD 正确",
+   "command": "display ip vpn-instance verbose",
+   "expected": "Name: vpn1, RD: 100:1"
   },
   {
    "no": 5,
-   "check": "VPN 实例存在",
-   "command": "display ip vpn-instance",
-   "expected": "列表中包含 vpn1"
+   "check": "子接口 .10 绑定到 vpn1",
+   "command": "display ip interface brief",
+   "expected": "GE0/0/0.10 ... UP ... vpn1"
   },
   {
    "no": 6,
-   "check": "RD 配置正确",
-   "command": "display ip vpn-instance verbose",
-   "expected": "vpn1 的 RD 显示为 1:1"
+   "check": "vpn1 路由表包含直连路由",
+   "command": "display ip routing-table vpn-instance vpn1",
+   "expected": "Destination/Mask: 10.10.10.0/24, NextHop: 10.10.10.1, Interface: GE0/0/0.10"
   },
   {
    "no": 7,
-   "check": "接口绑定 VRF",
-   "command": "display ip interface brief",
-   "expected": "Gi0/0/1 所属 VPN 实例列显示 vpn1"
+   "check": "跨 VRF 连通性测试",
+   "command": "ping -vrf vpn1 10.10.10.2",
+   "expected": "5 packets sent, 5 received, 0% loss"
   },
   {
    "no": 8,
-   "check": "VRF 路由隔离",
-   "command": "display ip routing-table vpn-instance vpn1",
-   "expected": "仅显示属于 vpn1 的路由，无全局路由干扰"
+   "check": "CE1 VLAN 配置正确",
+   "command": "display vlan",
+   "expected": "VLAN 10 and 20 exist, Port Gi1/0/1 is in both VLANs (Trunk)"
   }
  ],
  "scoring": {
@@ -241,12 +269,12 @@
    "安全与规范性 20",
    "记录与可复核 10"
   ],
-  "note": "计分方式说明：依据交付物截图与命令行回显进行客观评分，配置错误扣对应分值，未保存配置酌情扣分。"
+  "note": "计分方式说明：每个步骤根据命令执行结果和 display 回显判定。配置错误导致功能不可达扣相应分值。"
  },
  "submit": [
-  "完整配置文件文本（display current-configuration）",
-  "关键验证命令的回显截图（至少 5 张）",
-  "Ping 测试成功的截图",
-  "实验报告文档（含拓扑图与配置思路简述）"
+  "AR1 和 CE1 的最终配置文件（current-configuration）",
+  "关键验证命令的屏幕截图（display mpls, display ip vpn-instance, ping 结果）",
+  "实验总结报告（含拓扑图、遇到的问题及解决方案）",
+  "评分表自查清单"
  ]
 }

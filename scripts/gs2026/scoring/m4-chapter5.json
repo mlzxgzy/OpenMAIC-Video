@@ -28,48 +28,48 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "MPLS 全局使能与 LSR ID 配置",
+   "title": "基础互联与二层配置",
    "points": 15,
    "minutes": 10
   },
   {
    "no": "任务二",
-   "title": "接口 MPLS 与 LDP 使能",
+   "title": "MPLS 与 LDP 基础配置",
    "points": 15,
-   "minutes": 10
+   "minutes": 15
   },
   {
    "no": "任务三",
-   "title": "验证 LDP 会话与 LSP 建立",
-   "points": 15,
-   "minutes": 15
-  },
-  {
-   "no": "任务四",
-   "title": "创建 VPN 实例与配置 RD",
+   "title": "VPN 实例创建与属性配置",
    "points": 15,
    "minutes": 10
   },
   {
-   "no": "任务五",
-   "title": "配置 RT 与接口绑定 VRF",
+   "no": "任务四",
+   "title": "子接口绑定与 VRF 路由隔离",
    "points": 20,
    "minutes": 15
   },
   {
-   "no": "任务六",
-   "title": "综合验证与故障排查模拟",
+   "no": "任务五",
+   "title": "业务连通性测试与故障排查",
    "points": 20,
    "minutes": 20
+  },
+  {
+   "no": "任务六",
+   "title": "综合验证与文档整理",
+   "points": 15,
+   "minutes": 15
   }
  ],
  "rows": [
   {
    "id": "T1-1",
    "task": "任务一",
-   "point": "AR1 配置了正确的 mpls lsr-id",
-   "check": "display mpls lsr-id",
-   "expected": "输出包含 1.1.1.1",
+   "point": "AR1 GE0/0/0 配置 IP 10.0.12.1/24",
+   "check": "display ip interface brief",
+   "expected": "GE0/0/0 状态 Up，IP 正确",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -77,9 +77,9 @@
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "AR2 配置了正确的 mpls lsr-id",
-   "check": "display mpls lsr-id",
-   "expected": "输出包含 2.2.2.2",
+   "point": "CE1 创建 VLAN 10 和 20",
+   "check": "display vlan",
+   "expected": "VLAN 10, 20 存在",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -87,9 +87,9 @@
   {
    "id": "T1-3",
    "task": "任务一",
-   "point": "全局 mpls 命令已执行",
-   "check": "display current-configuration | include mpls",
-   "expected": "存在 'mpls' 行",
+   "point": "CE1 上行口配置为 Trunk 并允许 VLAN 10,20",
+   "check": "display port vlan",
+   "expected": "Gi1/0/1 Link Type: Trunk, PVID: 1, Allow Pass: 10,20",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -97,9 +97,9 @@
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "AR1 Gi0/0/0 接口使能 MPLS",
-   "check": "display mpls interface",
-   "expected": "Gi0/0/0 状态为 Enabled",
+   "point": "AR1 配置 mpls lsr-id 1.1.1.1",
+   "check": "display mpls lsr-id",
+   "expected": "LSR ID: 1.1.1.1",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -107,9 +107,9 @@
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "AR1 Gi0/0/0 接口使能 LDP",
-   "check": "display mpls interface",
-   "expected": "LDP 状态为 Enabled",
+   "point": "AR1 全局使能 MPLS 和 LDP",
+   "check": "display mpls configuration",
+   "expected": "MPLS Enabled, LDP Enabled",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -117,9 +117,9 @@
   {
    "id": "T2-3",
    "task": "任务二",
-   "point": "AR2 对应接口同样配置",
+   "point": "AR1 接口使能 MPLS 和 LDP",
    "check": "display mpls interface",
-   "expected": "Gi0/0/0 状态为 Enabled",
+   "expected": "GE0/0/0 MPLS State: Up, LDP State: Active",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -127,39 +127,39 @@
   {
    "id": "T3-1",
    "task": "任务三",
-   "point": "LDP Peer 状态为 Operational",
-   "check": "display mpls ldp peer",
-   "expected": "State 列为 Operational",
+   "point": "创建 vpn-instance vpn1 并配置 RD 100:1",
+   "check": "display ip vpn-instance verbose",
+   "expected": "Instance Name: vpn1, RD: 100:1",
    "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T3-2",
    "task": "任务三",
-   "point": "存在完整的 LSP 条目",
-   "check": "display mpls lsp",
-   "expected": "有 Ingress 和 Egress 类型条目",
+   "point": "创建 vpn-instance vpn2 并配置 RD 200:1",
+   "check": "display ip vpn-instance verbose",
+   "expected": "Instance Name: vpn2, RD: 200:1",
    "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T3-3",
    "task": "任务三",
-   "point": "LSP 下一跳正确",
-   "check": "display mpls lsp",
-   "expected": "NextHop 指向直连对端 IP",
+   "point": "配置 vpn1/vpn2 的 RT import/export",
+   "check": "display ip vpn-instance verbose",
+   "expected": "Import/Export RT 列表非空且符合规划",
    "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T4-1",
    "task": "任务四",
-   "point": "创建了 vpn1 实例",
-   "check": "display ip vpn-instance",
-   "expected": "Name 列包含 vpn1",
+   "point": "配置子接口 .10 封装 VLAN 10 并绑定 vpn1",
+   "check": "display ip interface brief",
+   "expected": "GE0/0/0.10 属于 vpn1",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -167,59 +167,59 @@
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "RD 配置为 1:1",
-   "check": "display ip vpn-instance verbose",
-   "expected": "Route Distinguisher: 1:1",
-   "points": 5,
+   "point": "配置子接口 .20 封装 VLAN 20 并绑定 vpn2",
+   "check": "display ip interface brief",
+   "expected": "GE0/0/0.20 属于 vpn2",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "无多余或错误的 RD 配置",
-   "check": "display current-configuration | include route-distinguisher",
-   "expected": "仅有一条正确配置",
+   "point": "子接口 IP 地址配置正确",
+   "check": "display ip interface brief",
+   "expected": ".10=10.10.10.1, .20=10.20.20.1",
    "points": 4,
    "kind": "客观",
-   "dim": "安全与规范性"
+   "dim": "配置正确性"
+  },
+  {
+   "id": "T4-4",
+   "task": "任务四",
+   "point": "VRF 路由表隔离验证",
+   "check": "display ip routing-table vpn-instance vpn1",
+   "expected": "仅包含 10.10.10.0/24，不包含 10.20.20.0/24",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
   },
   {
    "id": "T5-1",
    "task": "任务五",
-   "point": "RT 配置为 1:1 both",
-   "check": "display ip vpn-instance verbose",
-   "expected": "Import/Export 均包含 1:1",
-   "points": 4,
+   "point": "AR1 vpn1 到 CE1 Vlanif10 连通",
+   "check": "ping -vrf vpn1 10.10.10.2",
+   "expected": "Success rate 100%",
+   "points": 9,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "功能可达性"
   },
   {
    "id": "T5-2",
    "task": "任务五",
-   "point": "接口 Gi0/0/1 绑定 vpn1",
-   "check": "display ip interface brief",
-   "expected": "VPN Instance 列为 vpn1",
-   "points": 4,
+   "point": "AR1 vpn2 到 CE1 Vlanif20 连通",
+   "check": "ping -vrf vpn2 10.20.20.2",
+   "expected": "Success rate 100%",
+   "points": 9,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "功能可达性"
   },
   {
    "id": "T5-3",
    "task": "任务五",
-   "point": "接口 IP 地址配置正确",
-   "check": "display ip interface brief",
-   "expected": "IP 地址符合规划",
-   "points": 4,
-   "kind": "客观",
-   "dim": "配置正确性"
-  },
-  {
-   "id": "T5-4",
-   "task": "任务五",
-   "point": "VRF 路由表非空",
-   "check": "display ip routing-table vpn-instance vpn1",
-   "expected": "至少包含直连路由",
+   "point": "默认路由表无法访问 VRF 内网段",
+   "check": "ping 10.10.10.2",
+   "expected": "Request timeout 或 Destination unreachable",
    "points": 4,
    "kind": "客观",
    "dim": "功能可达性"
@@ -227,58 +227,48 @@
   {
    "id": "T6-1",
    "task": "任务六",
-   "point": "Ping 测试成功",
-   "check": "ping -vpn-instance vpn1 ...",
-   "expected": "Reply from ...",
-   "points": 9,
-   "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T6-2",
-   "task": "任务六",
-   "point": "故障排查逻辑清晰",
-   "check": "实验报告描述",
-   "expected": "准确指出 RT 不匹配的影响",
+   "point": "MPLS 转发表查看",
+   "check": "display mpls forwarding-table",
+   "expected": "命令执行成功，无报错",
    "points": 4,
    "kind": "主观",
    "dim": "记录与可复核"
   },
   {
-   "id": "T6-3",
+   "id": "T6-2",
    "task": "任务六",
-   "point": "配置已保存",
+   "point": "配置保存",
    "check": "display saved-configuration",
-   "expected": "与当前运行配置一致",
+   "expected": "最后修改时间与当前时间接近",
    "points": 4,
    "kind": "客观",
    "dim": "安全与规范性"
   },
   {
-   "id": "GEN-1",
+   "id": "G-1",
    "task": "通用",
-   "point": "命名规范",
-   "check": "display current-configuration",
-   "expected": "主机名、接口描述符合规范",
+   "point": "CE1 配置后执行 commit",
+   "check": "display configuration candidate",
+   "expected": "无未提交的候选配置",
    "points": 4,
-   "kind": "主观",
+   "kind": "客观",
    "dim": "安全与规范性"
   },
   {
-   "id": "GEN-2",
+   "id": "G-2",
    "task": "通用",
-   "point": "截图清晰度",
-   "check": "提交附件",
-   "expected": "文字可读，时间戳可见",
+   "point": "实验报告完整性",
+   "check": "提交物检查",
+   "expected": "包含拓扑、配置、截图、总结",
    "points": 4,
    "kind": "主观",
    "dim": "记录与可复核"
   }
  ],
  "notes": [
-  "若 LDP 会话未建立，检查底层 OSPF 路由是否可达以及 MTU 是否匹配",
-  "VRF 绑定后，该接口下的路由不会出现在全局路由表中，属正常现象",
-  "RD 必须在整个 MPLS 骨干网中唯一，但 RT 可以重复以实现多站点互通",
-  "严禁在实验过程中修改管理网段 IP，否则可能导致远程登录中断"
+  "CE6800 必须使用 commit 命令提交配置，否则重启后丢失或不生效，此项占分较高",
+  "MPLS 在单机环境下无法形成完整 LSP，重点考察配置命令的正确性和状态查询",
+  "VRF 绑定错误会导致 ping 不通，需仔细检查 ip binding vpn-instance 命令",
+  "严禁出现 命令或 Linux 操作，所有命令必须为华为 VRP 标准语法"
  ]
 }

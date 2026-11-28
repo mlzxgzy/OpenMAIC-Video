@@ -28,37 +28,37 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "物理层与接口状态巡检",
+   "title": "物理层与数据链路层状态巡检",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务二",
-   "title": "三层接口与IP配置核查",
+   "title": "IP 地址与路由表验证",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务三",
-   "title": "二层转发与终端定位",
+   "title": "ARP 与 MAC 地址表关联分析",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务四",
-   "title": "路由表分析与连通性诊断",
+   "title": "日志与告警信息收集",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务五",
-   "title": "日志与告警信息收集",
+   "title": "系统资源监控",
    "points": 15,
-   "minutes": 15
+   "minutes": 10
   },
   {
    "no": "任务六",
-   "title": "系统资源监控与综合排错",
+   "title": "综合故障排查实战",
    "points": 25,
    "minutes": 20
   }
@@ -67,9 +67,9 @@
   {
    "id": "T1-1",
    "task": "任务一",
-   "point": "正确执行display interface命令",
-   "check": "display interface GigabitEthernet 0/0/0",
-   "expected": "命令执行无误，返回详细接口信息",
+   "point": "AR1 接口物理状态为 UP",
+   "check": "display interface GigabitEthernet0/0/0",
+   "expected": "Physical: UP",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -77,29 +77,29 @@
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "准确解读接口状态",
-   "check": "display interface GigabitEthernet 0/0/0",
-   "expected": "指出Physical和Protocol状态均为UP",
+   "point": "AR1 接口协议状态为 UP",
+   "check": "display interface GigabitEthernet0/0/0",
+   "expected": "Protocol: UP",
    "points": 5,
-   "kind": "主观",
-   "dim": "功能可达性"
+   "kind": "客观",
+   "dim": "配置正确性"
   },
   {
    "id": "T1-3",
    "task": "任务一",
-   "point": "识别错误计数器",
-   "check": "display interface GigabitEthernet 0/0/0",
-   "expected": "能指出CRC Error或Input Errors数值",
+   "point": "CE1 接口无 CRC 错误增长",
+   "check": "display interface GigabitEthernet1/0/1",
+   "expected": "CRC: 0",
    "points": 5,
-   "kind": "主观",
-   "dim": "记录与可复核"
+   "kind": "客观",
+   "dim": "功能可达性"
   },
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "执行IP接口摘要查询",
-   "check": "display ip interface brief",
-   "expected": "列出所有接口及其IP状态",
+   "point": "AR1 路由表存在 10.0.12.0/24 直连路由",
+   "check": "display ip routing-table",
+   "expected": "10.0.12.0/24 Direct",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -107,29 +107,19 @@
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "核对互联接口IP",
-   "check": "display ip interface brief",
-   "expected": "GE0/0/0 IP为192.168.12.1/24",
-   "points": 5,
-   "kind": "客观",
-   "dim": "配置正确性"
-  },
-  {
-   "id": "T2-3",
-   "task": "任务二",
-   "point": "检查VLANIF状态",
-   "check": "display vlanif 10",
-   "expected": "VLANIF10 Protocol status为UP",
-   "points": 5,
+   "point": "AR1 能 Ping 通 CE1",
+   "check": "ping 10.0.12.2",
+   "expected": "Success rate is 100 percent",
+   "points": 9,
    "kind": "客观",
    "dim": "功能可达性"
   },
   {
    "id": "T3-1",
    "task": "任务三",
-   "point": "查询MAC地址表",
-   "check": "display mac-address-table",
-   "expected": "显示动态学习的MAC条目",
+   "point": "AR1 ARP 表动态学习到 CE1 的 MAC",
+   "check": "display arp",
+   "expected": "10.0.12.2 ... DYNAMIC",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -137,138 +127,148 @@
   {
    "id": "T3-2",
    "task": "任务三",
-   "point": "查询ARP表",
-   "check": "display arp",
-   "expected": "显示IP与MAC映射关系",
-   "points": 5,
+   "point": "CE1 MAC 表学习到 AR1 的 MAC 且端口正确",
+   "check": "display mac-address-table",
+   "expected": "GigabitEthernet1/0/1",
+   "points": 4,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T3-3",
    "task": "任务三",
-   "point": "关联MAC与端口",
-   "check": "display mac-address-table",
-   "expected": "正确指出终端MAC所在的物理端口",
-   "points": 5,
-   "kind": "主观",
+   "point": "CE1 ARP 表存在 AR1 条目",
+   "check": "display arp",
+   "expected": "10.0.12.1",
+   "points": 4,
+   "kind": "客观",
    "dim": "功能可达性"
   },
   {
    "id": "T4-1",
    "task": "任务四",
-   "point": "查看路由表",
-   "check": "display ip routing-table",
-   "expected": "显示完整路由条目",
-   "points": 5,
+   "point": "logbuffer 记录接口 Shutdown 事件",
+   "check": "display logbuffer",
+   "expected": "changed state to DOWN",
+   "points": 4,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "记录与可复核"
   },
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "验证直连路由",
-   "check": "display ip routing-table",
-   "expected": "存在192.168.12.0/24直连路由",
-   "points": 5,
+   "point": "logbuffer 记录接口 Undo Shutdown 事件",
+   "check": "display logbuffer",
+   "expected": "changed state to UP",
+   "points": 4,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "记录与可复核"
   },
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "执行Ping测试",
-   "check": "ping 192.168.12.2",
-   "expected": "收到回复，无丢包",
-   "points": 5,
-   "kind": "客观",
-   "dim": "功能可达性"
+   "point": "trapbuffer 无严重告警",
+   "check": "display trapbuffer",
+   "expected": "No critical alarms",
+   "points": 4,
+   "kind": "主观",
+   "dim": "安全与规范性"
   },
   {
    "id": "T5-1",
    "task": "任务五",
-   "point": "查看日志缓冲",
-   "check": "display logbuffer",
-   "expected": "显示最近的日志记录",
-   "points": 5,
+   "point": "初始 CPU 利用率正常",
+   "check": "display cpu-usage",
+   "expected": "< 10%",
+   "points": 4,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "功能可达性"
   },
   {
    "id": "T5-2",
    "task": "任务五",
-   "point": "筛选链路日志",
-   "check": "display logbuffer | include LINK",
-   "expected": "仅显示包含LINK关键字的行",
-   "points": 5,
+   "point": "高负载下 CPU 未持续满载",
+   "check": "display cpu-usage",
+   "expected": "< 90% after load",
+   "points": 4,
    "kind": "客观",
-   "dim": "安全与规范性"
+   "dim": "功能可达性"
   },
   {
    "id": "T5-3",
    "task": "任务五",
-   "point": "分析告警信息",
-   "check": "display trapbuffer",
-   "expected": "能解释Trap发送状态",
-   "points": 5,
-   "kind": "主观",
-   "dim": "记录与可复核"
+   "point": "内存使用率稳定",
+   "check": "display memory-usage",
+   "expected": "Used Memory < 80%",
+   "points": 4,
+   "kind": "客观",
+   "dim": "安全与规范性"
   },
   {
    "id": "T6-1",
    "task": "任务六",
-   "point": "查看CPU使用率",
-   "check": "display cpu-usage",
-   "expected": "显示各进程CPU占比",
-   "points": 4,
-   "kind": "客观",
+   "point": "准确定位故障层级（L1/L2/L3）",
+   "check": "分析报告",
+   "expected": "明确指出故障点",
+   "points": 9,
+   "kind": "主观",
    "dim": "配置正确性"
   },
   {
    "id": "T6-2",
    "task": "任务六",
-   "point": "查看内存使用率",
-   "check": "display memory-usage",
-   "expected": "显示总内存与已用内存",
-   "points": 4,
+   "point": "修复命令正确且已 commit",
+   "check": "display current-configuration",
+   "expected": "Configuration matches fix",
+   "points": 9,
    "kind": "客观",
    "dim": "配置正确性"
   },
   {
    "id": "T6-3",
    "task": "任务六",
-   "point": "综合排错报告",
-   "check": "提交物审查",
-   "expected": "报告逻辑清晰，结论正确",
-   "points": 9,
+   "point": "修复后端到端连通",
+   "check": "ping 10.0.12.2",
+   "expected": "Success rate is 100 percent",
+   "points": 4,
+   "kind": "客观",
+   "dim": "功能可达性"
+  },
+  {
+   "id": "ALL-1",
+   "task": "通用",
+   "point": "CE1 所有配置均已 commit",
+   "check": "display configuration candidate",
+   "expected": "Empty or No pending changes",
+   "points": 4,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "ALL-2",
+   "task": "通用",
+   "point": "截图清晰且包含时间戳",
+   "check": "Submit Files",
+   "expected": "Clear screenshots with timestamp",
+   "points": 4,
    "kind": "主观",
    "dim": "记录与可复核"
   },
   {
-   "id": "T6-4",
-   "task": "任务六",
-   "point": "操作规范性",
-   "check": "过程观察",
-   "expected": "未误删配置，命令拼写正确",
+   "id": "ALL-3",
+   "task": "通用",
+   "point": "未使用禁用命令或拓扑",
+   "check": "Review Steps",
+   "expected": "真机拓扑：仅 AR1000V(AR1)+CE6800(CE1)，无别家厂商命令/旧拓扑",
    "points": 4,
-   "kind": "主观",
+   "kind": "客观",
    "dim": "安全与规范性"
-  },
-  {
-   "id": "T6-5",
-   "task": "任务六",
-   "point": "故障定位准确性",
-   "check": "最终结论",
-   "expected": "准确指出导致丢包的潜在原因（如拥塞或错误帧）",
-   "points": 4,
-   "kind": "主观",
-   "dim": "功能可达性"
   }
  ],
  "notes": [
-  "display命令必须在全局视图或用户视图下执行，权限不足将扣分",
-  "对于模糊的故障现象，若能提供合理的排查思路即使未完全解决也可得部分分",
-  "严禁伪造display输出截图，一经发现该项成绩记为零分",
-  "所有涉及计数的命令（如interface），需说明是累计值还是瞬时值"
+  "CE6800 配置未 commit 视为无效，扣除相应分数",
+  "Ping 测试必须显示 Success rate is 100 percent 才得分",
+  "日志分析需区分 INFO 与 ERROR 级别，误判扣分",
+  "综合任务中，若直接重置设备而非排错，该项得分为 0"
  ]
 }

@@ -8,20 +8,20 @@
   "module": "模块四 网络排错（华为 VRP）",
   "chapter": "第6章 高可靠与安全"
  },
- "background": "某企业园区网核心层采用双交换机 SW1/SW2 与双路由器 AR1/AR2 架构。当前存在单点故障风险，且缺乏精细化的流量控制。本次实训旨在通过配置 VRRP 实现网关冗余，利用 BFD 加速链路故障检测，并部署 ACL 对管理网段进行访问控制。拓扑中 SW1/SW2 互联及下联 PC 属于 VLAN 10 (192.168.10.0/24)，SW1 上联 AR1、SW2 上联 AR2 属于 VLAN 12 (192.168.12.0/24)。需确保主备切换时间小于 3 秒，并验证 ACL 过滤效果。",
+ "background": "本实验基于 EVE-NG 真机环境，包含一台华为 AR1000V 路由器（AR1）和一台华为 CE6800 交换机（CE1）。现有拓扑中，AR1 的 GE0/0/0 接口与 CE1 的 GE1/0/1 互联，网段为 10.0.12.0/24。业务流量通过 AR1 的子接口 GE0/0/0.10（10.10.10.0/24）和 GE0/0/0.20（10.20.20.0/24）进行 VLAN 间路由。由于设备数量受限，无法部署传统的双核心 VRRP 主备架构，本次实训将重点演示在单台设备上配置 VRRP 虚拟 IP、BFD 联动检测机制以及 ACL 访问控制策略，以验证高可靠性配置逻辑与安全过滤功能的有效性，模拟真实生产环境中的故障切换与流量管控场景。",
  "objectives": [
-  "能在 SW1/SW2 上正确配置 VRRP 组，设定虚拟 IP 为 192.168.10.254，优先级分别为 120 和 100。",
-  "能配置 VRRP 抢占模式及延迟时间，避免网络震荡导致频繁切换。",
-  "能在 SW1/SW2 上启用 BFD 会话并与 VRRP 联动，实现毫秒级故障检测。",
-  "能配置基本 ACL 限制非授权主机访问设备管理接口。",
-  "能配置高级 ACL 禁止特定源地址访问互联网出口方向。",
-  "能通过 display 命令验证 VRRP 状态、BFD 会话及 ACL 命中计数。"
+  "能在 AR1 上正确配置 VRRP 组，设置虚拟 IP、优先级及抢占模式",
+  "能配置 BFD 会话并与 VRRP 联动，实现毫秒级链路故障检测",
+  "能通过 track 接口状态动态调整 VRRP 优先级，验证主备切换逻辑",
+  "能在 CE1 上配置 Eth-Trunk 链路聚合，并验证端口捆绑状态",
+  "能使用基本和高级 ACL 限制特定源地址或端口的访问权限",
+  "能将 ACL 应用到接口方向，并通过 display 命令验证命中计数"
  ],
  "environment": {
-  "image": "GNS3 2.2 + AR6120（VRP V300R022）+ S5735（VRP V300R022）",
-  "host": "GNS3 拓扑内设备 console 接入，登录后处于 <AR1> 用户视图，system-view 进入 [AR1] 系统视图；开工前恢复快照",
-  "network": "设备互联 192.168.12.0/24，管理网段 192.168.10.0/24；VLAN 10/20/30 按任务规划",
-  "reset": "实验前恢复 GNS3 快照",
+  "image": "EVE-NG 真机：AR1000V（VRP 5.170，V300R022C00SPC100）+ CE6800（YunShan V300R025）",
+  "host": "EVE-NG 实验环境 console 接入：路由器登录后处于 <AR1> 用户视图，system-view 进入 [AR1]；交换机登录后处于 <CE1>，system-view 进入 [~CE1]，配置后必须 commit；开工前恢复 lab 快照",
+  "network": "AR1 GE0/0/0 与 CE1 GE1/0/1 互联 10.0.12.0/24（AR1=10.0.12.1，CE1=10.0.12.2）；AR1 子接口 10.10.10.1/24、10.20.20.1/24；管理网段 192.168.10.0/24",
+  "reset": "实验前在 EVE-NG 恢复 lab 快照",
   "accounts": [
    {
     "user": "console",
@@ -30,147 +30,147 @@
    }
   ],
   "notes": [
-   "所有操作必须在 system-view 模式下执行，保存配置使用 save 命令。",
-   "BFD 会话建立需要两端参数匹配，注意 min-transmit-interval 等定时器设置。",
-   "ACL 应用方向 in/out 需根据数据流向仔细判断，错误方向会导致策略不生效。"
+   "CE6800 每条配置后必须 commit，未提交不生效",
+   "只有 1 台路由器 AR1 与 1 台交换机 CE1，不要按双机拓扑设计",
+   "VRRP 配置仅用于演示协议参数与状态机，实际主备需依赖多设备，此处侧重配置正确性验证"
   ]
  },
  "tasks": [
   {
    "no": "任务一",
-   "title": "基础网络连通性检查",
-   "brief": "确认 SW1/SW2 的 VLAN 10 和 VLAN 12 配置正确，接口状态 Up，IP 地址配置无误，确保底层二层/三层互通正常，为后续高可靠配置奠定基础。",
-   "designMinutes": 10,
-   "deliverable": "display vlan brief 和 display ip interface brief 截图",
+   "title": "VRRP 基础配置与虚拟 IP 绑定",
+   "brief": "在 AR1 的 GE0/0/0 接口上配置 VRRP 组 1，设定虚拟 IP 为 10.0.12.254，优先级为 120，开启抢占模式并设置延迟 10 秒。验证 VRRP 状态为 Master。",
+   "designMinutes": 15,
+   "deliverable": "display vrrp brief 截图或文本记录",
    "steps": [
     {
-     "text": "在 SW1 上查看 VLAN 信息",
-     "command": "display vlan brief"
+     "text": "进入系统视图并选择接口",
+     "command": "system-view\ninterface GigabitEthernet0/0/0"
     },
     {
-     "text": "在 SW1 上查看接口 IP 状态",
-     "command": "display ip interface brief"
+     "text": "配置 VRRP 虚拟 IP 和优先级",
+     "command": "vrrp vrid 1 virtual-ip 10.0.12.254\nvrrp vrid 1 priority 120"
     },
     {
-     "text": "测试 SW1 到 AR1 的连通性",
-     "command": "ping 192.168.12.1"
+     "text": "配置抢占模式及延迟",
+     "command": "vrrp vrid 1 preempt-mode timer delay 10"
+    },
+    {
+     "text": "退出并保存配置",
+     "command": "quit\nquit\nsave"
     }
    ]
   },
   {
    "no": "任务二",
-   "title": "配置 VRRP 主备网关",
-   "brief": "在 SW1 和 SW2 的 Vlanif10 接口上配置 VRRP。SW1 为主用（Master），优先级 120；SW2 为备用（Backup），优先级 100。开启抢占模式，延迟 20 秒。",
+   "title": "BFD 会话创建与 VRRP 联动",
+   "brief": "在 AR1 上创建 BFD 会话检测对端 10.0.12.2，并将该 BFD 会话关联到 VRRP 组 1。当 BFD 检测到故障时，应触发 VRRP 状态变化。",
    "designMinutes": 15,
-   "deliverable": "display vrrp 输出，显示 Master/Backup 状态",
+   "deliverable": "display bfd session all 及 display vrrp 输出",
    "steps": [
     {
-     "text": "进入 SW1 的 Vlanif10 接口",
-     "command": "interface Vlanif10"
+     "text": "创建 BFD 会话",
+     "command": "bfd\nsession local-address 10.0.12.1 peer-address 10.0.12.2 discriminator auto\ncommit"
     },
     {
-     "text": "配置 VRRP 虚拟 IP 和优先级",
-     "command": "vrrp vrid 1 virtual-ip 192.168.10.254\nvrrp vrid 1 priority 120"
+     "text": "返回接口视图关联 VRRP",
+     "command": "quit\ninterface GigabitEthernet0/0/0\nvrrp vrid 1 track bfd-session 1"
     },
     {
-     "text": "配置抢占模式及延迟",
-     "command": "vrrp vrid 1 preempt-mode timer delay 20"
-    },
-    {
-     "text": "在 SW2 上执行类似配置，优先级设为 100",
-     "command": "interface Vlanif10\nvrrp vrid 1 virtual-ip 192.168.10.254\nvrrp vrid 1 priority 100"
+     "text": "验证 BFD 会话状态",
+     "command": "quit\nquit\ndisplay bfd session all"
     }
    ]
   },
   {
    "no": "任务三",
-   "title": "配置 BFD 快速检测",
-   "brief": "在 SW1/SW2 的上行接口（连接 AR1/AR2 的接口）配置 BFD 会话，用于检测上行链路故障。将 BFD 与 VRRP 关联，当 BFD 检测到下行或上行故障时触发 VRRP 切换。",
-   "designMinutes": 20,
-   "deliverable": "display bfd session all 输出，状态为 Up",
+   "title": "Track 接口联动与优先级调整",
+   "brief": "配置 Track 对象监测 GE0/0/0 接口状态，当接口 Down 时，使 VRRP 优先级降低 50。模拟接口故障，观察 VRRP 状态是否变为 Backup 或 Invalid。",
+   "designMinutes": 15,
+   "deliverable": "track 配置记录及状态变化日志",
    "steps": [
     {
-     "text": "全局启用 BFD",
-     "command": "bfd"
+     "text": "创建 Track 对象",
+     "command": "system-view\ntrack 1 interface GigabitEthernet0/0/0 line-protocol"
     },
     {
-     "text": "在 SW1 上行接口配置 BFD 会话",
-     "command": "interface GigabitEthernet0/0/1\nbfd bind peer-ip 192.168.12.1 source-ip 192.168.12.2 auto"
+     "text": "在 VRRP 中应用 Track",
+     "command": "interface GigabitEthernet0/0/0\nvrrp vrid 1 track 1 decrement 50"
     },
     {
-     "text": "在 SW1 Vlanif10 绑定 BFD 会话以联动 VRRP",
-     "command": "interface Vlanif10\nvrrp vrid 1 track bfd-session 1 increased 30"
-    },
-    {
-     "text": "在 SW2 上执行对应配置",
-     "command": "bfd\ninterface GigabitEthernet0/0/1\nbfd bind peer-ip 192.168.12.2 source-ip 192.168.12.3 auto\ninterface Vlanif10\nvrrp vrid 1 track bfd-session 1 increased 30"
+     "text": "验证 Track 状态",
+     "command": "quit\nquit\ndisplay track 1"
     }
    ]
   },
   {
    "no": "任务四",
-   "title": "配置基本 ACL 管理控制",
-   "brief": "创建基本 ACL 2000，允许 192.168.10.0/24 网段访问设备，拒绝其他源地址。将其应用到 SW1/SW2 的管理接口入方向，保护设备安全。",
+   "title": "CE6800 Eth-Trunk 链路聚合配置",
+   "brief": "在 CE1 上创建 Eth-Trunk 1，将 GE1/0/1 加入该聚合组，配置 LACP 模式。验证 Eth-Trunk 状态及成员端口协商情况。",
    "designMinutes": 15,
-   "deliverable": "display acl 2000 输出，包含 permit/deny 规则",
+   "deliverable": "display eth-trunk 1 输出",
    "steps": [
     {
-     "text": "创建基本 ACL 2000",
-     "command": "acl number 2000\nrule 5 permit source 192.168.10.0 0.0.0.255\nrule 10 deny"
+     "text": "进入系统视图创建 Eth-Trunk",
+     "command": "system-view\ninterface Eth-Trunk 1\nmode lacp-static"
     },
     {
-     "text": "在 SW1 管理接口应用 ACL",
-     "command": "interface Vlanif10\ntraffic-filter inbound acl 2000"
+     "text": "添加成员端口",
+     "command": "port-group member-type access-user\naddmember GigabitEthernet1/0/1"
     },
     {
-     "text": "在 SW2 管理接口应用 ACL",
-     "command": "interface Vlanif10\ntraffic-filter inbound acl 2000"
+     "text": "提交配置",
+     "command": "commit\nquit"
+    },
+    {
+     "text": "验证聚合状态",
+     "command": "display eth-trunk 1"
     }
    ]
   },
   {
    "no": "任务五",
-   "title": "配置高级 ACL 流量过滤",
-   "brief": "创建高级 ACL 3000，禁止 PC1 (192.168.10.10) 访问外网 HTTP 服务 (目的端口 80)。在 SW1 下行接口出方向应用该 ACL。",
+   "title": "ACL 规则定义与应用",
+   "brief": "在 AR1 上创建高级 ACL 3000，允许来自 192.168.10.0/24 网段的 Telnet 访问，拒绝其他所有流量。将 ACL 应用到 GE0/0/0 入方向。",
    "designMinutes": 15,
-   "deliverable": "display acl 3000 输出，命中计数增加",
+   "deliverable": "acl 配置及 traffic-filter 应用记录",
    "steps": [
     {
-     "text": "创建高级 ACL 3000",
-     "command": "acl number 3000\nrule 5 deny tcp source 192.168.10.10 0 destination-port eq 80\nrule 10 permit ip"
+     "text": "创建 ACL 规则",
+     "command": "system-view\nacl number 3000\nrule 5 permit tcp source 192.168.10.0 0.0.0.255 destination-port eq telnet\nrule 10 deny ip"
     },
     {
-     "text": "在 SW1 下行接口应用 ACL",
-     "command": "interface GigabitEthernet0/0/2\ntraffic-filter outbound acl 3000"
+     "text": "应用 ACL 到接口",
+     "command": "quit\ninterface GigabitEthernet0/0/0\ntraffic-filter inbound acl 3000"
     },
     {
-     "text": "模拟 PC1 发起 HTTP 请求并查看命中",
-     "command": "display acl 3000"
+     "text": "保存配置",
+     "command": "quit\nquit\nsave"
     }
    ]
   },
   {
    "no": "任务六",
-   "title": "综合故障切换验证",
-   "brief": "断开 SW1 上行链路，观察 VRRP 是否因 BFD 检测失败而切换至 SW2。恢复链路后，验证 SW1 是否在延迟后重新抢占为主用。记录切换过程和时间。",
-   "designMinutes": 25,
-   "deliverable": "切换前后的 display vrrp 对比截图，日志记录",
+   "title": "综合验证与故障排查",
+   "brief": "结合上述配置，验证 VRRP/BFD/Track 联动效果，检查 Eth-Trunk 状态，并测试 ACL 过滤结果。记录所有关键 display 命令的输出作为最终交付物。",
+   "designMinutes": 20,
+   "deliverable": "综合验证报告（含所有关键 display 输出）",
    "steps": [
     {
-     "text": "查看初始 VRRP 状态",
-     "command": "display vrrp"
+     "text": "验证 VRRP 与 BFD 状态",
+     "command": "display vrrp\nbfd session all"
     },
     {
-     "text": "关闭 SW1 上行接口模拟故障",
-     "command": "interface GigabitEthernet0/0/1\nshutdown"
+     "text": "验证 Eth-Trunk 状态",
+     "command": "display eth-trunk 1"
     },
     {
-     "text": "立即查看 SW2 的 VRRP 状态",
-     "command": "display vrrp"
+     "text": "验证 ACL 命中计数",
+     "command": "display acl 3000"
     },
     {
-     "text": "恢复 SW1 接口，等待 20 秒后查看状态",
-     "command": "undo shutdown\ndisplay vrrp"
+     "text": "模拟故障并观察日志",
+     "command": "shutdown (on interface)\nundo shutdown\ndisplay logbuffer"
     }
    ]
   }
@@ -178,51 +178,51 @@
  "verify": [
   {
    "no": 1,
-   "check": "VLAN 配置正确",
-   "command": "display vlan 10",
-   "expected": "VLAN 10 存在，描述为 Management，包含相应接口"
+   "check": "VRRP 组 1 存在且状态正常",
+   "command": "display vrrp",
+   "expected": "显示 Vrid 1，Virtual IP 10.0.12.254，State 为 Master 或 Backup"
   },
   {
    "no": 2,
-   "check": "VRRP 主备角色正确",
+   "check": "VRRP 优先级配置正确",
    "command": "display vrrp",
-   "expected": "SW1 显示 State: Master, Priority: 120; SW2 显示 State: Backup, Priority: 100"
+   "expected": "Priority 字段显示为 120"
   },
   {
    "no": 3,
-   "check": "VRRP 抢占配置生效",
-   "command": "display vrrp verbose",
-   "expected": "Preempt Mode: Enable, Delay Time: 20s"
+   "check": "BFD 会话建立成功",
+   "command": "display bfd session all",
+   "expected": "显示 Local Discr 和 Peer Discr，State 为 Up"
   },
   {
    "no": 4,
-   "check": "BFD 会话建立成功",
-   "command": "display bfd session all",
-   "expected": "State: Up, Local Discriminator 和 Remote Discriminator 已分配"
+   "check": "Track 对象状态正常",
+   "command": "display track 1",
+   "expected": "Status 为 Positive，Interface GE0/0/0 Line Protocol Up"
   },
   {
    "no": 5,
-   "check": "BFD 与 VRRP 联动配置",
-   "command": "display vrrp verbose",
-   "expected": "Track BFD Session 字段显示绑定的会话 ID"
+   "check": "Eth-Trunk 1 创建成功",
+   "command": "display eth-trunk 1",
+   "expected": "Trunk ID 1，Mode 为 LACP，Member Port 包含 GE1/0/1"
   },
   {
    "no": 6,
-   "check": "基本 ACL 规则正确",
-   "command": "display acl 2000",
-   "expected": "Rule 5 permit source 192.168.10.0 0.0.0.255; Rule 10 deny"
+   "check": "Eth-Trunk 成员端口状态",
+   "command": "display eth-trunk 1",
+   "expected": "GE1/0/1 状态为 Selected"
   },
   {
    "no": 7,
-   "check": "高级 ACL 规则正确",
+   "check": "ACL 3000 规则匹配顺序",
    "command": "display acl 3000",
-   "expected": "Rule 5 deny tcp ... destination-port eq 80"
+   "expected": "Rule 5 Permit TCP Telnet，Rule 10 Deny IP"
   },
   {
    "no": 8,
-   "check": "ACL 应用方向正确",
-   "command": "display traffic-filter applied-record",
-   "expected": "显示 ACL 2000 应用在 Vlanif10 inbound，ACL 3000 应用在 Gi0/0/2 outbound"
+   "check": "ACL 应用方向",
+   "command": "display current-configuration interface GigabitEthernet0/0/0",
+   "expected": "包含 traffic-filter inbound acl 3000"
   }
  ],
  "scoring": {
@@ -233,12 +233,12 @@
    "安全与规范性 20",
    "记录与可复核 10"
   ],
-  "note": "计分方式说明：依据 display 命令回显的关键字匹配度及实验报告完整性评分。"
+  "note": "计分方式说明：每个任务点独立评分，错误配置不得分，部分正确按比例给分。"
  },
  "submit": [
-  "完整的 GNS3 拓扑文件 (.gns3)",
-  "SW1 和 SW2 的最终配置文件文本 (.cfg)",
-  "关键验证步骤的屏幕截图包 (zip)",
-  "实验报告文档，包含故障切换时间测量数据和分析"
+  "AR1 完整配置文件导出（display current-configuration）",
+  "CE1 完整配置文件导出（display current-configuration）",
+  "关键验证命令（display vrrp, display bfd, display eth-trunk, display acl）的回显截图或文本",
+  "实验总结文档，包含遇到的问题及解决方案"
  ]
 }

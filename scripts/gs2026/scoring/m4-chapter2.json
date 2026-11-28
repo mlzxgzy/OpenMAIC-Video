@@ -28,48 +28,48 @@
  "tasks": [
   {
    "no": "任务一",
-   "title": "VLAN 批量创建与描述",
+   "title": "VLAN 基础规划与批量创建",
    "points": 15,
    "minutes": 10
   },
   {
    "no": "任务二",
-   "title": "Access 接口划分",
+   "title": "Access 接口配置与终端模拟",
    "points": 15,
-   "minutes": 10
+   "minutes": 15
   },
   {
    "no": "任务三",
    "title": "Trunk 链路配置",
-   "points": 20,
-   "minutes": 15
+   "points": 15,
+   "minutes": 10
   },
   {
    "no": "任务四",
-   "title": "三层网关配置 (Vlanif)",
+   "title": "AR1 单臂路由子接口配置",
    "points": 20,
-   "minutes": 15
+   "minutes": 20
   },
   {
    "no": "任务五",
-   "title": "路由互通配置",
+   "title": "互联链路基础连通性检查",
    "points": 15,
    "minutes": 10
   },
   {
    "no": "任务六",
-   "title": "综合排错与验证",
-   "points": 15,
-   "minutes": 20
+   "title": "综合验证与故障排查",
+   "points": 20,
+   "minutes": 15
   }
  ],
  "rows": [
   {
    "id": "T1-1",
    "task": "任务一",
-   "point": "SW1 上 VLAN 10/20/30 已创建",
+   "point": "VLAN 10 创建成功",
    "check": "display vlan",
-   "expected": "VLAN ID 10,20,30 存在于列表中",
+   "expected": "存在 VLAN 10",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -77,9 +77,9 @@
   {
    "id": "T1-2",
    "task": "任务一",
-   "point": "SW2 上 VLAN 10/20/30 已创建",
+   "point": "VLAN 20 创建成功",
    "check": "display vlan",
-   "expected": "VLAN ID 10,20,30 存在于列表中",
+   "expected": "存在 VLAN 20",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -87,19 +87,19 @@
   {
    "id": "T1-3",
    "task": "任务一",
-   "point": "VLAN 描述信息准确",
+   "point": "VLAN 描述信息完整",
    "check": "display vlan",
-   "expected": "Description 列显示 R&D, Marketing, Finance",
+   "expected": "Description 字段非空",
    "points": 5,
-   "kind": "客观",
+   "kind": "主观",
    "dim": "安全与规范性"
   },
   {
    "id": "T2-1",
    "task": "任务二",
-   "point": "SW1 Gi0/0/1 为 Access 且属 VLAN 10",
+   "point": "GE1/0/2 模式为 Access",
    "check": "display port vlan",
-   "expected": "Port Mode: Access, PVID: 10",
+   "expected": "Link Type: Access",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -107,9 +107,9 @@
   {
    "id": "T2-2",
    "task": "任务二",
-   "point": "SW1 Gi0/0/2 为 Access 且属 VLAN 20",
+   "point": "GE1/0/2 PVID 为 10",
    "check": "display port vlan",
-   "expected": "Port Mode: Access, PVID: 20",
+   "expected": "PVID: 10",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -117,18 +117,18 @@
   {
    "id": "T2-3",
    "task": "任务二",
-   "point": "SW2 Gi0/0/1 为 Access 且属 VLAN 30",
-   "check": "display port vlan",
-   "expected": "Port Mode: Access, PVID: 30",
+   "point": "接口状态为 Up",
+   "check": "display interface brief",
+   "expected": "Status: up",
    "points": 5,
    "kind": "客观",
-   "dim": "配置正确性"
+   "dim": "功能可达性"
   },
   {
    "id": "T3-1",
    "task": "任务三",
-   "point": "SW1 Gi0/0/24 为 Trunk 模式",
-   "check": "display interface trunk",
+   "point": "GE1/0/1 模式为 Trunk",
+   "check": "display port vlan",
    "expected": "Link Type: Trunk",
    "points": 5,
    "kind": "客观",
@@ -137,9 +137,9 @@
   {
    "id": "T3-2",
    "task": "任务三",
-   "point": "SW2 Gi0/0/24 为 Trunk 模式",
-   "check": "display interface trunk",
-   "expected": "Link Type: Trunk",
+   "point": "允许 VLAN 10 通过",
+   "check": "display port vlan",
+   "expected": "Allowed VLANs 包含 10",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -147,29 +147,19 @@
   {
    "id": "T3-3",
    "task": "任务三",
-   "point": "Trunk 允许 VLAN 10/20/30 通过",
-   "check": "display interface trunk",
-   "expected": "Allowed VLANs: 10,20,30",
+   "point": "允许 VLAN 20 通过",
+   "check": "display port vlan",
+   "expected": "Allowed VLANs 包含 20",
    "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
-  },
-  {
-   "id": "T3-4",
-   "task": "任务三",
-   "point": "Trunk 禁止 VLAN 1 通过",
-   "check": "display interface trunk",
-   "expected": "Allowed VLANs 不包含 1",
-   "points": 5,
-   "kind": "客观",
-   "dim": "安全与规范性"
+   "dim": "配置正确性"
   },
   {
    "id": "T4-1",
    "task": "任务四",
-   "point": "Vlanif10 IP 配置正确",
-   "check": "display ip interface brief",
-   "expected": "192.168.10.1/24, Status: Up",
+   "point": "子接口 .10 封装正确",
+   "check": "display interface GigabitEthernet 0/0/0.10",
+   "expected": "Encapsulation: dot1q, VID: 10",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -177,9 +167,9 @@
   {
    "id": "T4-2",
    "task": "任务四",
-   "point": "Vlanif20 IP 配置正确",
+   "point": "子接口 .10 IP 正确",
    "check": "display ip interface brief",
-   "expected": "192.168.20.1/24, Status: Up",
+   "expected": "IP: 10.10.10.1/24",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -187,9 +177,9 @@
   {
    "id": "T4-3",
    "task": "任务四",
-   "point": "Vlanif30 IP 配置正确",
-   "check": "display ip interface brief",
-   "expected": "192.168.30.1/24, Status: Up",
+   "point": "子接口 .20 封装正确",
+   "check": "display interface GigabitEthernet 0/0/0.20",
+   "expected": "Encapsulation: dot1q, VID: 20",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -197,19 +187,19 @@
   {
    "id": "T4-4",
    "task": "任务四",
-   "point": "Vlanif 接口物理层关联正常",
-   "check": "display vlan",
-   "expected": "Vlanif 接口状态为 UP",
+   "point": "ARP 广播功能开启",
+   "check": "display current-configuration interface GigabitEthernet 0/0/0.10",
+   "expected": "包含 arp broadcast enable",
    "points": 5,
    "kind": "客观",
-   "dim": "功能可达性"
+   "dim": "配置正确性"
   },
   {
    "id": "T5-1",
    "task": "任务五",
-   "point": "SW1 默认路由指向 AR1",
-   "check": "display routing-table",
-   "expected": "Destination 0.0.0.0/0, NextHop 192.168.12.2",
+   "point": "AR1 主接口 IP 配置",
+   "check": "display ip interface brief",
+   "expected": "GE0/0/0 IP: 10.0.12.1",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -217,9 +207,9 @@
   {
    "id": "T5-2",
    "task": "任务五",
-   "point": "AR1 回程路由指向 SW1",
-   "check": "display routing-table",
-   "expected": "存在 192.168.10.0/24 等网段路由",
+   "point": "CE1 互联接口 IP 配置",
+   "check": "display ip interface brief",
+   "expected": "GE1/0/1 IP: 10.0.12.2",
    "points": 5,
    "kind": "客观",
    "dim": "配置正确性"
@@ -227,9 +217,9 @@
   {
    "id": "T5-3",
    "task": "任务五",
-   "point": "AR1 与 SW1 互联链路连通",
-   "check": "ping 192.168.12.1",
-   "expected": "Ping Success",
+   "point": "直连 Ping 测试成功",
+   "check": "ping 10.0.12.2",
+   "expected": "Success rate is 100 percent",
    "points": 5,
    "kind": "客观",
    "dim": "功能可达性"
@@ -237,9 +227,9 @@
   {
    "id": "T6-1",
    "task": "任务六",
-   "point": "VLAN 30 主机能 Ping 通网关",
-   "check": "ping 192.168.30.1",
-   "expected": "Reply received",
+   "point": "MAC 地址表学习正常",
+   "check": "display mac-address-table",
+   "expected": "有动态学习的 MAC 条目",
    "points": 5,
    "kind": "客观",
    "dim": "功能可达性"
@@ -247,9 +237,9 @@
   {
    "id": "T6-2",
    "task": "任务六",
-   "point": "VLAN 10 主机能 Ping 通 VLAN 30 主机",
-   "check": "ping 192.168.30.10",
-   "expected": "Reply received",
+   "point": "ARP 表项存在",
+   "check": "display arp",
+   "expected": "有对应网关的 ARP 条目",
    "points": 5,
    "kind": "客观",
    "dim": "功能可达性"
@@ -257,18 +247,28 @@
   {
    "id": "T6-3",
    "task": "任务六",
-   "point": "故障排查记录完整",
-   "check": "提交文档",
-   "expected": "包含现象、原因、解决步骤",
+   "point": "配置已 Commit",
+   "check": "display configuration candidate",
+   "expected": "无候选配置",
+   "points": 5,
+   "kind": "客观",
+   "dim": "安全与规范性"
+  },
+  {
+   "id": "T6-4",
+   "task": "任务六",
+   "point": "提交物完整性",
+   "check": "文件检查",
+   "expected": "包含所有要求的截图和文本",
    "points": 5,
    "kind": "主观",
    "dim": "记录与可复核"
   }
  ],
  "notes": [
-  "若 VLAN 创建但未加描述，扣 T1-3 分数，不影响其他项",
-  "Trunk 允许列表错误导致跨 VLAN 不通，直接扣 T3-3 及 T6 相关功能分",
-  "IP 地址配置错误导致接口 Down，扣 T4 全部配置分",
-  "未关闭 VLAN 1 在 Trunk 上的透传，扣 T3-4 安全分"
+  "CE6800 上任何配置修改后必须执行 commit 命令，否则配置不会生效，此项违规直接扣除该任务全部分数。",
+  "严禁使用 或其他厂商命令，发现即判零分。",
+  "接口名称必须严格遵循 GE1/0/x 格式，大小写敏感。",
+  "Ping 测试失败时，需检查两端接口状态及 IP 掩码是否一致，仅凭 ping 结果扣分。"
  ]
 }
