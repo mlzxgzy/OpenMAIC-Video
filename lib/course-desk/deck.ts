@@ -242,6 +242,26 @@ export function buildTaskDeckDesign(input: TaskDeckInput): DeckDesign {
   pages.push(
     page(
       order++,
+      '注意事项与易错点',
+      '把这一节最容易踩的 3 个坑写成可执行的检查点：参数、权限与状态、执行顺序。',
+      '3 条注意事项，每条落到具体命令、字段或数值，并说明判断依据。',
+      'summary',
+      { emphasis: ['参数', '权限', '顺序'] },
+    ),
+  );
+  pages.push(
+    page(
+      order++,
+      '常见问题与排错',
+      '给出 2–3 个真实会遇到的故障：现象 → 原因 → 处理命令。',
+      '每条按「现象 / 原因 / 处理」三行写，处理必须是能直接执行的命令；只写本任务范围内的问题。',
+      'summary',
+      { emphasis: ['现象', '原因', '处理命令'] },
+    ),
+  );
+  pages.push(
+    page(
+      order++,
       '任务自评',
       '让学员对着清单自查：哪几条已经做到，哪几条要回去重做。',
       isNetwork

@@ -528,6 +528,29 @@ A text element's `height` must match the text it holds: `lines × fontSize × 1.
 - Text inside a card must fit the card's inner height (`card.height - 24`); if it does not, cut a line or drop the font size — never let the text spill past the card edge.
 - When a box is larger than its text, shrink the box; when the text is larger than its box, shrink the text (minimum 14) or cut the copy. Never leave more than 40 units of empty space under the last line.
 
+### LineElement / Flow Arrows
+
+流程箭头只能用 `line` 元素，**禁止用 shape / path 画箭头**（没有尺寸约定的 path 箭头会变成盖住卡片的巨大色块）：
+
+```json
+{"id": "line_1", "type": "line", "left": 240, "top": 178,
+ "width": 3, "height": 24, "start": [0, 0], "end": [0, 23],
+ "style": "solid", "color": "#334155", "points": ["", "arrow"]}
+```
+
+- `width` 2–4（线粗），`height` 22–30（箭头长度），放在两张卡片的空隙中间；
+- 流程一行最多 4 张卡片，卡片宽 160–220、间距 40–60，箭头垂直居中对齐卡片；
+- 箭头颜色统一 #334155，不要另加底座、阴影或第二个箭头叠在一起。
+
+### Rule 0f: Content Budget Per Page
+
+一页只讲一件事，放不下就拆页，不要压字号硬塞：
+- 每页最多 1 个代码块、3 条要点；主标题 ≤ 24 字，副标题 ≤ 40 字；唯一例外是「两台设备并排对比」：允许左右各 1 个代码块（各宽 ≥380、高 ≥180、并排同一行），下方只留一条易错点，不再放第三块；
+- 代码块底边距画布底至少 24：`code.top + code.height <= 540`；
+- 「易错点 / 注意」小字框 ≤ 2 行，与代码块间距 ≥ 24，不得压住代码块或卡片；
+- 若文字塞不下：先删一条次要信息，再拆页，最后才缩字号（正文最小 14）；
+- 底部统一留 24 的白边，最后一行的底线不超过 540。
+
 ### Rule 0c: Cover Slide
 
 A cover page (first slide, title 封面) is not a content slide: one full-bleed background colour, no cards, lists, code blocks, icons or corner decorations. Put the course name small, the chapter medium and the lesson title largest, vertically centred, with a single 2px accent line under the title. Title 56–72 px, subtitle 22–28 px, both centred.
