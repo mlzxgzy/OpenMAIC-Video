@@ -1,0 +1,190 @@
+# M4 第5章 MPLS VPN：LDP 与 VRF — 真机采集（EVE-NG / Huawei VRP）
+# 采集时间：2026-11-28 14:39:03
+# 目标：MPLS/LDP；VPN 实例与 VRF；VPN 路由验证
+
+===== AR1（console 192.168.122.105:32899）=====
+# 进入系统视图
+system-view
+Enter system view, return user view with Ctrl+Z.
+[AR1]
+
+# 设置 LSR ID
+mpls lsr-id 1.1.1.1
+[AR1]
+
+# 全局启用 MPLS
+mpls
+Info: Mpls starting, please wait... OK!
+[AR1-mpls]
+
+# 启用 LDP
+mpls ldp
+[AR1-mpls-ldp]
+
+# 进入互联接口
+interface GigabitEthernet0/0/0
+[AR1-GigabitEthernet0/0/0]
+
+# 接口启用 MPLS
+mpls
+[AR1-GigabitEthernet0/0/0]
+
+# 接口启用 LDP
+mpls ldp
+[AR1-GigabitEthernet0/0/0]
+
+# 创建 VRF
+ip vpn-instance vpn1
+[AR1-vpn-instance-vpn1]
+
+# 设置 RD
+route-distinguisher 1:1
+[AR1-vpn-instance-vpn1-af-ipv4]
+
+# 设置 RT
+vpn-target 1:1 both
+ IVT Assignment result: 
+Info: VPN-Target assignment is successful.
+ EVT Assignment result: 
+Info: VPN-Target assignment is successful.
+[AR1-vpn-instance-vpn1-af-ipv4]
+
+# 创建私网子接口
+interface GigabitEthernet0/0/0.100
+[AR1-GigabitEthernet0/0/0.100]
+
+# 绑定 VRF
+ip binding vpn-instance vpn1
+Info: All IPv4 related configurations on this interface are removed!
+Info: All IPv6 related configurations on this interface are removed!
+[AR1-GigabitEthernet0/0/0.100]
+
+# 配置私网地址
+ip address 192.168.100.1 24
+[AR1-GigabitEthernet0/0/0.100]
+
+# 启动 BGP
+bgp 100
+Error: BGP is already running. The AS is 65001.
+[AR1]
+
+# 建立 iBGP 邻居
+peer 2.2.2.2 as-number 100
+     ^
+Error: Unrecognized command found at '^' position.
+[AR1]
+
+# 进入 VPNv4 地址族
+ipv4-family vpnv4
+     ^
+Error: Unrecognized command found at '^' position.
+[AR1]
+
+# 使能 VPNv4 邻居
+peer 2.2.2.2 enable
+     ^
+Error: Unrecognized command found at '^' position.
+[AR1]
+
+# 查看 LDP 邻居
+display mpls ldp peer
+[AR1]
+
+# 查看 VPNv4 邻居
+display bgp vpnv4 all peer
+[AR1]
+
+# 私网连通测试
+ping -vpn-instance vpn1 -c 3 192.168.100.2
+  PING 192.168.100.2: 56  data bytes, press CTRL_C to break
+
+===== AR1 结束 =====
+
+===== CE1（console 192.168.122.105:32897）=====
+# 进入系统视图
+system-view
+Enter system view, return user view with return command.
+[~CE1]
+
+# 设置 LSR ID
+mpls lsr-id 2.2.2.2
+      ^
+Error: Unrecognized command found at '^' position.
+[~CE1]
+
+# 全局启用 MPLS
+mpls
+      ^
+Error: Unrecognized command found at '^' position.
+[~CE1]
+
+# 启用 LDP
+mpls ldp
+      ^
+Error: Unrecognized command found at '^' position.
+[~CE1]
+
+# 进入互联接口（CE 真机接口名为 GE1/0/x）
+interface GE1/0/1
+[~CE1-GE1/0/1]
+
+# 接口启用 MPLS
+mpls
+              ^
+Error: Unrecognized command found at '^' position.
+[~CE1-GE1/0/1]
+
+# 接口启用 LDP
+mpls ldp
+              ^
+Error: Unrecognized command found at '^' position.
+[~CE1-GE1/0/1]
+
+# 查看 LDP 邻居
+display mpls ldp peer
+                      ^
+Error: Unrecognized command found at '^' position.
+[~CE1-GE1/0/1]
+
+# 提交配置（YunShan 两阶段提交：commit 后返回用户视图，若提示未提交则答 Y）
+commit
+commit
+[~CE1-GE1/0/1]return
+<CE1>]0;CE1
+Password:
+Info: The max number of VTY users is 5, the number of current VTY users online is 0, and total number of terminal users online is 1.
+      The current login time is 2026-11-28 06:39:12.
+<CE1>system-view
+Enter system view, return user view with return command.
+[~CE1]sysname CE1
+[~CE1]user-interface console 0
+[~CE1-ui-console0]screen-length 0
+[~CE1-ui-console0]quit
+[~CE1]commit
+[~CE1]return
+<CE1>system-view
+Enter system view, return user view with return command.
+[~CE1]mpls lsr-id 2.2.2.2
+      ^
+Error: Unrecognized command found at '^' position.
+[~CE1]mpls
+      ^
+Error: Unrecognized command found at '^' position.
+[~CE1]mpls ldp
+      ^
+Error: Unrecognized command found at '^' position.
+[~CE1]interface GE1/0/1
+[~CE1-GE1/0/1]mpls
+              ^
+Error: Unrecognized command found at '^' position.
+[~CE1-GE1/0/1]mpls ldp
+              ^
+Error: Unrecognized command found at '^' position.
+[~CE1-GE1/0/1]display mpls ldp peer
+                      ^
+Error: Unrecognized command found at '^' position.
+[~CE1-GE1/0/1]commit
+[~CE1-GE1/0/1]return
+<CE1>
+
+===== CE1 结束 =====

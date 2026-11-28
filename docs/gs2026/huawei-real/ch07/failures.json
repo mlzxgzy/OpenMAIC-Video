@@ -1,0 +1,7 @@
+[
+  {
+    "device": "AR1",
+    "command": "tracert 10.20.20.2",
+    "error": "device reported error"
+  }
+]

@@ -1,0 +1,267 @@
+# M4 第7章 综合排错方法 — 真机采集（EVE-NG / Huawei VRP）
+# 采集时间：2026-11-28 14:54:07
+# 目标：接口/路由检查；OSPF/Cisco 错误排查（VRP 口径）；日志与抓包
+
+===== AR1（console 192.168.122.105:32899）=====
+# 查看接口状态
+display interface brief
+PHY: Physical
+*down: administratively down
+(l): loopback
+(s): spoofing
+(b): BFD down
+^down: standby
+(e): ETHOAM down
+(v): VirtualPort
+InUti/OutUti: input utility/output utility
+Interface                   PHY   Protocol  InUti OutUti   inErrors  outErrors
+GigabitEthernet0/0/0        up    up           --     --          0          0
+GigabitEthernet0/0/0.10     up    up           --     --          0          0
+GigabitEthernet0/0/0.20     up    up           --     --          0          0
+GigabitEthernet0/0/0.100    up    down         --     --          0          0
+GigabitEthernet0/0/1        up    down         --     --          0          0
+GigabitEthernet0/0/2        up    down         --     --          0          0
+GigabitEthernet0/0/3        up    down         --     --          0          0
+GigabitEthernet0/0/4        up    down         --     --          0          0
+GigabitEthernet0/0/5        up    down         --     --          0          0
+GigabitEthernet0/0/6(v)     up    down         --     --          0          0
+NULL0                       up    up(s)        --     --          0          0
+<AR1>
+
+# 查看路由表
+display ip routing-table
+Route Flags: R - relay, D - download to fib, T - to vpn-instance
+------------------------------------------------------------------------------
+Routing Tables: Public
+         Destinations : 14       Routes : 14       
+
+Destination/Mask    Proto   Pre  Cost      Flags NextHop         Interface
+
+        0.0.0.0/0   Static  60   0          RD   10.0.12.2       GigabitEthernet0/0/0
+      10.0.12.0/24  Direct  0    0           D   10.0.12.1       GigabitEthernet0/0/0
+      10.0.12.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0
+    10.0.12.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0
+     10.10.10.0/24  Direct  0    0           D   10.10.10.1      GigabitEthernet0/0/0.10
+     10.10.10.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10
+   10.10.10.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10
+     10.20.20.0/24  Direct  0    0           D   10.20.20.1      GigabitEthernet0/0/0.20
+     10.20.20.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20
+   10.20.20.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20
+      127.0.0.0/8   Direct  0    0           D   127.0.0.1       InLoopBack0
+      127.0.0.1/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+127.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+255.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+
+<AR1>
+
+# 查看 OSPF 错误
+display ospf error
+<AR1>
+
+# 查看 CPU
+display cpu-usage
+CPU   Usage Stat. Cycle: 10 (Second)
+CPU   Usage Stat. Time : 2017-01-01  00:27:03 
+Control Plane
+    CPU Usage:  6.7%   Max: 22.8% 
+    User:  4.7%   System:  1.9%   SoftIrq:  0.0%   HardIrq:  0.0%   Idle: 93.3%  
+    CPU utilization for ten seconds:  6.7%  one minute:   6.0%  five minutes:   6.0% .
+Data    Plane
+    CPU Usage:  0.0%   Max:  2.1% 
+    CPU utilization for ten seconds:  0.0%  one minute:   0.0%  five minutes:   0.0% .
+
+PID   ProcessName         CPU%     CoreIndex      Runtime     State
+505   cap                 0.0%      CPU1           164979      R
+560   main_task           6.4%      CPU0           21711       S
+521   fwm-irc             0.1%      CPU0           758         S
+998   redis-server        0.0%      CPU0           273         S
+710   kni_single          0.0%      CPU0           210         S
+1019  kworker/0:0-ata_sff  0.0%      CPU0           22          I
+246   crond               0.0%      CPU0           2           S
+1     systemd             0.0%      CPU0           299         S
+13    rcu_preempt         0.0%      CPU0           93          I
+1003  confd               0.0%      CPU0           83          S
+361   monitor             0.0%      CPU0           41          S
+1017  kworker/0:3-ata_sff  0.0%      CPU0           25          I
+74    systemd-journal     0.0%      CPU0           18          S
+  ---- More ----
+
+# 逐跳测试
+ping -c 4 10.0.12.2
+[42D                                          [42D
+<AR1>
+
+# 路径追踪
+tracert 10.20.20.2
+ing -c 4 10.0.12.2
+     ^
+Error: Unrecognized command found at '^' position.
+<AR1>tracert 10.20.20.2
+
+ traceroute to  10.20.20.2(10.20.20.2), max hops: 30 ,packet length: 40,press CTRL_C to break 
+
+ 1 
+
+# 查看日志
+display logbuffer
+ * 
+
+===== AR1 结束 =====
+
+===== CE1（console 192.168.122.105:32897）=====
+# 查看 VLAN
+display vlan
+The total number of vlans is : 3
+--------------------------------------------------------------------------------
+U: Up;         D: Down;         TG: Tagged;         UT: Untagged;
+MP: Vlan-mapping;               ST: Vlan-stacking;
+#: ProtocolTransparent-vlan;    *: Management-vlan;
+MAC-LRN: MAC-address learning;  STAT: Statistic;
+BC: Broadcast; MC: Multicast;   UC: Unknown-unicast;
+FWD: Forward;  DSD: Discard;
+--------------------------------------------------------------------------------
+
+VID          Ports                                                          
+--------------------------------------------------------------------------------
+   1         UT:Eth-Trunk1(U)   GE1/0/1(U)      GE1/0/5(U)      GE1/0/6(U)      
+                GE1/0/7(U)      GE1/0/8(U)      GE1/0/9(U)      GE1/0/10(U)     
+  10         UT:GE1/0/2(U)                                                      
+             TG:GE1/0/1(U)                                                      
+  20         TG:GE1/0/1(U)                                                      
+                                                                                
+VID  Type     Status  Property  MAC-LRN STAT    BC  MC  UC  Description
+--------------------------------------------------------------------------------
+   1 common   enable  default   enable  disable FWD FWD FWD VLAN 0001           
+  10 common   enable  default   enable  disable FWD FWD FWD VLAN 0010           
+  20 common   enable  default   enable  disable FWD FWD FWD VLAN 0020           
+<CE1>
+
+# 查看 MAC
+display mac-address
+Flags: * - Backup
+       # - forwarding logical interface, operations cannot be performed based 
+           on the interface.
+BD   : bridge-domain   Age : dynamic MAC learned time in seconds
+-------------------------------------------------------------------------------
+MAC Address    VLAN/VSI/BD   Learned-From        Type                   Age
+-------------------------------------------------------------------------------
+-------------------------------------------------------------------------------
+Total items: 0
+<CE1>
+
+# 查看 STP
+display stp brief
+ MSTID  Port                        Role  STP State     Protection      Cost    Edged
+     0  GE1/0/1                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/2                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/5                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/6                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/7                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/8                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/9                     DESI  forwarding    none           20000    enable    
+     0  GE1/0/10                    DESI  forwarding    none           20000    enable    
+     0  Eth-Trunk1                  DESI  forwarding    none           10000    enable    
+<CE1>
+
+# 查看日志
+display logbuffer
+Logging buffer configuration and contents : enabled
+Allowed max buffer size : 10240
+Actual buffer size : 512
+Channel number : 4 , Channel name : logbuffer
+Dropped messages : 0
+Overwritten messages : 0
+Current messages : 89
+
+Nov 28 2026 06:41:34 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=11, IfIndex=15, PortName=Eth-Trunk1, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 06:41:34 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=15, IfIndex=15, PortName=Eth-Trunk1, PwName=-)
+Nov 28 2026 06:41:34 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=11, IfIndex=15, PortName=Eth-Trunk1, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 06:41:29 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=11, IfIndex=15, PortName=Eth-Trunk1, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 06:41:29 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=15, IfIndex=15, PortName=Eth-Trunk1, PwName=-)
+Nov 28 2026 06:41:29 CE1 %%01IFNET/2/linkDown_clear(l):CID=0x807a0435-alarmID=0x08520003-clearType=service_resume;The interface status changes. (ifName=Eth-Trunk1, AdminStatus=UP, OperStatus=UP, Reason=Interface physical link is up, mainIfname=Eth-Trunk1)
+Nov 28 2026 05:41:45 CE1 %%01TTY/4/TTY_LOGINFAILED(s):CID=0x809003ec;Failed to login. (Ip=**,UserName=**,Times=1,AccessType=CON,VpnName=)
+Nov 28 2026 05:37:55 CE1 %%01SSHS/4/CALLHOME_RECORD(s):CID=0x80937557;Callhome function maintenance information is collected. (CallhomeName=, Details=No active configuration present for callhome)
+Nov 28 2026 05:37:43 CE1 %%01FIPS/4/FINITE_STATE_PROCESS(s):Service=kms_master[3339]0;FIPS finite state has been switched. (previous state=Mode Init, current state=None Fips, slot=1, cpu=0)
+Nov 28 2026 05:37:43 CE1 %%01FIPS/4/FINITE_STATE_PROCESS(s):Service=kms_master[3339]0;FIPS finite state has been switched. (previous state=Powerup Self Test, current state=Mode Init, slot=1, cpu=0)
+Nov 28 2026 05:37:43 CE1 %%01FIPS/4/FINITE_STATE_PROCESS(s):Service=kms_master[3339]0;FIPS finite state has been switched. (previous state=Power on, current state=Powerup Self Test, slot=1, cpu=0)
+Nov 28 2026 05:37:43 CE1 %%01FIPS/4/FINITE_STATE_PROCESS(s):Service=kms_master[3339]0;FIPS finite state has been switched. (previous state= , current state=Power on, slot=1, cpu=0)
+Nov 28 2026 05:37:32 CE1 %%01MK/4/MASTER_KEY_TRANSLATE_FAIL(s):CID=0x80010006;The system master key translates unsuccessfully.
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=10, IfIndex=14, PortName=GE1/0/10, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=9, IfIndex=13, PortName=GE1/0/9, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=8, IfIndex=12, PortName=GE1/0/8, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=7, IfIndex=11, PortName=GE1/0/7, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=6, IfIndex=10, PortName=GE1/0/6, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=5, IfIndex=9, PortName=GE1/0/5, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=4, IfIndex=8, PortName=GE1/0/4, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=3, IfIndex=7, PortName=GE1/0/3, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=2, IfIndex=6, PortName=GE1/0/2, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_FORWARDING(l):CID=0x80547559;The MSTP process's port has been set to forwarding state. (ProcessID=0, InstanceID=0, PortID=1, IfIndex=5, PortName=GE1/0/1, PwName=-, LastForwardingTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=14, IfIndex=14, PortName=GE1/0/10, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=13, IfIndex=13, PortName=GE1/0/9, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=12, IfIndex=12, PortName=GE1/0/8, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=11, IfIndex=11, PortName=GE1/0/7, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=10, IfIndex=10, PortName=GE1/0/6, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=9, IfIndex=9, PortName=GE1/0/5, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=8, IfIndex=8, PortName=GE1/0/4, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=7, IfIndex=7, PortName=GE1/0/3, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=6, IfIndex=6, PortName=GE1/0/2, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=10, IfIndex=14, PortName=GE1/0/10, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=9, IfIndex=13, PortName=GE1/0/9, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=8, IfIndex=12, PortName=GE1/0/8, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=7, IfIndex=11, PortName=GE1/0/7, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=6, IfIndex=10, PortName=GE1/0/6, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=5, IfIndex=9, PortName=GE1/0/5, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=4, IfIndex=8, PortName=GE1/0/4, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=3, IfIndex=7, PortName=GE1/0/3, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=2, IfIndex=6, PortName=GE1/0/2, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/PORT_STATE_FORWARDING(l):CID=0x80547559;The port has been set to forwarding state. (InstanceID=0, PortIndex=5, IfIndex=5, PortName=GE1/0/1, PwName=-)
+Nov 28 2026 05:37:27 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_LEARNING(l):CID=0x80547559;The MSTP process's port has been set to learning state. (ProcessID=0, InstanceID=0, PortID=1, IfIndex=5, PortName=GE1/0/1, PwName=-, LastLearningTime=-, PreSuppNum=0)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=10, IfIndex=14, PortName=GE1/0/10, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=14, IfIndex=14, PortName=GE1/0/10, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=9, IfIndex=13, PortName=GE1/0/9, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=13, IfIndex=13, PortName=GE1/0/9, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=8, IfIndex=12, PortName=GE1/0/8, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=12, IfIndex=12, PortName=GE1/0/8, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=7, IfIndex=11, PortName=GE1/0/7, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=11, IfIndex=11, PortName=GE1/0/7, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=6, IfIndex=10, PortName=GE1/0/6, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=10, IfIndex=10, PortName=GE1/0/6, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=5, IfIndex=9, PortName=GE1/0/5, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=9, IfIndex=9, PortName=GE1/0/5, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=4, IfIndex=8, PortName=GE1/0/4, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=8, IfIndex=8, PortName=GE1/0/4, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=3, IfIndex=7, PortName=GE1/0/3, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=7, IfIndex=7, PortName=GE1/0/3, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=2, IfIndex=6, PortName=GE1/0/2, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=6, IfIndex=6, PortName=GE1/0/2, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/MSTPLOG_PROPORT_STATE_DISCARDING(l):CID=0x80547559;The MSTP process's port has been set to discarding state. (ProcessID=0, InstanceID=0, PortID=1, IfIndex=5, PortName=GE1/0/1, PwName=-, LastDiscardingTime=-, PreSuppNum=0, Reason=-)
+Nov 28 2026 05:37:22 CE1 %%01MSTP/4/PORT_STATE_DISCARDING(l):CID=0x80547559;The port has been set to discarding state. (InstanceID=0, PortIndex=5, IfIndex=5, PortName=GE1/0/1, PwName=-)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/10, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847115, EntPhysicalName=GE1/0/10, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/9, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847114, EntPhysicalName=GE1/0/9, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/8, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847113, EntPhysicalName=GE1/0/8, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/7, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847112, EntPhysicalName=GE1/0/7, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/6, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847111, EntPhysicalName=GE1/0/6, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/5, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847110, EntPhysicalName=GE1/0/5, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/4, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847109, EntPhysicalName=GE1/0/4, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/3, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847108, EntPhysicalName=GE1/0/3, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/2, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847107, EntPhysicalName=GE1/0/2, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/HoldTimeStatusChange(l):CID=0x80fc0101;The physical status of the interface changed during the delay period. (Interface=GE1/0/1, Reason=Interface physical link is up)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16847106, EntPhysicalName=GE1/0/1, ifOperStatus=1, ifAdminStatus=9)
+Nov 28 2026 05:37:22 CE1 %%01DEVM/4/DEVM_ENT_STATUS_CHANGE(l):CID=0x80fc0101;Entity status has changed. (EntityName= card slot 1/0,EntityType = 4,Status = 8)
+Nov 28 2026 05:37:00 CE1 %%01SNMP/4/SNMP_RESET(l):CID=0x80d5041d;SNMP was switched to a new process.
+Nov 28 2026 05:36:35 CE1 %%01DRIVER/4/WBoardStsChanged(l):CID=0x80fc0101;Slot 1 MPU registered successfully.
+Nov 28 2026 05:36:35 CE1 %%01DEVM/4/hwPortUp(l):CID=0x80fc0101;The physical status of the port changed to up. (EntPhysicalIndex=16843009, EntPhysicalName=MEth0/0/0, ifOperStatus=1, ifAdminStatus=1)
+Nov 28 2026 05:36:35 CE1 %%01DEVM/4/DEVM_ENT_STATUS_CHANGE(l):CID=0x80fc0101;Entity status has changed. (EntityName= card slot 1/0,EntityType = 4,Status = 12)
+Nov 28 2026 05:36:09 CE1 %%01DRIVER/4/WBoardStsChanged(l):CID=0x80fa0003;Slot 1 MPU is plugged in.
+<CE1>
+
+===== CE1 结束 =====

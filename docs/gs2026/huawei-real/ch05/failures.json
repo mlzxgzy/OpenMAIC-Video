@@ -1,0 +1,52 @@
+[
+  {
+    "device": "AR1",
+    "command": "bgp 100",
+    "error": "device reported error"
+  },
+  {
+    "device": "AR1",
+    "command": "peer 2.2.2.2 as-number 100",
+    "error": "device reported error"
+  },
+  {
+    "device": "AR1",
+    "command": "ipv4-family vpnv4",
+    "error": "device reported error"
+  },
+  {
+    "device": "AR1",
+    "command": "peer 2.2.2.2 enable",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "mpls lsr-id 2.2.2.2",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "mpls",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "mpls ldp",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "mpls",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "mpls ldp",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "display mpls ldp peer",
+    "error": "device reported error"
+  }
+]

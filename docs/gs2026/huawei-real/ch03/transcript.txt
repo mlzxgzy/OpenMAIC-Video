@@ -1,0 +1,79 @@
+# M4 第3章 路由基础：直连、静态与默认路由 — 真机采集（EVE-NG / Huawei VRP）
+# 采集时间：2026-11-28 14:36:45
+# 目标：接口地址与直连路由；静态路由与默认路由；路由表验证
+
+===== AR1（console 192.168.122.105:32899）=====
+# 查看直连路由
+display ip routing-table
+Route Flags: R - relay, D - download to fib, T - to vpn-instance
+------------------------------------------------------------------------------
+Routing Tables: Public
+         Destinations : 10       Routes : 10       
+
+Destination/Mask    Proto   Pre  Cost      Flags NextHop         Interface
+
+     10.10.10.0/24  Direct  0    0           D   10.10.10.1      GigabitEthernet0/0/0.10
+     10.10.10.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10
+   10.10.10.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10
+     10.20.20.0/24  Direct  0    0           D   10.20.20.1      GigabitEthernet0/0/0.20
+     10.20.20.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20
+   10.20.20.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20
+      127.0.0.0/8   Direct  0    0           D   127.0.0.1       InLoopBack0
+      127.0.0.1/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+127.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+255.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+
+<AR1>
+
+# 进入系统视图
+system-view
+Enter system view, return user view with Ctrl+Z.
+[AR1]
+
+# 配置静态路由
+ip route-static 10.20.20.0 255.255.255.0 10.0.12.2
+[AR1]
+
+# 配置默认路由
+ip route-static 0.0.0.0 0.0.0.0 10.0.12.2
+[AR1]
+
+# 返回用户视图
+quit
+<AR1>
+
+# 验证路由表
+display ip routing-table
+Route Flags: R - relay, D - download to fib, T - to vpn-instance
+------------------------------------------------------------------------------
+Routing Tables: Public
+         Destinations : 10       Routes : 10       
+
+Destination/Mask    Proto   Pre  Cost      Flags NextHop         Interface
+
+     10.10.10.0/24  Direct  0    0           D   10.10.10.1      GigabitEthernet0/0/0.10
+     10.10.10.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10
+   10.10.10.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.10
+     10.20.20.0/24  Direct  0    0           D   10.20.20.1      GigabitEthernet0/0/0.20
+     10.20.20.1/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20
+   10.20.20.255/32  Direct  0    0           D   127.0.0.1       GigabitEthernet0/0/0.20
+      127.0.0.0/8   Direct  0    0           D   127.0.0.1       InLoopBack0
+      127.0.0.1/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+127.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+255.255.255.255/32  Direct  0    0           D   127.0.0.1       InLoopBack0
+
+<AR1>
+
+# 查看明细（若有）
+display ip routing-table 10.20.20.0
+Route Flags: R - relay, D - download to fib, T - to vpn-instance
+------------------------------------------------------------------------------
+Routing Table : Public
+Summary Count : 1
+Destination/Mask    Proto   Pre  Cost      Flags NextHop         Interface
+
+     10.20.20.0/24  Direct  0    0           D   10.20.20.1      GigabitEthernet0/0/0.20
+
+<AR1>
+
+===== AR1 结束 =====

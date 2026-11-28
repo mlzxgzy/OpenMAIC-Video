@@ -1,0 +1,37 @@
+[
+  {
+    "device": "CE1",
+    "command": "interface Vlanif12",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "ip address 10.0.12.2 24",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "bgp 65002",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "router-id 2.2.2.2",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "peer 10.0.12.1 as-number 65001",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "network 10.2.2.0 255.255.255.0",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "commit",
+    "error": "device reported error"
+  }
+]

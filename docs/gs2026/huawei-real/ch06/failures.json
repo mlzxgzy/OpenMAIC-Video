@@ -1,0 +1,12 @@
+[
+  {
+    "device": "AR1",
+    "command": "acl number 3000",
+    "error": "device reported error"
+  },
+  {
+    "device": "CE1",
+    "command": "display interface Eth-Trunk 1",
+    "error": "device reported error"
+  }
+]

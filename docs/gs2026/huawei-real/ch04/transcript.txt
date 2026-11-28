@@ -1,0 +1,128 @@
+# M4 第4章 高级路由：BGP 邻居与路由宣告 — 真机采集（EVE-NG / Huawei VRP）
+# 采集时间：2026-11-28 14:36:50
+# 目标：BGP 邻居建立；宣告网段；路由策略
+
+===== AR1（console 192.168.122.105:32899）=====
+# 进入系统视图
+system-view
+Enter system view, return user view with Ctrl+Z.
+[AR1]
+
+# 进入互联接口
+interface GigabitEthernet0/0/0
+[AR1-GigabitEthernet0/0/0]
+
+# 配置互联地址（已有则跳过）
+ip address 10.0.12.1 24
+[AR1-GigabitEthernet0/0/0]
+
+# 返回系统视图
+quit
+[AR1]
+
+# 启动 BGP 进程
+bgp 65001
+Jan  1 2017 00:03:56+00:00 AR1 %%01IFNET/4/LINK_STATE(l)[3]:The line protocol IP on the interface GigabitEthernet0/0/0 has entered the UP state. 
+[AR1-bgp]
+
+# 设置 router-id
+router-id 1.1.1.1
+[AR1-bgp]
+
+# 配置 EBGP 邻居
+peer 10.0.12.2 as-number 65002
+Jan  1 2017 00:03:56+00:00 AR1 %%01RM/4/IPV4_DEFT_RT_CHG(l)[4]:IPV4 default Route is changed. (ChangeType=Add, InstanceId=0, Protocol=Static, ExitIf=GigabitEthernet0/0/0, Nexthop=10.0.12.2, Neighbour=0.0.0.0, Preference=60, Label=NULL, Metric=0) 
+[AR1-bgp]
+
+# 宣告直连网段
+network 10.1.1.0 255.255.255.0
+Info: The network does not exist.
+[AR1-bgp]
+
+# 退出 BGP
+quit
+[AR1]
+
+# 查看邻居状态
+display bgp peer
+ Status codes: * - Dynamic
+
+ BGP local router ID : 1.1.1.1
+ Local AS number : 65001
+ Total number of peers : 1		  Peers in established state : 0
+ Total number of dynamic peers : 0
+
+  Peer            V          AS  MsgRcvd  MsgSent  OutQ  Up/Down       State PrefRcv
+
+  10.0.12.2       4       65002        0        0     0 00:00:00        Idle       0
+[AR1]
+
+# 查看 BGP 路由
+display bgp routing-table
+[AR1]
+
+===== AR1 结束 =====
+
+===== CE1（console 192.168.122.105:32897）=====
+# 进入系统视图
+system-view
+Enter system view, return user view with return command.
+[~CE1]
+
+# 进入三层 VLANIF
+interface Vlanif12
+Error: The VLAN does not exist.
+[~CE1]
+
+# 配置互联地址（已有则跳过）
+ip address 10.0.12.2 24
+                 ^
+Error: Unrecognized command found at '^' position.
+[~CE1]
+
+# 返回系统视图
+quit
+<CE1>
+
+# 启动 BGP 进程
+bgp 65002
+     ^
+Error: Unrecognized command found at '^' position.
+<CE1>
+
+# 设置 router-id
+router-id 2.2.2.2
+     ^
+Error: Unrecognized command found at '^' position.
+<CE1>
+
+# 配置 EBGP 邻居
+peer 10.0.12.1 as-number 65001
+     ^
+Error: Unrecognized command found at '^' position.
+<CE1>
+
+# 宣告网段
+network 10.2.2.0 255.255.255.0
+     ^
+Error: Unrecognized command found at '^' position.
+<CE1>
+
+# 提交配置（YunShan）
+commit
+     ^
+Error: Unrecognized command found at '^' position.
+<CE1>
+
+# 退出 BGP
+quit
+Info: The max number of VTY users is 5, and the number of current VTY users on line is 0.
+User interface con0 is available
+
+Please Press ENTER.
+
+# 查看邻居状态
+display bgp peer
+
+
+===== CE1 结束 =====
